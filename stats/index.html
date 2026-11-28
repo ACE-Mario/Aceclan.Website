@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACE Stats</title>
+<meta name="description" content="ACE Clan's League of Legends stats: champions, matchups, leads and throws, objectives, damage, pings, clan records and each player's year in LoL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(ellipse at 50% -20%, rgba(124, 58, 237, 0.22), transparent 60%), #0d0f14;
+    background-attachment: fixed; color: #e8e8e8; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
+  a { color: #c4b5fd; }
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1000px; margin: 0 auto; }
+  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
+    color: #e8e8e8; text-decoration: none; }
+  .nav .logo span { color: #a78bfa; }
+  .nav .links { display: flex; gap: 18px; }
+  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
+  .nav .links a:hover { color: #e8e8e8; }
+  .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
+    background: linear-gradient(90deg, transparent, #7c3aed); }
+  .section-title::after { transform: scaleX(-1); }
+  main { max-width: 1000px; margin: 0 auto 80px; padding: 10px 16px 0; }
+  main > h1 { color: #e8e8e8; margin-bottom: 10px; font-size: 2.6rem; letter-spacing: 6px; text-align: center; }
+  .st-sub { color: #9ca3af; margin-bottom: 18px; text-align: center; }
+  .filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
+  .filters button { background: #1a1d29; color: #9ca3af; border: 1px solid #2e2f3e; padding: 7px 16px; border-radius: 6px;
+    font: inherit; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s; }
+  .filters button:hover { color: #e8e8e8; }
+  .filters button.active { background: #7c3aed; border-color: #7c3aed; color: #e8e8e8; }
+  .filters.small button { padding: 4px 12px; font-size: 0.85rem; }
+  .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 18px 0 20px; border-bottom: 1px solid #2e2f3e; }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: #9ca3af; font: inherit; font-weight: 600;
+    padding: 8px 12px; cursor: pointer; margin-bottom: -1px; }
+  .tabs button:hover { color: #e8e8e8; }
+  .tabs button.active { color: #e8e8e8; border-bottom-color: #a78bfa; }
+  .st-empty { color: #6b7280; text-align: center; padding: 14px; }
+  .note { color: #6b7280; font-size: 0.85rem; text-align: center; margin: 6px 0 14px; }
+  h2.cat { font-size: 1.3rem; letter-spacing: 2px; color: #e8e8e8; margin: 26px 0 10px; }
+  h2.cat small { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.8rem; color: #6b7280; letter-spacing: 0; font-weight: 400; margin-left: 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .tile { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 10px 12px; }
+  .tile small { display: block; color: #9ca3af; font-size: 0.78rem; }
+  .tile strong { display: block; font-size: 1.35rem; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; color: #e8e8e8; line-height: 1.2; }
+  .tile span { color: #6b7280; font-size: 0.78rem; }
+  .card { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 12px 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+  .wrap { overflow-x: auto; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  table.t th { color: #c4b5fd; font-weight: 600; text-align: right; padding: 6px 8px; white-space: nowrap; border-bottom: 1px solid #2e2f3e; cursor: default; }
+  table.t th.sortable { cursor: pointer; }
+  table.t th.sortable:hover { color: #e8e8e8; }
+  table.t td { text-align: right; padding: 5px 8px; border-bottom: 1px solid #1c1f2b; white-space: nowrap; }
+  table.t th:first-child, table.t td:first-child { text-align: left; }
+  table.t td.best { color: #4ade80; font-weight: 700; }
+  table.t td.worst { color: #f87171; }
+  .ch { display: inline-flex; align-items: center; gap: 8px; }
+  .champ-pic { width: 26px; height: 26px; border-radius: 6px; overflow: hidden; background: #0d0f14; display: inline-block; flex: none; }
+  .champ-pic img { width: 100%; height: 100%; display: block; }
+  .bars { display: flex; flex-direction: column; gap: 6px; }
+  .bline { display: grid; grid-template-columns: 130px 1fr 92px; align-items: center; gap: 10px; font-size: 0.88rem; }
+  .bars.wide .bline { grid-template-columns: 240px 1fr 70px; }
+  .more { display: block; margin: 8px auto 0; background: #1a1d29; color: #9ca3af; border: 1px solid #2e2f3e; border-radius: 6px; font: inherit; padding: 4px 14px; cursor: pointer; }
+  .more:hover { color: #e8e8e8; }
+  table.t tr.extra { display: none; }
+  table.t.all tr.extra { display: table-row; }
+  .bline .lab { color: #e8e8e8; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bline .cnt { color: #9ca3af; text-align: right; white-space: nowrap; font-size: 0.82rem; }
+  .bar { position: relative; height: 22px; border-radius: 5px; background: #3b1720; overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: #166534; }
+  .bar.neutral { background: #1c1f2b; }
+  .bar.neutral i { background: #5b21b6; }
+  .bar b { position: relative; display: block; text-align: center; font-size: 0.82rem; line-height: 22px; color: #fff; }
+  .split { display: flex; height: 22px; border-radius: 5px; overflow: hidden; font-size: 0.75rem; line-height: 22px; text-align: center; color: #fff; }
+  .split span { min-width: 0; overflow: hidden; }
+  .form-dots { display: flex; gap: 4px; }
+  .form-dots i { width: 14px; height: 14px; border-radius: 3px; background: #7f1d1d; }
+  .form-dots i.w { background: #16a34a; }
+  svg.graph { width: 100%; height: 150px; display: block; }
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .rec { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 10px 12px; display: flex; gap: 10px; align-items: center;
+    color: inherit; text-decoration: none; }
+  a.rec:hover { border-color: #7c3aed; }
+  .rec .champ-pic { width: 40px; height: 40px; }
+  .rec small { display: block; color: #9ca3af; font-size: 0.78rem; }
+  .rec strong { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.3rem; }
+  .rec .who { color: #c4b5fd; font-size: 0.85rem; }
+  .rec .who span { color: #6b7280; }
+  .duo-row { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #1c1f2b; font-size: 0.86rem; }
+  .duo-row .d { display: flex; flex-direction: column; }
+  .duo-row .d b { font-size: 1rem; }
+  .duo-row .d.up b { color: #4ade80; }
+  .duo-row .d.down b { color: #f87171; }
+  .duo-row .d span { color: #9ca3af; font-size: 0.78rem; }
+  .duo-head { color: #6b7280; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; }
+  /* Year in LoL */
+  .yr-hero { text-align: center; padding: 26px 16px; border-radius: 12px; border: 1px solid #3b2a6b;
+    background: radial-gradient(ellipse at 50% 0, rgba(124, 58, 237, 0.35), transparent 70%), #151823; }
+  .yr-hero .tag { color: #a78bfa; font-weight: 700; letter-spacing: 2px; }
+  .yr-hero h2 { font-size: 2.2rem; letter-spacing: 3px; }
+  .yr-hero .big { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 3.2rem; line-height: 1; color: #e8e8e8; }
+  .yr-hero p { color: #9ca3af; }
+  .yr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }
+  .yr-card { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 14px; }
+  .yr-card small { color: #a78bfa; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-size: 0.72rem; }
+  .yr-card strong { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.6rem; line-height: 1.2; margin: 2px 0; }
+  .yr-card p { color: #9ca3af; font-size: 0.85rem; }
+  .yr-card .ch .champ-pic { width: 34px; height: 34px; }
+  .months { display: flex; align-items: flex-end; gap: 4px; height: 120px; }
+  .months div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 0.7rem; color: #6b7280; }
+  .months div i { width: 100%; background: #5b21b6; border-radius: 3px 3px 0 0; min-height: 2px; }
+  .months div.top i { background: #a78bfa; }
+  @media (max-width: 560px) {
+    main > h1 { font-size: 1.8rem; letter-spacing: 3px; gap: 10px; }
+    .bline, .bars.wide .bline { grid-template-columns: 90px 1fr 70px; }
+    .duo-row { grid-template-columns: 80px 1fr 1fr; }
+    .nav .links { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
+  <div class="links"><a href="../combos/">Duos</a><a href="../">← Back to the site</a></div></div>
+
+<main>
+  <h1 class="section-title">STATS</h1>
+  <p class="st-sub">Everything Riot tells us about our League games, the good and the embarrassing.</p>
+  <div class="filters" id="who"></div>
+  <div class="filters small" id="queues">
+    <button data-q="sr" class="active">Summoner's Rift</button><button data-q="ranked">Ranked</button>
+    <button data-q="normal">Normals</button><button data-q="aram">ARAM</button><button data-q="all">Every mode</button>
+  </div>
+  <div class="tabs" id="tabs" hidden></div>
+  <p class="st-empty" id="offline" hidden>Live stats are offline right now. Try again later.</p>
+  <div id="out"><p class="st-empty">Loading…</p></div>
+</main>
+
+<script>
+  // ACE Stats: reads the clan stats API (riot.aceclan.lol/v1). #clan = clan records and leaderboard,
+  // #<member>/<tab> = one player (tabs below), #<member>/yearinlol = their year in LoL.
+  (() => {
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const nick = rid => String(rid || "").split("#")[0].replace(/^ACE /, "");
+    const ROLE = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Support" };
+    const TABS = [["overview", "Overview"], ["champions", "Champions"], ["laning", "Laning & leads"], ["fighting", "Fighting"],
+                  ["macro", "Objectives & vision"], ["teamwork", "Teamwork & comms"], ["yearinlol", "#yearinlol"]];
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const PINGS = { allIn: "All in", assistMe: "Assist me", basic: "Basic", command: "Command", danger: "Danger", enemyMissing: "Enemy missing (?)",
+                    enemyVision: "Enemy vision", getBack: "Get back", hold: "Hold", needVision: "Need vision", onMyWay: "On my way",
+                    push: "Push", retreat: "Retreat", visionCleared: "Vision cleared" };
+    const OBJ = { dragon: "Dragons", grubs: "Voidgrubs", herald: "Rift Herald", baron: "Baron", atakhan: "Atakhan" };
+    const out = document.getElementById("out");
+    let members = [], dd = "", who = "clan", tab = "overview", queue = "sr", year = null, token = 0;
+
+    const champImg = c => c && c.id && dd ? `https://ddragon.leagueoflegends.com/cdn/${dd}/img/champion/${c.id}.png` : "";
+    const pic = c => `<span class="champ-pic" title="${esc(c.name)}">${champImg(c) ? `<img src="${champImg(c)}" alt="" loading="lazy">` : ""}</span>`;
+    const itemImg = i => dd ? `https://ddragon.leagueoflegends.com/cdn/${dd}/img/item/${i.id}.png` : "";
+    const ipic = i => `<span class="champ-pic" title="${esc(i.name)}">${itemImg(i) ? `<img src="${itemImg(i)}" alt="" loading="lazy">` : ""}</span>`;
+    const rpic = r => `<span class="champ-pic" title="${esc(r.name)}">${r.icon ? `<img src="https://ddragon.leagueoflegends.com/cdn/img/${esc(r.icon)}" alt="" loading="lazy">` : ""}</span>`;
+    const ch = c => `<span class="ch">${pic(c)}${esc(c.name)}</span>`;
+    const n = (v, d = 1) => v == null ? "–" : Number(v).toLocaleString(undefined, { maximumFractionDigits: d });
+    const pct = v => v == null ? "–" : `${Math.round(v)}%`;
+    const signed = (v, d = 0) => { if (v == null) return "–"; const r = +Number(v).toFixed(d); return (r > 0 ? "+" : "") + n(r === 0 ? 0 : r, d); };
+    const tile = (label, value, sub) => `<div class="tile"><small>${label}</small><strong>${value}</strong>${sub ? `<span>${sub}</span>` : ""}</div>`;
+    const rec = r => r && r.games ? `${r.wins}W ${r.games - r.wins}L` : "";
+    const wbar = (label, r, extra) => !r || !r.games ? "" : `<div class="bline"><span class="lab" title="${esc(label.replace(/<[^>]+>/g, ""))}">${label}</span>
+      <div class="bar" title="${pct(r.winRate)} wins in ${r.games} games"><i style="width:${r.winRate}%"></i><b>${pct(r.winRate)}</b></div>
+      <span class="cnt">${extra ?? rec(r)}</span></div>`;
+    const nbar = (label, v, max, text) => `<div class="bline"><span class="lab">${label}</span>
+      <div class="bar neutral"><i style="width:${max ? Math.min(100, 100 * (v || 0) / max) : 0}%"></i><b>${text}</b></div><span class="cnt"></span></div>`;
+    const matchLink = id => `../#match/${encodeURIComponent(id)}`;
+    const mins = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    const date = t => new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    const hour = h => `${(h % 12) || 12} ${h < 12 ? "am" : "pm"}`;
+    const get = async path => { const r = await fetch(RIOT + path); if (!r.ok) throw new Error(r.status); return r.json(); };
+    const coverage = c => c && c.details < c.games
+      ? `<p class="note">Still fetching the extra game details from Riot: ${n(c.details, 0)} of ${n(c.games, 0)} games so far. Numbers marked with * fill in as it goes.</p>` : "";
+
+    function graph(points, opts = {}) {
+      if (points.length < 2) return `<p class="st-empty">Not enough games yet.</p>`;
+      const W = 600, H = 150, lo = opts.min ?? 0, hi = opts.max ?? 100;
+      const x = i => 4 + (W - 8) * i / (points.length - 1), y = v => H - 6 - (H - 12) * (v - lo) / (hi - lo);
+      const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(" ");
+      const mid = opts.mid ?? 50;
+      return `<svg class="graph" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <line x1="0" x2="${W}" y1="${y(mid)}" y2="${y(mid)}" stroke="#2e2f3e" stroke-dasharray="4 4"/>
+        <polyline points="${line}" fill="none" stroke="#a78bfa" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+    }
+
+    // ---- Picking who and what -------------------------------------------------------------------
+    function drawPicker() {
+      document.getElementById("who").innerHTML = [`<button data-who="clan">Whole clan</button>`]
+        .concat(members.map(m => `<button data-who="${esc(m.id)}">${esc(nick(m.name))}</button>`)).join("");
+      document.querySelectorAll("#who button").forEach(b => b.addEventListener("click", () => go(b.dataset.who, who === "clan" ? "overview" : tab)));
+      document.querySelectorAll("#queues button").forEach(b => b.addEventListener("click", () => { queue = b.dataset.q; draw(); }));
+    }
+
+    function go(w, t) {
+      who = w; tab = t || "overview";
+      history.replaceState(null, "", "#" + (who === "clan" ? "clan" : `${who}/${tab}`));
+      draw();
+    }
+
+    function readHash() {
+      const [w, t] = decodeURIComponent(location.hash.slice(1)).split("/");
+      if (w === "yearinlol") { who = members[0]?.id || "clan"; tab = "yearinlol"; return; }
+      who = members.some(m => m.id === w) ? w : "clan";
+      tab = TABS.some(([k]) => k === t) ? t : "overview";
+    }
+
+    async function draw() {
+      const mine = ++token;
+      document.querySelectorAll("#who button").forEach(b => b.classList.toggle("active", b.dataset.who === who));
+      document.querySelectorAll("#queues button").forEach(b => b.classList.toggle("active", b.dataset.q === queue));
+      document.getElementById("queues").hidden = tab === "yearinlol" && who !== "clan";
+      const tabs = document.getElementById("tabs");
+      tabs.hidden = who === "clan";
+      tabs.innerHTML = TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === tab ? "active" : ""}">${label}</button>`).join("");
+      tabs.querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(who, b.dataset.tab)));
+      out.innerHTML = `<p class="st-empty">Loading…</p>`;
+      try {
+        let html;
+        if (who === "clan") html = clanHtml(await get(`/v1/stats?queue=${queue}`));
+        else if (tab === "yearinlol") html = yearHtml(await get(`/v1/members/${encodeURIComponent(who)}/year${year ? `?year=${year}` : ""}`));
+        else html = playerHtml(await get(`/v1/members/${encodeURIComponent(who)}/stats?queue=${queue}`));
+        if (mine !== token) return;
+        out.innerHTML = html;
+        wire();
+      } catch (e) {
+        if (mine === token) out.innerHTML = `<p class="st-empty">Live stats are offline right now. Try again later.</p>`;
+      }
+    }
+
+    function wire() {
+      out.querySelectorAll("[data-year]").forEach(b => b.addEventListener("click", () => { year = +b.dataset.year; draw(); }));
+      out.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => go(b.dataset.goto, "overview")));
+      out.querySelectorAll("[data-more]").forEach(b => b.addEventListener("click", () => {
+        const t = document.getElementById(b.dataset.more);
+        t.classList.toggle("all");
+        b.textContent = t.classList.contains("all") ? "Show fewer" : b.textContent.replace("Show fewer", "Show all");
+      }));
+      out.querySelectorAll("table.sortable").forEach(t => {
+        t.querySelectorAll("th.sortable").forEach((th, i) => th.addEventListener("click", () => {
+          const col = +th.dataset.col, rows = [...t.tBodies[0].rows], dir = th.dataset.dir === "d" ? 1 : -1;
+          rows.sort((a, b) => dir * ((parseFloat(a.cells[col].dataset.v) || 0) - (parseFloat(b.cells[col].dataset.v) || 0)));
+          t.querySelectorAll("th").forEach(x => delete x.dataset.dir);
+          th.dataset.dir = dir === 1 ? "a" : "d";
+          rows.forEach((r, i) => { r.classList.toggle("extra", i >= 15); t.tBodies[0].appendChild(r); });
+        }));
+      });
+    }
+
+    // ---- The whole clan: records and leaderboard ------------------------------------------------
+    function recValue(r) {
+      if (r.key === "longest" || r.key === "shortestWin") return mins(r.value);
+      if (r.key === "comeback" || r.key === "throw") return `${n(r.value / 1000, 1)}k gold`;
+      return n(r.value, 2);
+    }
+
+    function clanHtml(d) {
+      dd = d.ddragon || dd;
+      const cov = d.coverage.details < d.coverage.wanted
+        ? `<p class="note">Still fetching extra game details from Riot (${n(d.coverage.details, 0)} of ${n(d.coverage.wanted, 0)} games), so some records and columns are still filling in.</p>` : "";
+      const records = d.records.length ? `<div class="rec-grid">${d.records.map(r => `<a class="rec" href="${matchLink(r.match)}" title="See the game">${pic(r.champ)}
+        <div><small>${esc(r.label)}</small><strong>${recValue(r)}</strong>
+        <div class="who">${esc(nick(r.riotId))} <span>· ${esc(r.champ.name)} · ${esc(r.line)} · ${r.win ? "Win" : "Loss"} · ${date(r.at)}</span></div></div></a>`).join("")}</div>`
+        : `<p class="st-empty">No games yet.</p>`;
+      const cols = d.members;
+      const board = `<div class="card wrap"><table class="t"><thead><tr><th></th>${cols.map(m => `<th><a href="#${esc(m.member)}/overview" data-goto="${esc(m.member)}">${esc(nick(m.riotId))}</a></th>`).join("")}</tr></thead><tbody>
+        ${d.leaderboard.map(row => {
+          const vals = row.rows.map(r => r.value).filter(v => v != null);
+          const best = vals.length > 1 ? (row.higherIsBetter ? Math.max(...vals) : Math.min(...vals)) : null;
+          const worst = vals.length > 1 ? (row.higherIsBetter ? Math.min(...vals) : Math.max(...vals)) : null;
+          const fmt = v => /Rate|Share|Participation|firstBlood|dragon|winRate/.test(row.key) ? pct(v) : row.key === "laneGold15" ? signed(v) : n(v, 2);
+          return `<tr><td>${esc(row.label)}</td>${row.rows.map(r => `<td class="${r.value === best ? "best" : r.value === worst ? "worst" : ""}">${fmt(r.value)}</td>`).join("")}</tr>`;
+        }).join("")}</tbody></table></div>`;
+      const mk = d.multikills || {};
+      return `${cov}<h2 class="cat">CLAN RECORDS <small>${esc(d.queueName)} · click one to see the game</small></h2>${records}
+        <h2 class="cat">WHO'S BEST AT WHAT <small>green is the best in the clan, red the worst</small></h2>${board}
+        <h2 class="cat">MULTIKILLS, ALL OF US</h2><div class="tiles">${tile("Double kills", n(mk.double, 0))}${tile("Triple kills", n(mk.triple, 0))}${tile("Quadra kills", n(mk.quadra, 0))}${tile("Pentakills", n(mk.penta, 0))}</div>`;
+    }
+
+    // ---- One player -------------------------------------------------------------------------------
+    function playerHtml(d) {
+      if (d.error) return `<p class="st-empty">${esc(d.error)}</p>`;
+      dd = d.ddragon || dd;
+      if (!d.overall.games) return `<p class="st-empty">No ${esc(d.queueName)} games saved for ${esc(nick(d.riotId))} yet.</p>`;
+      const head = `<p class="note">${esc(nick(d.riotId))} · ${esc(d.queueName)} · ${n(d.overall.games, 0)} games since ${date(d.first)} · <a href="../#player/${encodeURIComponent(d.riotId)}">profile</a></p>`;
+      return head + ({ overview, champions, laning, fighting, macro, teamwork }[tab] || overview)(d);
+    }
+
+    function overview(d) {
+      const o = d.overall, f = d.form;
+      const streak = f.current > 0 ? `${f.current} win${f.current > 1 ? "s" : ""} in a row` : `${-f.current} loss${f.current < -1 ? "es" : ""} in a row`;
+      const len = d.length, lenLabel = { early: "Under 25 min", mid: "25 to 35 min", late: "Over 35 min" };
+      const lb = ["early", "late"].filter(k => len[k].games >= 5).map(k => [k, len[k].winRate]);
+      const scales = lb.length === 2 ? (lb[0][1] > lb[1][1] + 5 ? "Wins early, falls off late." : lb[1][1] > lb[0][1] + 5 ? "Gets better the longer it goes." : "Same story early or late.") : "";
+      const seasons = d.seasons.map(s => {
+        const r = s.solo;
+        return `<tr><td>Season ${s.season}</td><td>${s.games ? n(s.games.games, 0) : "–"}</td><td>${s.games ? pct(s.games.winRate) : "–"}</td>
+          <td>${s.ranked && s.ranked.games ? `${rec(s.ranked)} (${pct(s.ranked.winRate)})` : "–"}</td>
+          <td>${r ? `${esc(r.peak.rank)} ${r.peak.lp} LP` : "–"}</td><td>${r ? `${esc(r.final.rank)} ${r.final.lp} LP` : "–"}</td>
+          <td><span class="ch">${s.topChamps.map(pic).join("")}</span></td></tr>`;
+      }).join("");
+      return `<h2 class="cat">FORM</h2>
+        <div class="tiles">${tile("Win rate", pct(o.winRate), rec(o))}${tile("Last 20 games", pct(f.last20))}${tile("Right now", streak)}
+          ${tile("Best win streak", n(f.bestWin, 0))}${tile("Worst loss streak", n(f.worstLoss, 0))}${tile("KDA", n(o.kda, 2), `${n(o.kills)} / ${n(o.deaths)} / ${n(o.assists)}`)}</div>
+        <div class="card" style="margin-top:8px"><small class="duo-head">Win rate over the last 20 games, game by game</small>${graph(f.rolling.map(p => p.winRate))}
+          <div class="form-dots" title="Last 10 games, oldest first">${f.last.map(w => `<i class="${w ? "w" : ""}"></i>`).join("")}</div></div>
+        <div class="grid2">
+          <div><h2 class="cat">ROLES</h2><div class="bars">${d.roles.sort((a, b) => b.games - a.games).map(r => wbar(ROLE[r.role] || r.role, r, `${r.games} game${r.games === 1 ? "" : "s"}`)).join("") || `<p class="st-empty">No roles yet.</p>`}</div></div>
+          <div><h2 class="cat">GAME LENGTH <small>${scales}</small></h2><div class="bars">${Object.keys(lenLabel).map(k => wbar(lenLabel[k], len[k], `${len[k].games} games`)).join("")}</div>
+            <p class="note">Average game: ${n(d.avgLength)} minutes</p></div>
+        </div>
+        <h2 class="cat">BY MODE <small>every mode, whatever the filter says</small></h2>
+        <div class="card wrap"><table class="t"><thead><tr><th>Mode</th><th>Games</th><th>Win rate</th><th>KDA</th><th>K / D / A</th><th>Dmg/min</th></tr></thead><tbody>
+          ${d.queues.map(q => `<tr><td>${esc(q.queue)}</td><td>${q.games}</td><td>${pct(q.winRate)}</td><td>${n(q.kda, 2)}</td><td>${n(q.kills)} / ${n(q.deaths)} / ${n(q.assists)}</td><td>${n(q.damagePerMin, 0)}</td></tr>`).join("")}</tbody></table></div>
+        <h2 class="cat">SEASON HISTORY <small>ranks only from when the site started watching</small></h2>
+        <div class="card wrap"><table class="t"><thead><tr><th>Season</th><th>Games</th><th>Win rate</th><th>Ranked</th><th>Solo peak</th><th>Solo final</th><th>Most played</th></tr></thead><tbody>${seasons}</tbody></table></div>`;
+    }
+
+    function champions(d) {
+      const p = d.pool, pr = d.practice;
+      const head = `<thead><tr><th>Champion</th>${[["Games", "games"], ["Win rate", "winRate"], ["KDA", "kda"], ["CS/min", "csPerMin"], ["Dmg share", "damageShare"],
+        ["Kill part.", "killParticipation"], ["Dmg/min", "damagePerMin"], ["Gold/min", "goldPerMin"], ["Vision/min", "visionPerMin"]]
+        .map(([l], i) => `<th class="sortable" data-col="${i + 1}">${l}</th>`).join("")}<th>Usual build</th></tr></thead>`;
+      const cell = (v, f) => `<td data-v="${v ?? ""}">${f(v)}</td>`;
+      const rows = d.champions.map((c, i) => `<tr class="${i >= 15 ? "extra" : ""}"><td>${ch(c)}</td>${cell(c.games, v => v)}${cell(c.winRate, pct)}${cell(c.kda, v => n(v, 2))}${cell(c.csPerMin, n)}
+        ${cell(c.damageShare, pct)}${cell(c.killParticipation, pct)}${cell(c.damagePerMin, v => n(v, 0))}${cell(c.goldPerMin, v => n(v, 0))}${cell(c.visionPerMin, v => n(v, 2))}<td><span class="ch">${(c.items || []).map(ipic).join("")}</span></td></tr>`).join("");
+      const mu = d.matchups.filter(m => m.games >= 3);
+      const worst = mu.slice().sort((a, b) => a.winRate - b.winRate || b.games - a.games).slice(0, 8);
+      const best = mu.slice().sort((a, b) => b.winRate - a.winRate || b.games - a.games).slice(0, 8);
+      const muLine = m => wbar(ch(m), m);
+      return `<h2 class="cat">CHAMPION POOL</h2>
+        <div class="tiles">${tile("Champions played", n(p.champions, 0))}${tile("Champs for 80% of games", n(p.for80, 0))}${tile("Top champ's share", pct(p.topShare))}${tile("Verdict", esc(p.style || "–"))}</div>
+        <h2 class="cat">PRACTICE PAYS? <small>win rate by how many games they'd had on that champ</small></h2>
+        <div class="bars">${[["1-3", "Games 1 to 3"], ["4-10", "Games 4 to 10"], ["11-30", "Games 11 to 30"], ["31+", "Game 31 onwards"]].map(([k, l]) => wbar(l, pr[k], `${pr[k].games} games`)).join("")}</div>
+        <h2 class="cat">EVERY CHAMPION <small>click a heading to sort</small></h2>
+        <div class="card wrap"><table class="t sortable" id="champ-table">${head}<tbody>${rows}</tbody></table>
+          ${d.champions.length > 15 ? `<button type="button" class="more" data-more="champ-table">Show all ${d.champions.length} champions</button>` : ""}</div>
+        <div class="grid2">
+          <div><h2 class="cat">MOST BUILT ITEMS <small>finished items, and how those games went</small></h2>
+            <div class="bars">${d.items.slice(0, 10).map(i => wbar(`<span class="ch">${ipic(i)}${esc(i.name)}</span>`, i, `${i.games} game${i.games === 1 ? "" : "s"}`)).join("") || `<p class="st-empty">No items yet.</p>`}</div></div>
+          <div><h2 class="cat">KEYSTONES</h2>
+            <div class="bars">${d.keystones.map(r => wbar(`<span class="ch">${rpic(r)}${esc(r.name)}</span>`, r, `${r.games} game${r.games === 1 ? "" : "s"}`)).join("") || `<p class="st-empty">No runes yet.</p>`}</div></div>
+        </div>
+        <h2 class="cat">MATCHUPS <small>against the enemy in your lane, 3+ games</small></h2>
+        ${mu.length ? `<div class="grid2"><div><p class="duo-head">Nightmares</p><div class="bars">${worst.map(muLine).join("")}</div></div>
+          <div><p class="duo-head">Free wins</p><div class="bars">${best.map(muLine).join("")}</div></div></div>` : `<p class="st-empty">Not enough lane games yet.</p>`}
+        ${d.lanePairs.length ? `<h2 class="cat">LANE PAIRS <small>your champ into theirs, 2+ games</small></h2>
+          <div class="bars wide">${d.lanePairs.slice(0, 20).map(x => wbar(`<span class="ch">${pic(x.mine)}${esc(x.mine.name)} into ${pic(x.theirs)}${esc(x.theirs.name)}</span>`, x, `${x.wins}-${x.games - x.wins}`)).join("")}</div>` : ""}`;
+    }
+
+    function laning(d) {
+      const l = d.leads, e = d.early, ln = l.lane;
+      if (!l.games) return coverage(d.coverage) + `<p class="st-empty">Laning stats need the game timelines, which are still being fetched. Check back soon.</p>`;
+      return `${coverage({ details: d.coverage.timelines, games: d.coverage.timelineGames })}
+        <h2 class="cat">LEADS AND THROWS <small>team gold at 15 minutes, ${n(l.games, 0)} games</small></h2>
+        <div class="tiles">${tile("Ahead at 15", pct(l.aheadRate), `by 1k+ gold`)}${tile("Throw rate", pct(l.throwRate), `${l.aheadAt15.thrown} of ${l.aheadAt15.games} leads lost`)}
+          ${tile("Comeback rate", pct(l.comebackRate), `${l.behindAt15.comebacks} of ${l.behindAt15.games} won from behind`)}</div>
+        <div class="bars" style="margin-top:8px">${wbar("Ahead at 15", l.aheadAt15)}${wbar("Even at 15", l.evenAt15)}${wbar("Behind at 15", { ...l.behindAt15, wins: l.behindAt15.comebacks })}</div>
+        <div class="grid2" style="margin-top:8px">
+          ${l.biggestComeback ? `<a class="rec" href="${matchLink(l.biggestComeback.match)}">${pic(l.biggestComeback.champ)}<div><small>Biggest comeback</small><strong>${n(l.biggestComeback.gold / 1000)}k behind</strong><div class="who"><span>${date(l.biggestComeback.at)}</span></div></div></a>` : ""}
+          ${l.biggestThrow ? `<a class="rec" href="${matchLink(l.biggestThrow.match)}">${pic(l.biggestThrow.champ)}<div><small>Biggest throw</small><strong>${n(l.biggestThrow.gold / 1000)}k ahead, lost</strong><div class="who"><span>${date(l.biggestThrow.at)}</span></div></div></a>` : ""}
+        </div>
+        <h2 class="cat">LANE <small>against the enemy in your lane</small></h2>
+        <div class="tiles">${tile("Gold vs laner at 15", signed(ln.goldDiff15))}${tile("XP vs laner at 15", signed(ln.xpDiff15))}${tile("CS at 10", n(ln.cs10))}
+          ${tile("CS vs laner at 10", signed(ln.csDiff10, 1))}${tile("Ahead of laner at 15", pct(ln.aheadRate))}
+          ${tile("Win when lane won", pct(ln.winWhenAhead))}${tile("Win when lane lost", pct(ln.winWhenBehind))}</div>
+        <h2 class="cat">EARLY GAME <small>before 10 minutes</small></h2>
+        <div class="tiles">${tile("Kills", n(e.killsBefore10, 2), "per game")}${tile("Deaths", n(e.deathsBefore10, 2), "per game")}${tile("Assists", n(e.assistsBefore10, 2), "per game")}
+          ${tile("Died before 10", pct(e.diedBefore10), "of games")}${tile("In on first blood*", pct(e.firstBlood), `got it ${pct(e.firstBloodKill)}`)}
+          ${tile("In on first tower*", pct(e.firstTower))}${tile("Plates per game*", n(e.platesPerGame, 2))}</div>
+        <h2 class="cat">WHEN THEY DIE <small>deaths per game in each part of the game</small></h2>
+        <div class="bars">${Object.entries(e.deathsByPhase).map(([k, v]) => nbar(`${k} min`, v, Math.max(...Object.values(e.deathsByPhase)) || 1, n(v, 2))).join("")}</div>`;
+    }
+
+    function fighting(d) {
+      const m = d.damage, mk = d.multikills, sp = m.split, dt = d.deaths;
+      const clock = s => s == null ? "–" : `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s`;
+      return `${coverage(d.coverage)}
+        <h2 class="cat">DYING</h2>
+        <div class="tiles">${tile("Deaths", n(dt.perGame), "per game")}${tile("Time dead*", clock(dt.timeDeadPerGame), "per game")}
+          ${tile("Share of the game spent dead*", pct(dt.timeDeadShare))}${tile("Total time dead*", dt.hoursDead == null ? "–" : `${n(dt.hoursDead)} hours`, "grey screen time")}
+          ${tile("Longest alive*", clock(dt.longestAlive), "average best stretch")}${tile("Deathless games", pct(dt.deathless))}</div>
+        <h2 class="cat">DAMAGE</h2>
+        <div class="tiles">${tile("To champions*", n(m.toChampsPerMin, 0), "per minute")}${tile("To towers*", n(m.toBuildingsPerMin, 0), "per minute")}
+          ${tile("Taken*", n(m.takenPerMin, 0), "per minute")}${tile("Self-mitigated*", n(m.mitigatedPerMin, 0), "per minute")}
+          ${tile("Team damage share", pct(m.share))}${tile("Team damage taken*", pct(m.takenShare))}${tile("Share of team deaths", pct(m.deathShare))}</div>
+        ${sp ? `<div class="card" style="margin-top:8px"><small class="duo-head">Damage to champions by type*</small>
+          <div class="split"><span style="width:${sp.phys}%;background:#b45309">${pct(sp.phys)} physical</span><span style="width:${sp.magic}%;background:#2563eb">${pct(sp.magic)} magic</span><span style="width:${sp.true}%;background:#6b7280">${pct(sp.true)}</span></div></div>` : ""}
+        <h2 class="cat">GOLD EFFICIENCY</h2>
+        <div class="tiles">${tile("Damage per 1,000 gold*", n(m.per1000Gold, 0))}${tile("Gold per minute", n(d.overall.goldPerMin, 0))}</div>
+        <h2 class="cat">FIGHTS</h2>
+        <div class="tiles">${tile("Solo kills*", n(m.soloKills, 2), "per game")}${tile("Outnumbered kills*", n(m.outnumberedKills, 2), "per game")}
+          ${tile("Kill participation", pct(d.overall.killParticipation))}${tile("Heals and shields on team*", n(m.healShieldPerGame, 0), "per game")}
+          ${tile("Crowd control*", n(m.ccPerGame, 0), "seconds per game")}${tile("Skillshots hit*", n(m.skillshotsHit, 0), "per game")}
+          ${tile("Skillshots dodged*", n(m.skillshotsDodged, 0), "per game")}${tile("Survived on single-digit HP*", n(m.closeCalls, 2), "per game")}
+          ${tile("Biggest killing spree*", n(m.biggestSpree, 0))}${tile("Self healing*", n(m.selfHealPerGame, 0), "per game")}
+          ${tile("Abilities cast*", n(m.castsPerGame, 0), `${n(m.castsPerMin)} a minute`)}${tile("Summoner spells used*", n(m.summonerCastsPerGame), "per game")}</div>
+        <h2 class="cat">SHOPPING</h2>
+        <div class="tiles">${tile("Gold left unspent*", n(m.unspentGold, 0), "per game")}${tile("Items bought*", n(m.itemsBoughtPerGame), "per game")}
+          ${tile("Potions and consumables*", n(m.potionsPerGame), "per game")}</div>
+        <h2 class="cat">MULTIKILLS</h2>
+        <div class="tiles">${tile("Double", n(mk.double, 0))}${tile("Triple", n(mk.triple, 0))}${tile("Quadra", n(mk.quadra, 0))}${tile("Penta", n(mk.penta, 0))}</div>`;
+    }
+
+    function macro(d) {
+      const o = d.objectives, v = d.vision, tf = d.teamFirsts;
+      return `${coverage(d.coverage)}
+        <h2 class="cat">OBJECTIVES <small>how many of their team's objectives they were there for</small></h2>
+        <div class="bars">${Object.entries(OBJ).filter(([k]) => o[k] && o[k].teamPerGame).map(([k, l]) => nbar(l, o[k].participation, 100, `${pct(o[k].participation)} there · team gets ${n(o[k].teamPerGame, 2)} a game`)).join("") || `<p class="st-empty">Needs game timelines, still being fetched.</p>`}</div>
+        <h2 class="cat">TEAM GOT IT FIRST* <small>how often their team took each one first</small></h2>
+        <div class="tiles">${tile("First blood", pct(tf.champion))}${tile("First tower", pct(tf.tower))}${tile("First dragon", pct(tf.dragon))}
+          ${tile("First grubs", pct(tf.horde))}${tile("First herald", pct(tf.riftHerald))}${tile("First baron", pct(tf.baron))}</div>
+        <h2 class="cat">VISION</h2>
+        <div class="tiles">${tile("Vision score", n(v.perMin, 2), "per minute")}${tile("Wards placed", n(v.wardsPerGame), "per game")}
+          ${tile("Wards killed*", n(v.wardsKilledPerGame), "per game")}${tile("Control wards bought*", n(v.controlWardsPerGame), "per game")}
+          ${tile("Vision vs laner*", v.vsLaneOpponent == null ? "–" : `${signed(100 * (v.vsLaneOpponent), 0)}%`)}</div>
+        ${v.byMonth.length > 1 ? `<div class="card" style="margin-top:8px"><small class="duo-head">Vision score per minute, month by month (${esc(v.byMonth[0].month)} to ${esc(v.byMonth[v.byMonth.length - 1].month)})</small>
+          ${graph(v.byMonth.map(m => m.perMin), { min: 0, max: Math.max(...v.byMonth.map(m => m.perMin)) * 1.15, mid: v.perMin })}</div>` : ""}`;
+    }
+
+    function teamwork(d) {
+      const p = d.pings, max = p.byType.length ? p.byType[0].perGame : 1;
+      const dl = (r, base) => {
+        const diff = r.winRate - base.winRate;
+        return `<div class="d ${r.games >= 10 ? (diff >= 3 ? "up" : diff <= -3 ? "down" : "") : ""}"><b>${pct(r.winRate)}</b><span>${r.games} games · ${n(r.kda, 2)} KDA · ${pct(r.damageShare)} dmg</span></div>`;
+      };
+      return `${coverage(d.coverage)}
+        <h2 class="cat">DUO SYNERGY <small>with each of us on the team vs without them</small></h2>
+        <div class="card"><div class="duo-row duo-head"><span></span><span>Together</span><span>Without them</span></div>
+          ${d.duos.map(x => `<div class="duo-row"><span><a href="#${esc(memberOf(x.riotId))}/overview" data-goto="${esc(memberOf(x.riotId))}">${esc(nick(x.riotId))}</a></span>${dl(x.with, x.without)}${dl(x.without, x.with)}</div>`).join("")}
+          <div class="duo-row"><span>Nobody (solo)</span>${dl(d.solo, d.overall)}<span></span></div></div>
+        <p class="note">See every pair and lineup on the <a href="../combos/">Duos page</a>.</p>
+        <h2 class="cat">PINGS* <small>${n(p.perGame)} a game</small></h2>
+        <div class="bars">${p.byType.map(x => nbar(PINGS[x.type] || esc(x.type), x.perGame, max, `${n(x.perGame, 1)} a game`)).join("") || `<p class="st-empty">Needs the extra game details, still being fetched.</p>`}</div>`;
+    }
+    const memberOf = rid => (members.find(m => m.riotId === rid) || {}).id || "";
+
+    // ---- #yearinlol ----------------------------------------------------------------------------
+    function yearHtml(d) {
+      if (d.error) return `<p class="st-empty">${esc(d.error)}</p>`;
+      dd = d.ddragon || dd;
+      const years = (d.years || []).map(y => `<button data-year="${y}" class="${y === d.year ? "active" : ""}">${y}</button>`).join("");
+      const pick = years ? `<div class="filters small">${years}</div>` : "";
+      if (!d.games) return pick + `<p class="st-empty">No games in ${d.year}.</p>`;
+      const name = esc(nick(d.riotId)), t = d.totals;
+      const g = (label, x) => `<a class="rec" href="${matchLink(x.match)}">${pic(x.champ)}<div><small>${label}</small><strong>${esc(x.line)}</strong>
+        <div class="who">${esc(x.champ.name)} <span>· ${x.win ? "Win" : "Loss"} · ${x.minutes} min · ${date(x.at)}</span></div></div></a>`;
+      const topM = Math.max(...d.months.map(m => m.games));
+      const place = d.hoursPlace ? (d.hoursPlace === 1 ? "More than anyone else in ACE." : `${["", "", "2nd", "3rd"][d.hoursPlace] || d.hoursPlace + "th"} most in ACE.`) : "";
+      const fav = d.champions[0];
+      return `${pick}
+        <div class="yr-hero"><div class="tag">#YEARINLOL ${d.year}</div><h2>${name.toUpperCase()}'S YEAR IN LEAGUE</h2>
+          <div class="big">${n(d.hours, 0)} hours</div><p>across ${n(d.games, 0)} games. That's ${n(d.days)} whole days. ${place}</p></div>
+        <div class="yr-cards">
+          <div class="yr-card"><small>Record</small><strong>${d.wins}W ${d.games - d.wins}L</strong><p>${pct(d.winRate)} win rate · ${n(d.kda, 2)} KDA</p></div>
+          ${fav ? `<div class="yr-card"><small>Most played</small><strong class="ch">${pic(fav)}${esc(fav.name)}</strong><p>${fav.games} games · ${pct(fav.winRate)} wins</p></div>` : ""}
+          ${d.bestChampion ? `<div class="yr-card"><small>Best champion</small><strong class="ch">${pic(d.bestChampion)}${esc(d.bestChampion.name)}</strong><p>${pct(d.bestChampion.winRate)} wins in ${d.bestChampion.games} games</p></div>` : ""}
+          <div class="yr-card"><small>Champion pool</small><strong>${d.championCount} champs</strong><p>${d.newChampions != null ? `${d.newChampions} played for the first time` : "Every one counts"}</p></div>
+          ${d.topDuo ? `<div class="yr-card"><small>Partner in crime</small><strong>${esc(nick(d.topDuo.riotId))}</strong><p>${d.topDuo.games} games together · ${pct(d.topDuo.winRate)} wins</p></div>` : ""}
+          ${d.bestDuo && d.bestDuo.riotId !== d.topDuo?.riotId ? `<div class="yr-card"><small>Lucky charm</small><strong>${esc(nick(d.bestDuo.riotId))}</strong><p>${pct(d.bestDuo.winRate)} wins in ${d.bestDuo.games} games together</p></div>` : ""}
+          <div class="yr-card"><small>Solo queue soldier</small><strong>${n(d.soloGames, 0)} games</strong><p>with nobody else from ACE</p></div>
+          <div class="yr-card"><small>Best streak</small><strong>${d.streaks.bestWin} wins</strong><p>and a worst run of ${d.streaks.worstLoss} losses</p></div>
+          <div class="yr-card"><small>Kills</small><strong>${n(t.kills, 0)}</strong><p>${n(t.deaths, 0)} deaths · ${n(t.assists, 0)} assists</p></div>
+          <div class="yr-card"><small>Damage</small><strong>${n(t.damage / 1e6, 1)} million</strong><p>to champions · ${n(t.cs, 0)} CS · ${n(t.gold / 1e6, 1)}M gold</p></div>
+          <div class="yr-card"><small>Multikills</small><strong>${t.penta} penta${t.penta === 1 ? "" : "s"}</strong><p>${t.quadra} quadras · ${t.triple} triples · ${t.double} doubles</p></div>
+          <div class="yr-card"><small>Usual time</small><strong>${DAYS[d.favouriteDay]}s, ${hour(d.favouriteHour)}</strong><p>${d.lateNightGames} games started between midnight and 5 am</p></div>
+          ${d.hoursDead != null ? `<div class="yr-card"><small>Grey screen</small><strong>${n(d.hoursDead)} hours dead</strong><p>in the ${n(d.detailGames, 0)} games with full details</p></div>` : ""}
+          ${d.topItems && d.topItems.length ? `<div class="yr-card"><small>Most built item</small><strong class="ch">${ipic(d.topItems[0])}${esc(d.topItems[0].name)}</strong><p>${d.topItems[0].games} games · then ${d.topItems.slice(1, 3).map(i => esc(i.name)).join(", ")}</p></div>` : ""}
+          ${d.topKeystone && d.topKeystone.name ? `<div class="yr-card"><small>Go-to keystone</small><strong class="ch">${rpic(d.topKeystone)}${esc(d.topKeystone.name)}</strong><p>${d.topKeystone.games} games</p></div>` : ""}
+          ${d.pings ? `<div class="yr-card"><small>Pings</small><strong>${n(d.pings, 0)}</strong><p>sent to the team</p></div>` : ""}
+          ${d.rank ? `<div class="yr-card"><small>Solo/Duo</small><strong>${esc(d.rank.peak.rank)} ${d.rank.peak.lp} LP</strong><p>peak · now ${esc(d.rank.now.rank)} ${d.rank.now.lp} LP</p></div>` : ""}
+        </div>
+        <h2 class="cat">MONTH BY MONTH <small>busiest: ${MONTHS[d.busiestMonth - 1]}${d.bestMonth ? ` · best win rate: ${MONTHS[d.bestMonth - 1]}` : ""}</small></h2>
+        <div class="card"><div class="months">${Array.from({ length: 12 }, (_, i) => {
+          const m = d.months.find(x => x.month === i + 1);
+          return `<div class="${m && m.games === topM ? "top" : ""}" title="${m ? `${m.games} games, ${m.hours} hours, ${pct(m.winRate)} wins` : "No games"}"><i style="height:${m ? 100 * m.games / topM : 0}%"></i>${MONTHS[i][0]}</div>`;
+        }).join("")}</div></div>
+        <h2 class="cat">THE GAMES</h2>
+        <div class="rec-grid">${g("Game of the year", d.bestGame)}${g("One to forget", d.worstGame)}${g("Longest game", d.longestGame)}${g("First game of the year", d.firstGame)}${g("Latest game", d.lastGame)}</div>
+        <div class="grid2">
+          <div><h2 class="cat">TOP CHAMPIONS</h2><div class="bars">${d.champions.map(c => wbar(ch(c), c, `${c.games} game${c.games === 1 ? "" : "s"}`)).join("")}</div></div>
+          <div><h2 class="cat">MODES</h2><div class="bars">${d.queues.slice(0, 6).map(q => wbar(esc(q.queue), q, `${q.games} game${q.games === 1 ? "" : "s"}`)).join("")}</div></div>
+        </div>`;
+    }
+
+    // ---- Start ------------------------------------------------------------------------------------
+    get("/v1/members").then(d => {
+      dd = d.ddragon || "";
+      members = d.members.filter(m => m.games.includes("league"));
+      drawPicker();
+      readHash();
+      draw();
+    }).catch(() => { out.innerHTML = ""; document.getElementById("offline").hidden = false; });
+    window.addEventListener("hashchange", () => { readHash(); draw(); });
+  })();
+</script>
+</body>
+</html>
