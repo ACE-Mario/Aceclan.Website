@@ -144,7 +144,54 @@
   svg.chart text { fill: #6b7280; font-size: 11px; font-family: 'Segoe UI', Arial, sans-serif; }
   .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: #9ca3af; margin-top: 4px; }
   .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  /* More stats */
+  svg.minimap { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #2e2f3e; display: block; }
+  .maps { display: flex; flex-wrap: wrap; gap: 10px; }
+  .treemap { display: flex; flex-wrap: wrap; gap: 3px; }
+  .treemap div { min-height: 48px; border-radius: 5px; padding: 4px 6px; display: flex; align-items: center; gap: 6px; font-size: 0.78rem; overflow: hidden; }
+  .treemap div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .treemap div b { color: #d1d5db; }
+  .tagrow { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
+  .tag { display: inline-block; background: #2e1065; color: #ddd6fe; border-radius: 10px; padding: 1px 9px; font-size: 0.76rem; font-weight: 600; }
+  .boxrow { display: grid; grid-template-columns: 150px 1fr 50px; gap: 10px; align-items: center; padding: 3px 0; font-size: 0.86rem; }
+  .box { position: relative; height: 16px; }
+  .box i { position: absolute; top: 0; bottom: 0; }
+  .box .wh { top: 7px; bottom: 7px; background: #4b5563; }
+  .box .bx { background: #5b21b6; border-radius: 3px; }
+  .box .md { width: 2px; background: #fde68a; }
+  .water { display: flex; gap: 10px; height: 150px; align-items: stretch; }
+  .water div { flex: 1; position: relative; border-bottom: 1px solid #2e2f3e; }
+  .water span { position: absolute; left: 15%; right: 15%; border-radius: 3px; }
+  .water b { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 0.75rem; color: #9ca3af; }
+  .water em { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-size: 0.75rem; color: #d1d5db; font-style: normal; }
+  .water + * { margin-top: 24px; }
+  table.t.hg td, table.t.hg th { padding: 0; height: 18px; min-width: 16px; font-size: 0.68rem; border: 1px solid #0d0f14; }
+  .replay { display: grid; grid-template-columns: 400px 1fr; gap: 12px; }
+  .rp-ctl { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .rp-ctl input { flex: 1; }
+  .rp-ctl button { background: #7c3aed; color: #fff; border: 0; border-radius: 6px; padding: 4px 12px; cursor: pointer; font: inherit; }
+  .rp-team { border-left: 3px solid #2563eb; padding-left: 8px; margin-bottom: 8px; }
+  .rp-team.red { border-color: #dc2626; }
+  .rp-p { display: grid; grid-template-columns: 26px 1fr 64px 92px; gap: 6px; align-items: center; font-size: 0.82rem; padding: 2px 0; }
+  .rp-p.ace span { color: #facc15; font-weight: 700; }
+  .rp-p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rp-p em { color: #9ca3af; font-style: normal; font-size: 0.75rem; text-align: right; }
+  .rp-feed, .rp-events { font-size: 0.8rem; }
+  .rp-events { max-height: 360px; overflow-y: auto; }
+  .ev { display: flex; gap: 8px; align-items: center; padding: 2px 0; border-bottom: 1px solid #1c1f2b; }
+  .ev span { color: #6b7280; width: 40px; flex: none; }
+  .ev.t100 { border-left: 2px solid #2563eb; padding-left: 6px; }
+  .ev.t200 { border-left: 2px solid #dc2626; padding-left: 6px; }
+  .ev .champ-pic { width: 18px; height: 18px; }
+  .live { border-color: #dc2626; margin-bottom: 10px; }
+  .lv-p { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: 0.82rem; }
+  .lv-p span { display: block; color: #9ca3af; font-size: 0.76rem; }
+  .lv-p .vs { color: #fde68a; }
+  @media (max-width: 760px) { .replay { grid-template-columns: 1fr; } }
   @media (max-width: 560px) {
+    .boxrow { grid-template-columns: 100px 1fr 40px; }
+    .rp-p { grid-template-columns: 22px 1fr 56px; }
+    .rp-p em { display: none; }
     .corr { grid-template-columns: 110px 1fr 90px; }
     .fac-grid { grid-template-columns: 1fr; }
     main > h1 { font-size: 1.8rem; letter-spacing: 3px; gap: 10px; }
@@ -180,8 +227,9 @@
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const nick = rid => String(rid || "").split("#")[0].replace(/^ACE /, "");
     const ROLE = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Support" };
-    const TABS = [["overview", "Overview"], ["insights", "What wins games"], ["champions", "Champions"], ["laning", "Laning & leads"], ["fighting", "Fighting"],
-                  ["macro", "Objectives & vision"], ["teamwork", "Teamwork & comms"], ["highlights", "Highlights"], ["yearinlol", "#yearinlol"]];
+    const TABS = [["overview", "Overview"], ["insights", "What wins games"], ["champions", "Champions"], ["builds", "Builds & runes"], ["laning", "Laning & leads"],
+                  ["roles", "Jungle & support"], ["fighting", "Fighting"], ["macro", "Objectives & vision"], ["teamwork", "Teamwork & comms"],
+                  ["form", "Form & habits"], ["progress", "Ranked, challenges & mastery"], ["highlights", "Highlights"], ["yearinlol", "#yearinlol"]];
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     const PINGS = { allIn: "All in", assistMe: "Assist me", basic: "Basic", command: "Command", danger: "Danger", enemyMissing: "Enemy missing (?)",
@@ -242,6 +290,7 @@
 
     function readHash() {
       const [w, t] = decodeURIComponent(location.hash.slice(1)).split("/");
+      if (w === "replay" && t) { who = "replay"; tab = t; return; }
       if (w === "yearinlol") { who = members[0]?.id || "clan"; tab = "yearinlol"; return; }
       who = members.some(m => m.id === w) ? w : "clan";
       tab = TABS.some(([k]) => k === t) ? t : "overview";
@@ -251,20 +300,23 @@
       const mine = ++token;
       document.querySelectorAll("#who button").forEach(b => b.classList.toggle("active", b.dataset.who === who));
       document.querySelectorAll("#queues button").forEach(b => b.classList.toggle("active", b.dataset.q === queue));
-      document.getElementById("queues").hidden = tab === "yearinlol" && who !== "clan";
       const tabs = document.getElementById("tabs");
-      tabs.hidden = who === "clan" || (queue === "arena" && tab !== "yearinlol");
+      tabs.hidden = who === "clan" || who === "replay" || (queue === "arena" && tab !== "yearinlol");
+      document.getElementById("queues").hidden = who === "replay" || (tab === "yearinlol" && who !== "clan");
       tabs.innerHTML = TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === tab ? "active" : ""}">${label}</button>`).join("");
       tabs.querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(who, b.dataset.tab)));
       out.innerHTML = `<p class="st-empty">Loading…</p>`;
       try {
         let html;
-        if (who === "clan") html = clanHtml(await get(`/v1/stats?queue=${queue}`));
+        if (who === "replay") html = replayHtml(await get(`/v1/matches/${encodeURIComponent(tab)}/replay`));
+        else if (who === "clan") html = clanHtml(await get(`/v1/stats?queue=${queue}`));
         else if (tab === "yearinlol") html = yearHtml(await get(`/v1/members/${encodeURIComponent(who)}/year${year ? `?year=${year}` : ""}`));
         else html = playerHtml(await get(`/v1/members/${encodeURIComponent(who)}/stats?queue=${queue}`));
         if (mine !== token) return;
         out.innerHTML = html;
         wire();
+        if (who === "replay") wireReplay();
+        else if (who !== "clan" && tab !== "yearinlol") liveBanner(who, mine);
       } catch (e) {
         if (mine === token) out.innerHTML = `<p class="st-empty">Live stats are offline right now. Try again later.</p>`;
       }
@@ -330,6 +382,7 @@
         ${clanInsights(d.insights)}
         <h2 class="cat">WHO'S BEST AT WHAT <small>green is the best in the clan, red the worst</small></h2>${board}
         <h2 class="cat">BANS <small>how often each champ got banned by our team in each person's games. Riot only says which team banned it, not who</small></h2>${banTable}
+        ${clanMore(d.more, cols)}
         <h2 class="cat">MULTIKILLS, ALL OF US</h2><div class="tiles">${tile("Double kills", n(mk.double, 0))}${tile("Triple kills", n(mk.triple, 0))}${tile("Quadra kills", n(mk.quadra, 0))}${tile("Pentakills", n(mk.penta, 0))}</div>`;
     }
 
@@ -340,7 +393,8 @@
       if (d.arena) return arenaHtml(d);
       if (!d.overall.games) return `<p class="st-empty">No ${esc(d.queueName)} games saved for ${esc(nick(d.riotId))} yet.</p>`;
       const head = `<p class="note">${esc(nick(d.riotId))} · ${esc(d.queueName)} · ${n(d.overall.games, 0)} games since ${date(d.first)} · <a href="../#player/${encodeURIComponent(d.riotId)}">profile</a></p>`;
-      return head + ({ overview, insights, champions, laning, fighting, macro, teamwork, highlights }[tab] || overview)(d);
+      const extra = { overview: moreOverview, champions: moreChampions, laning: moreLaning, fighting: moreFighting, macro: moreMacro, teamwork: moreTeamwork }[tab];
+      return head + `<div id="live"></div>` + ({ overview, insights, champions, builds: buildsTab, laning, roles: rolesTab, fighting, macro, teamwork, form: formTab, progress: progressTab, highlights }[tab] || overview)(d) + (extra ? extra(d) : "");
     }
 
     function overview(d) {
@@ -376,12 +430,12 @@
 
     function champions(d) {
       const p = d.pool, pr = d.practice;
-      const head = `<thead><tr><th>Champion</th>${[["Games", "games"], ["Win rate", "winRate"], ["KDA", "kda"], ["CS/min", "csPerMin"], ["Dmg share", "damageShare"],
+      const head = `<thead><tr><th>Champion</th>${[["Games", "games"], ["Win rate", "winRate"], ["Adjusted", "adjusted"], ["KDA", "kda"], ["CS/min", "csPerMin"], ["Dmg share", "damageShare"],
         ["Kill part.", "killParticipation"], ["Dmg/min", "damagePerMin"], ["Gold/min", "goldPerMin"], ["Vision/min", "visionPerMin"], ["1st item", "firstItem"], ["Level 6", "lvl6"]]
         .map(([l], i) => `<th class="sortable" data-col="${i + 1}">${l}</th>`).join("")}<th>Skill max</th><th>Usual build</th></tr></thead>`;
       const clk = v => v == null ? "–" : mins(Math.round(v));
       const cell = (v, f) => `<td data-v="${v ?? ""}">${f(v)}</td>`;
-      const rows = d.champions.map((c, i) => `<tr class="${i >= 15 ? "extra" : ""}"><td>${ch(c)}</td>${cell(c.games, v => v)}${cell(c.winRate, pct)}${cell(c.kda, v => n(v, 2))}${cell(c.csPerMin, n)}
+      const rows = d.champions.map((c, i) => `<tr class="${i >= 15 ? "extra" : ""}"><td>${ch(c)}</td>${cell(c.games, v => v)}${cell(c.winRate, pct)}${cell(c.adjusted, pct)}${cell(c.kda, v => n(v, 2))}${cell(c.csPerMin, n)}
         ${cell(c.damageShare, pct)}${cell(c.killParticipation, pct)}${cell(c.damagePerMin, v => n(v, 0))}${cell(c.goldPerMin, v => n(v, 0))}${cell(c.visionPerMin, v => n(v, 2))}${cell(c.firstItem, clk)}${cell(c.lvl6, clk)}
         <td title="${c.maxOrder ? `${pct(c.maxOrder.share)} of games` : ""}">${c.maxOrder ? esc(c.maxOrder.order) : "–"}</td><td><span class="ch">${(c.items || []).map(ipic).join("")}</span></td></tr>`).join("");
       const mu = d.matchups.filter(m => m.games >= 3);
@@ -610,16 +664,18 @@
       series = series.filter(s => s.pts.length > 1);
       if (!series.length) return `<p class="st-empty">Not enough games yet.</p>`;
       const W = 600, H = 210, L = 46, B = 22, T = 8, R = 8;
-      const xs = series.flatMap(s => s.pts.map(p => p.x)), ys = series.flatMap(s => s.pts.map(p => p.y)).concat([0]);
+      const xs = series.flatMap(s => s.pts.map(p => p.x)), ys = series.flatMap(s => s.pts.map(p => p.y)).concat(opts.zero === false ? [] : [0]);
       const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = (y1 - y0) * 0.08 || 1;
       const lo = y0 - pad, hi = y1 + pad;
       const X = v => L + (W - L - R) * (v - x0) / ((x1 - x0) || 1), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
-      const step = (hi - lo) > 8000 ? 2000 : (hi - lo) > 3000 ? 1000 : 500;
+      const raw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw || 1))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw) || mag;
+      const fmt = opts.fmt || (v => `${v > 0 ? "+" : ""}${v ? (Math.abs(v) >= 1000 ? v / 1000 + "k" : v) : "0"}`);
+      const xstep = opts.xstep || 5, xunit = opts.xunit ?? " min";
       const ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
-      const xt = []; for (let v = Math.ceil(x0 / 5) * 5; v <= x1; v += 5) xt.push(v);
+      const xt = []; for (let v = Math.ceil(x0 / xstep) * xstep; v <= x1; v += xstep) xt.push(v);
       return `<svg class="chart" viewBox="0 0 ${W} ${H}">
-        ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? "#4b5563" : "#1c1f2b"}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v > 0 ? "+" : ""}${v ? v / 1000 + "k" : "0"}</text>`).join("")}
-        ${xt.map(v => `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${v}${v === xt[xt.length - 1] ? " min" : ""}</text>`).join("")}
+        ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? "#4b5563" : "#1c1f2b"}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(+v.toFixed(6))}</text>`).join("")}
+        ${xt.map(v => `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${opts.xlabel ? opts.xlabel(v) : v}${v === xt[xt.length - 1] ? xunit : ""}</text>`).join("")}
         ${series.map(s => `<polyline points="${s.pts.map(p => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2.5"><title>${esc(s.label)}</title></polyline>`).join("")}
       </svg><div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join("")}</div>`;
     }
@@ -664,6 +720,415 @@
         <h2 class="cat">WHAT GOES WITH WINNING <small>average in wins vs losses</small></h2>${corrHtml(i.correlations)}
         ${facGroups(i.factors).replace(/HOW THEY PLAY/, "HOW WE PLAY").replace(/WHO THEY PLAY WITH/, "WHO WE PLAY WITH").replace(/when they play/, "when we play")}`;
     }
+
+    // ---- More stats (the ideas list): shared pieces --------------------------------------------------
+    const clock = s => s == null ? "–" : mins(Math.round(s));
+    const wrList = (rows, label = r => esc(r.label), empty = "Not enough games yet.") => rows && rows.length
+      ? `<div class="bars">${rows.map(r => wbar(label(r), r, `${r.games} g · adj ${pct(r.adjusted)}`)).join("")}</div>` : `<p class="st-empty">${empty}</p>`;
+    const sect = (title, sub, body) => body ? `<h2 class="cat">${title}${sub ? ` <small>${sub}</small>` : ""}</h2>${body}` : "";
+    const tiles = list => `<div class="tiles">${list.filter(Boolean).join("")}</div>`;
+    const fullNote = c => c && c.full < c.timeline
+      ? `<p class="note">Map, ward and fight details come from the newest game fetch: ${n(c.full, 0)} of ${n(c.timeline, 0)} games so far, filling in over the next few hours.</p>` : "";
+    const MAPIMG = () => dd ? `https://ddragon.leagueoflegends.com/cdn/${dd}/img/map/map11.png` : "";
+    function minimap(layers, size = 300) {
+      // layers: [{points: [[x, y]], color, r}] in Riot units / 10 (0-1487)
+      const P = v => (v / 1487 * size).toFixed(1), Q = v => ((1 - v / 1487) * size).toFixed(1);
+      return `<svg class="minimap" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+        <rect width="${size}" height="${size}" fill="#0b2a22"/>${MAPIMG() ? `<image href="${MAPIMG()}" width="${size}" height="${size}" opacity="0.75"/>` : ""}
+        ${layers.map(l => (l.points || []).map(([x, y]) => `<circle cx="${P(x)}" cy="${Q(y)}" r="${l.r || 3}" fill="${l.color}" fill-opacity="${l.opacity || 0.55}"/>`).join("")).join("")}</svg>`;
+    }
+    function heatmap(grid, size = 300) {
+      if (!grid) return "";
+      const nCells = grid.length, cell = size / nCells, max = Math.max(1, ...grid.flat());
+      return `<svg class="minimap" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><rect width="${size}" height="${size}" fill="#0b2a22"/>
+        ${MAPIMG() ? `<image href="${MAPIMG()}" width="${size}" height="${size}" opacity="0.6"/>` : ""}
+        ${grid.map((row, y) => row.map((v, x) => v ? `<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}" fill="#f59e0b" fill-opacity="${(0.15 + 0.75 * v / max).toFixed(2)}"/>` : "").join("")).join("")}</svg>`;
+    }
+    function colBars(values, labels, opts = {}) {
+      const max = Math.max(1e-9, ...values.map(v => Math.abs(v || 0)));
+      return `<div class="months" style="height:${opts.h || 120}px">${values.map((v, i) => `<div title="${esc(labels[i])}: ${opts.fmt ? opts.fmt(v) : n(v, 2)}">
+        <i style="height:${100 * Math.abs(v || 0) / max}%;${opts.color ? `background:${typeof opts.color === "function" ? opts.color(v, i) : opts.color}` : ""}"></i>${esc(labels[i])}</div>`).join("")}</div>`;
+    }
+    function radar(axes) {
+      const A = axes.filter(a => a.value != null);
+      if (A.length < 3) return "";
+      const S = 260, c = S / 2, R = 95;
+      const pt = (i, v) => { const t = -Math.PI / 2 + 2 * Math.PI * i / A.length; return [c + R * v / 100 * Math.cos(t), c + R * v / 100 * Math.sin(t)]; };
+      const rings = [25, 50, 75, 100].map(v => `<polygon points="${A.map((_, i) => pt(i, v).join(",")).join(" ")}" fill="none" stroke="#2e2f3e"/>`).join("");
+      const shape = A.map((a, i) => pt(i, a.value).join(",")).join(" ");
+      const labels = A.map((a, i) => { const [x, y] = pt(i, 122); return `<text x="${x}" y="${y + 4}" text-anchor="middle">${esc(a.axis)}</text>`; }).join("");
+      return `<svg class="chart" viewBox="0 0 ${S} ${S}" style="max-width:300px;margin:0 auto">${rings}<polygon points="${shape}" fill="rgba(167,139,250,0.35)" stroke="#a78bfa" stroke-width="2"/>${labels}</svg>`;
+    }
+    function scatter(points, xl, yl) {
+      if (!points || points.length < 5) return "";
+      const W = 600, H = 240, L = 46, B = 26, T = 8, R = 8;
+      const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const X = v => L + (W - L - R) * (v - x0) / ((x1 - x0) || 1), Y = v => T + (H - T - B) * (1 - (v - y0) / ((y1 - y0) || 1));
+      return `<svg class="chart" viewBox="0 0 ${W} ${H}">${points.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3" fill="${p[2] ? "#4ade80" : "#f87171"}" fill-opacity="0.6"/>`).join("")}
+        <text x="${W / 2}" y="${H - 4}" text-anchor="middle">${esc(xl)} (${n(x0, 0)} to ${n(x1, 0)})</text><text x="10" y="${T + 10}">${esc(yl)} (up to ${n(y1, 0)})</text></svg>
+        <div class="legend"><span><i style="background:#4ade80"></i>Win</span><span><i style="background:#f87171"></i>Loss</span></div>`;
+    }
+    function boxRows(rows) {
+      if (!rows || !rows.length) return "";
+      const max = Math.max(...rows.map(r => r.max));
+      const P = v => `${(100 * v / max).toFixed(1)}%`;
+      return `<div class="card">${rows.map(r => `<div class="boxrow"><span class="lab">${ch(r)}</span><div class="box" title="min ${r.min}, middle half ${r.q1} to ${r.q3}, median ${r.median}, max ${r.max} (${r.n} games)">
+        <i class="wh" style="left:${P(r.min)};width:calc(${P(r.max)} - ${P(r.min)})"></i><i class="bx" style="left:${P(r.q1)};width:calc(${P(r.q3)} - ${P(r.q1)})"></i><i class="md" style="left:${P(r.median)}"></i></div>
+        <span class="cnt">${n(r.median, 0)}</span></div>`).join("")}<p class="why">Each bar: lowest to highest, the box is the middle half of games, the line is the median.</p></div>`;
+    }
+    function histBars(counts, edges, unit = "") {
+      const labels = counts.map((_, i) => i === 0 ? `<${edges[0]}` : i === edges.length ? `${edges[edges.length - 1]}+` : `${edges[i - 1]}-${edges[i]}`);
+      return colBars(counts, labels.map(l => l + unit), { fmt: v => `${v} games`, h: 100 });
+    }
+    function calendar(days) {
+      if (!days) return "";
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const start = new Date(today); start.setDate(start.getDate() - 7 * 52 - ((today.getDay() + 6) % 7));
+      const cells = []; let max = 1;
+      Object.values(days).forEach(v => { max = Math.max(max, v[0]); });
+      for (let d = new Date(start), i = 0; d <= today; d.setDate(d.getDate() + 1), i++) {
+        const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, v = days[k];
+        cells.push(`<rect x="${Math.floor(i / 7) * 11}" y="${(i % 7) * 11}" width="9" height="9" rx="2" fill="${v ? `rgba(167,139,250,${(0.25 + 0.75 * v[0] / max).toFixed(2)})` : "#1c1f2b"}"><title>${k}: ${v ? `${v[0]} games, ${v[1]} wins` : "no games"}</title></rect>`);
+      }
+      return `<div class="wrap"><svg viewBox="0 0 ${53 * 11} 77" style="width:100%;min-width:520px">${cells.join("")}</svg></div>`;
+    }
+    function hourGrid(grid) {
+      if (!grid) return "";
+      const max = Math.max(1, ...grid.flat().map(c => c[0]));
+      const D = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      return `<div class="wrap"><table class="t hg"><thead><tr><th></th>${Array.from({ length: 24 }, (_, h) => `<th>${h % 3 ? "" : hour(h)}</th>`).join("")}</tr></thead><tbody>
+        ${grid.map((row, d) => `<tr><td>${D[d]}</td>${row.map(([g, w], h) => `<td title="${D[d]} ${hour(h)}: ${g} games${g ? `, ${Math.round(100 * w / g)}% wins` : ""}" style="background:${g ? `rgba(${w / g >= 0.5 ? "22,163,74" : "220,38,38"},${(0.15 + 0.85 * g / max).toFixed(2)})` : "transparent"}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+        <p class="why" style="color:#6b7280;font-size:0.78rem">Darker = more games. Green = won more than lost, red = lost more.</p>`;
+    }
+    const replayLink = id => `<a href="#replay/${encodeURIComponent(id)}" title="Watch the minimap replay">▶ replay</a>`;
+    const gameRow = x => `<a class="rec" href="#replay/${encodeURIComponent(x.match)}">${pic(x.champ)}<div><small>${x.score != null ? `Score ${n(x.score, 1)}` : x.z != null ? `${x.z > 0 ? "+" : ""}${n(x.z, 1)} from usual` : ""}</small>
+      <strong>${esc(x.line || "")}</strong><div class="who">${esc(x.champ.name)} <span>· ${x.win ? "Win" : "Loss"} · ${date(x.at)} · ▶ replay</span></div></div></a>`;
+    // ---- More stats: per tab ----------------------------------------------------------------------------
+    function moreOverview(d) {
+      const m = d.more; if (!m) return "";
+      const c = m.core, v = d.vsClan, s = c.surrender;
+      const vsRows = v && v.rows.length ? `<div class="card wrap"><table class="t"><thead><tr><th>Stat</th><th>Them</th><th>Clan average</th><th>Rank in ACE</th></tr></thead><tbody>
+        ${v.rows.map(r => `<tr><td>${esc(r.label)}</td><td class="${r.rank === 1 ? "best" : r.rank === r.of ? "worst" : ""}">${n(r.value, 2)}</td><td>${n(r.clanAvg, 2)}</td><td>${r.rank} of ${r.of}</td></tr>`).join("")}</tbody></table></div>` : "";
+      const a = m.aram;
+      return `${sect("PLAYSTYLE", "against the rest of ACE, 100 = best in the clan", `<div class="grid2"><div class="card">${radar(v ? v.radar : [])}
+          ${(d.tags || []).length ? `<div class="tagrow">${d.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}</div>${vsRows}</div>`)}
+        ${sect("MATCH SCORE", "0-10: how many of the other 9 players they beat on KDA, kill share, damage, gold, CS and vision", tiles([
+          tile("Average score", n(c.matchScore, 1), `wins ${n(c.matchScoreWins, 1)} · losses ${n(c.matchScoreLosses, 1)}`),
+          tile("MVP rate", pct(c.mvpRate), "8+ in a win"), tile("Ace rate", pct(c.aceRate), "7+ in a loss"),
+          tile("Adjusted win rate", pct(c.adjustedWinRate), "pulled towards 50% for small samples"),
+          tile("Deaths per 10 min", n(c.deathsPer10, 2)), tile("Average level*", n(c.avgLevel, 1), "at the end"),
+          tile("XP per minute*", n(c.xpPerMin, 0)), tile("Longest alive*", clock(c.longestAlive)),
+          tile("Surrenders*", s.games ? `${s.wonBySurrender}W ${s.lostBySurrender}L` : "–", "games ended by a surrender vote"),
+          tile("Early surrenders*", n(s.teamEarlySurrender, 0), "our team gave up before 20"), tile("Remakes", n(c.remakes, 0))]))}
+        <div class="grid2"><div><h2 class="cat">SCORE SPREAD</h2><div class="card">${histBars(c.scoreHist, [2, 3, 4, 5, 6, 7, 8, 9])}</div></div>
+          <div><h2 class="cat">BEST GAMES BY SCORE</h2><div class="bars">${c.bestScored.map(gameRow).join("") || `<p class="st-empty">None yet.</p>`}</div></div></div>
+        ${c.riotScores ? sect("RIOT'S HIDDEN SCORES", `Riot sends 12 unexplained "playerScore" numbers. Averages over ${c.riotScores.games} games`, `<div class="card wrap"><table class="t"><tbody><tr>${c.riotScores.avg.map((x, i) => `<td title="playerScore${i}">${i}: ${n(x, 2)}</td>`).join("")}</tr></tbody></table></div>`) : ""}
+        ${sect("GAME LENGTH BY MODE", "", `<div class="card wrap"><table class="t"><thead><tr><th>Mode</th><th>Games</th><th>Average length</th></tr></thead><tbody>${m.phases.lengthByQueue.map(q => `<tr><td>${esc(q.queue)}</td><td>${q.games}</td><td>${n(q.minutes, 1)} min</td></tr>`).join("")}</tbody></table></div>`)}
+        ${a.games ? sect("ARAM CORNER", `${a.games} games, whatever the filter says`, `${tiles([tile("Snowballs hit*", n(a.snowballs, 2), "per game"), tile("Poro explosions*", n(a.poros, 2), "per game"), tile("Different champs rolled", n(a.distinct, 0))])}
+          <div style="margin-top:8px">${wrList(a.champions, r => ch(r))}</div>`) : ""}
+        <p class="note">First game we have for them: ${m.account.firstGame ? date(m.account.firstGame) : "–"} · ${n(m.account.games, 0)} games saved</p>`;
+    }
+
+    function moreChampions(d) {
+      const m = d.more; if (!m) return "";
+      const c = m.champMore, mu = m.matchupsMore, sp = m.spread;
+      const maxG = Math.max(1, ...c.pool.map(p => p.games));
+      const tree = `<div class="treemap">${c.pool.map(p => `<div style="flex-grow:${p.games};flex-basis:${Math.max(40, 220 * p.games / maxG)}px;background:${p.winRate >= 50 ? "#14532d" : "#4c1d24"}" title="${esc(p.name)}: ${p.games} games, ${pct(p.winRate)}">${pic(p)}<span>${esc(p.name)}</span><b>${p.games}</b></div>`).join("")}</div>`;
+      const dt = c.damageType || {}, dtt = Object.values(dt).reduce((a, b) => a + b, 0) || 1;
+      const champTable = (rows, title) => `<div><p class="duo-head">${title}</p>${wrList(rows, r => ch(r), "Need 5+ games against a champ.")}</div>`;
+      return `${sect("POOL MAP", "box size = games played, green = winning record", tree)}
+        ${sect("COMFORT AND STREAKS", "", tiles([c.comfort ? tile("Comfort pick", `<span class="ch">${pic(c.comfort)}${esc(c.comfort.name)}</span>`, `adj ${pct(c.comfort.adjusted)} over ${c.comfort.games} games`) : "",
+          c.bestChampStreak ? tile("Best run on one champ", `${c.bestChampStreak.length} wins`, esc(c.bestChampStreak.name)) : "",
+          c.worstChampStreak ? tile("Worst run on one champ", `${c.worstChampStreak.length} losses`, esc(c.worstChampStreak.name)) : "",
+          tile("Champions collected", `${n(c.collection.played, 0)}${c.collection.total ? ` of ${c.collection.total}` : ""}`, "played at least once"),
+          tile("On their usual role", pct(c.offRole.usual.winRate), `${c.offRole.usual.games} games where the champ was in its normal role`),
+          tile("Off-role picks", pct(c.offRole.off.winRate), `${c.offRole.off.games} games, e.g. support Yasuo`)]))}
+        ${sect("LEARNING CURVE", "win rate by how many games they'd played on that champ", wrList(c.learning.map(r => ({ ...r, label: `Game ${r.game}` })), r => `${esc(r.label)} <small style="color:#6b7280">KDA ${n(r.kda, 2)}</small>`))}
+        <div class="grid2"><div>${sect("CLASSES", "", wrList(c.classes))}</div>
+          <div>${sect("DAMAGE TYPE", "the champs they pick", `<div class="split" style="margin-top:6px">${[["AD", "#b45309"], ["AP", "#2563eb"], ["Mixed", "#6b7280"]].map(([k, col]) => dt[k] ? `<span style="width:${100 * dt[k] / dtt}%;background:${col}">${k} ${pct(100 * dt[k] / dtt)}</span>` : "").join("")}</div>`)}</div></div>
+        ${sect("AGAINST EVERY ENEMY CHAMP", "any role, 5+ games, sorted by adjusted win rate", `<div class="grid2">${champTable(mu.enemyBest, "Happy to see")}${champTable(mu.enemyWorst, "Please ban")}</div>`)}
+        ${sect("WITH EVERY ALLY CHAMP", "randoms and ACE alike, 5+ games", `<div class="grid2">${champTable(mu.allyBest, "Best teammates")}${champTable(mu.allyWorst, "Worst teammates")}</div>`)}
+        <div class="grid2"><div>${sect("TEAM COMP", "by our team's main classes", wrList(mu.comps))}</div><div>${sect("TEAM DAMAGE MIX", "", wrList(mu.damageBalance))}</div></div>
+        ${sect("CS AT 10, CHAMP BY CHAMP", "the spread, not just the average", boxRows(sp.cs10Box))}`;
+    }
+
+    function buildsTab(d) {
+      const m = d.more; if (!m) return `<p class="st-empty">Not enough games yet.</p>`;
+      const b = m.builds, r = m.runes, k = m.skills;
+      const g = b.goldSources, gt = g ? Object.values(g).reduce((a, x) => a + x, 0) : 0;
+      const COLS = ["#16a34a", "#ca8a04", "#dc2626", "#7c3aed", "#0891b2", "#6b7280"];
+      const curve = b.statCurve || [];
+      const vs = (o, a, z, la, lz) => o && (o[a].games || o[z].games) ? `${wbar(la, o[a])}${wbar(lz, o[z])}` : "";
+      return `${fullNote(m.coverage)}
+        ${sect("FIRST ITEM", "the first legendary they finish, when, and how those games go", b.firstLegendary.length ? `<div class="bars">${b.firstLegendary.map(x => wbar(`<span class="ch">${ipic(x.item)}${esc(x.item.name)}</span>`, x, `${clock(x.time)} · ${x.games} g`)).join("")}</div>` : `<p class="st-empty">Build timings fill in as games get re-fetched.</p>`)}
+        ${tiles([tile("Legendaries per game", n(b.legendaryCount, 2)), tile("Second item done", clock(b.secondLegendary), "usual time"),
+          tile("Fastest legendary*", clock(b.fastestLegendary)), tile("Boots done", clock(b.bootsTime), "usual time"), tile("Items sold*", n(b.itemsSold, 2), "per game")])}
+        ${b.powerSpike ? sect("POWER SPIKE", "second item faster or slower than their usual", `${wbar("Two items early", b.powerSpike.fast)}${wbar("Two items late", b.powerSpike.slow)}`) : ""}
+        ${sect("BUILD PATHS", "first three legendaries in order, 2+ games", wrList(b.paths, r => esc(r.label)))}
+        <div class="grid2"><div>${sect("STARTING ITEMS", "", wrList(b.starts))}</div><div>${sect("BOOTS", "", wrList(b.boots))}</div></div>
+        ${sect("BUILDING FOR THE ENEMY", "magic resist into 3+ AP champs, armour into all-AD teams", `<div class="bars">${vs(b.vsAp, "mr", "nomr", "Built MR vs AP", "No MR vs AP")}${vs(b.vsAd, "armor", "noarmor", "Built armour vs AD", "No armour vs AD")}</div>`)}
+        ${g ? sect("WHERE THE GOLD COMES FROM*", "an estimate per game", `<div class="split" style="height:28px">${Object.entries(g).map(([kk, v], i) => `<span style="width:${100 * v / gt}%;background:${COLS[i % COLS.length]}" title="${esc(kk)}: ${n(v, 0)} gold">${esc(kk)}</span>`).join("")}</div>
+          <div class="legend">${Object.entries(g).map(([kk, v], i) => `<span><i style="background:${COLS[i % COLS.length]}"></i>${esc(kk)} ${n(v, 0)}</span>`).join("")}</div>`) : ""}
+        ${curve.length > 3 ? sect("STAT CURVE*", "average stats minute by minute", `<div class="card">${lineChart([
+          { pts: curve.map(p => ({ x: p.min, y: p.ad })), color: "#f59e0b", label: "Attack damage" }, { pts: curve.map(p => ({ x: p.min, y: p.ap })), color: "#60a5fa", label: "Ability power" },
+          { pts: curve.map(p => ({ x: p.min, y: p.armor })), color: "#a3a3a3", label: "Armour" }, { pts: curve.map(p => ({ x: p.min, y: p.mr })), color: "#c084fc", label: "Magic resist" }], { zero: false, fmt: v => n(v, 0) })}</div>`) : ""}
+        ${sect("SUMMONER SPELLS", "", wrList(b.spells))}
+        ${sect("RUNE PAGES*", "full pages, most played first", r.pages.length ? r.pages.map(p => `<div class="card" style="margin-bottom:6px"><span class="ch">${p.runes.map(rpic).join("")}</span>
+          <span style="color:#9ca3af;font-size:0.82rem"> ${p.runes.map(x => esc(x.name)).join(", ")}${p.shards.length ? ` · ${p.shards.map(esc).join(", ")}` : ""}</span>
+          <div style="margin-top:4px">${wbar("This page", p, `${p.games} g`)}</div></div>`).join("") : `<p class="st-empty">Rune pages fill in as games get re-fetched.</p>`)}
+        <div class="grid2"><div>${sect("SECONDARY TREE*", "", wrList(r.secondary))}</div><div>${sect("STAT SHARDS*", "", wrList(r.shards))}</div></div>
+        ${r.keystoneNumbers.length ? sect("KEYSTONE NUMBERS*", "Riot's per-game rune totals (healing, damage, shields...), averaged", `<div class="card wrap"><table class="t"><thead><tr><th>Keystone</th><th>Games</th><th>Number 1</th><th>Number 2</th><th>Number 3</th></tr></thead><tbody>
+          ${r.keystoneNumbers.map(x => `<tr><td><span class="ch">${rpic(x)}${esc(x.name)}</span></td><td>${x.games}</td>${x.vars.map(v => `<td>${n(v, 0)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`) : ""}
+        <div class="grid2"><div>${sect("FIRST SKILL", "what they put the first point in", wrList(k.firstSkill))}</div>
+          <div>${sect("ULTIMATE RANKS*", "when they hit levels 6, 11 and 16", tiles([tile("Rank 1", clock(k.ultRanks["6"])), tile("Rank 2", clock(k.ultRanks["11"])), tile("Rank 3", clock(k.ultRanks["16"]))]))}</div></div>
+        ${k.transforms.length ? sect("KAYN FORMS", "", wrList(k.transforms)) : ""}`;
+    }
+
+    function moreLaning(d) {
+      const m = d.more; if (!m) return "";
+      const l = m.laneMore, t = m.timeline;
+      const lab = Array.from({ length: 15 }, (_, i) => String(i));
+      return `${sect("LANE DETAILS", "", tiles([tile("Lane minions by 10*", n(l.laneMinions10, 1)), tile("Biggest CS lead*", n(l.maxCsLead, 1), "per game"),
+          tile("Biggest level lead*", n(l.maxLevelLead, 2)), tile("Won early laning*", pct(l.earlyLaneWon), "Riot's gold and XP check"), tile("Won laning phase*", pct(l.laneWon)),
+          tile("Solo deaths", n(l.soloDeaths, 2), "per game, nobody else helped"), tile("Killed by a gank", n(l.gankDeaths, 2), `per game · ${pct(l.gankShare)} of early deaths`),
+          tile("Jungler visits*", n(l.ganksSeen, 2), `survived ${pct(l.gankSurvival)}`), tile("First back", clock(l.firstRecall), `${n(l.firstRecallGold, 0)} gold spent`),
+          tile("CS vs laner at first back*", signed(l.csDiffAtRecall, 1)), tile("Roaming minutes*", n(l.roamMinutes, 2), "3-14 min in another lane"),
+          tile("Early skillshots hit*", n(l.skillshotsEarly, 1)), tile("Tower dives before 10", n(l.outerTurretDives, 2)),
+          tile("Kills under own tower", n(l.killsUnderOwnTurret, 2)), tile("Kills by the enemy tower", n(l.killsNearEnemyTurret, 2)),
+          tile("Gold at 20", n(l.gold20, 0), `${signed(l.goldDiff20)} vs laner`)]))}
+        ${sect("FIRST 14 MINUTES", "kills (green) and deaths (red) per game, minute by minute", `<div class="grid2"><div class="card">${colBars(l.timing.kills, lab, { color: "#16a34a", fmt: v => n(v, 3) })}</div><div class="card">${colBars(l.timing.deaths, lab, { color: "#dc2626", fmt: v => n(v, 3) })}</div></div>`)}
+        ${t.levelRace.length > 3 ? sect("LEVEL RACE*", "levels ahead of their laner, minute by minute", `<div class="card">${lineChart([{ pts: t.levelRace.map(p => ({ x: p.min, y: p.value })), color: "#a78bfa", label: "Levels vs laner" }], { fmt: v => (v > 0 ? "+" : "") + n(v, 1) })}</div>`) : ""}`;
+    }
+
+    function rolesTab(d) {
+      const m = d.more; if (!m) return `<p class="st-empty">Not enough games yet.</p>`;
+      const j = m.jungle, s = m.support;
+      return `${fullNote(m.coverage)}
+        ${sect("JUNGLE", `${j.games} games with full timelines`, j.games ? `${tiles([tile("Jungle CS by 10*", n(j.jungleCs10, 1)), tile("First clear", clock(j.firstClear), "about 20 camps' worth"),
+          tile("CS vs their jungler at 10", signed(j.csVsJungler10, 1)), tile("CS vs their jungler at 15", signed(j.csVsJungler15, 1)),
+          tile("Enemy jungle camps*", n(j.enemyJungle, 1), "per game"), tile("Out-farmed their jungle*", pct(j.moreEnemyJungle)),
+          tile("Scuttles*", n(j.scuttles, 2), `${n(j.initialCrabs, 2)} at the first spawn`), tile("Buffs stolen", n(j.buffsStolen, 2)),
+          tile("Smite fights won*", n(j.smiteFights, 2), "objectives with their jungler nearby"), tile("Takedowns before 10", n(j.earlyTakedowns, 2)),
+          tile("First gank", clock(j.firstGank), "first kill or assist"), tile("Towers with Herald*", n(j.heraldTurrets, 2)), tile("Objective steals", n(j.objSteals, 2))])}
+          <div class="grid2"><div><h2 class="cat">START SIDE</h2>${wrList(j.startSide)}</div>
+            <div><h2 class="cat">EARLY PATHING <small>minutes 1-10, from blue side</small></h2>${heatmap(m.maps.path) || `<p class="st-empty">Fills in as games get re-fetched.</p>`}</div></div>` : `<p class="st-empty">No jungle games with full timelines yet.</p>`)}
+        ${sect("SUPPORT", `${s.games} games`, s.games ? `${tiles([tile("Effective heals and shields*", n(s.effectiveHealShield, 0), "per game"), tile("Allies healed*", n(s.unitsHealed, 1)),
+          tile("Support quest on time*", pct(s.questOnTime)), tile("Roaming minutes*", n(s.roamMinutes, 2), "5-14 min away from bot"),
+          tile("Vision per minute", n(s.visionPerMin, 2)), tile("Crowd control*", n(s.ccPerGame, 0), "seconds per game")])}` : `<p class="st-empty">No support games.</p>`)}
+        ${sect("BOT LANE AS A DUO", "our ADC and support's gold against theirs at 15", s.duoLane.length ? `${tiles([tile("Duo gold vs theirs at 15", signed(s.duoGold15))])}<div style="margin-top:8px">${wrList(s.duoLane)}</div>` : `<p class="st-empty">Only for ADC and support games with full timelines.</p>`)}`;
+    }
+
+    function moreFighting(d) {
+      const m = d.more; if (!m) return "";
+      const f = m.fights, t = m.timeline;
+      const champList = (rows, label) => rows.length ? `<div class="bars">${rows.map(r => nbar(ch(r), r.times, rows[0].times, `${r.times} ${label}`)).join("")}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`;
+      const zones = t.zones || {}, zt = Object.keys(zones);
+      const ZC = { "own lane": "#7c3aed", "other lanes": "#0891b2", jungle: "#16a34a", river: "#2563eb", base: "#6b7280", top: "#b45309", mid: "#b45309", bot: "#b45309" };
+      return `${fullNote(m.coverage)}
+        ${sect("TEAMFIGHTS*", "3+ kills close together in time and place", tiles([tile("Teamfights", n(f.teamfights, 2), "per game"), tile("Teamfights won", pct(f.teamfightWinRate)),
+          tile("In the fight", pct(f.presence)), tile("Died first", pct(f.diedFirst), "of fights they were in"), tile("Aces for us", n(f.acesFor, 2), "per game"),
+          tile("Aced", n(f.acesAgainst, 2), "per game"), tile("Fastest ace*", f.fastestAce ? `${n(f.fastestAce, 0)} s` : "–", "first takedown to ace")]))}
+        ${sect("BOUNTIES AND STREAKS", "", tiles([tile("Shutdowns collected*", n(f.shutdowns, 2), `per game · ${n(f.shutdownGold, 0)} gold each`), tile("Shutdowns given*", n(f.shutdownsGiven, 2), "per game"),
+          tile("Bounty gold*", n(f.bountyGold, 0), "per game"), tile("Kill streak when they die*", n(f.streakWhenDying, 2)), tile("Damage taken per death", n(f.damageTakenPerDeath, 0)),
+          tile("Top damage in the game*", pct(f.topDamageRate)), tile("CC into kills*", n(f.ccIntoKills, 2), "per game"), tile("Picks with an ally", n(f.pickKills, 2)),
+          tile("Kills with a dragon or baron's help*", n(f.epicHelpKills, 2)), tile("Teleport takedowns*", n(f.teleportTakedowns, 2)),
+          tile("Multikills after Flash", n(f.flashMultikills, 2)), tile("Saved an ally", n(f.savedAllies, 2)), tile("Took a huge hit and lived", n(f.tankedAndLived, 2)),
+          tile("Damage dealt before dying*", n(f.damageBeforeDying, 0)), tile("Gold in pocket when dying*", n(f.goldUnspentAtDeath, 0), "unspent")]))}
+        <div class="grid2"><div>${sect("WHO KILLS THEM", "", champList(f.killedBy, "deaths"))}</div><div>${sect("WHO THEY KILL", "", champList(f.killed, "kills"))}</div></div>
+        ${sect("WHAT KILLS THEM*", "share of the damage taken right before each death", f.deathBlows.length ? `<div class="bars">${f.deathBlows.map(x => nbar(`${esc(x.source)} <small style="color:#6b7280">${esc(x.spell)}</small>`, x.share, f.deathBlows[0].share, pct(x.share))).join("")}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}
+        ${sect("WHERE THEY FIGHT*", "kills in green, deaths in red", (m.maps.kills.length || m.maps.deaths.length) ? `<div class="maps">${minimap([{ points: m.maps.kills, color: "#4ade80" }])}${minimap([{ points: m.maps.deaths, color: "#f87171" }])}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}
+        ${sect("WHERE THEY SPEND THE GAME*", `about ${n(t.distancePerMin, 0)} units walked a minute · ${n(t.timeControlled, 1)} s CC'd a game`, zt.length ? `<div class="split" style="height:28px">${zt.map(z => `<span style="width:${zones[z]}%;background:${ZC[z] || "#374151"}" title="${esc(z)}: ${pct(zones[z])}">${esc(z)} ${pct(zones[z])}</span>`).join("")}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}
+        ${t.health.length > 3 ? `<div class="grid2"><div>${sect("HEALTH OVER TIME*", "average % of max health", `<div class="card">${lineChart([{ pts: t.health.map(p => ({ x: p.min, y: p.value })), color: "#4ade80", label: "Health %" }], { zero: false, fmt: v => n(v, 0) + "%" })}</div>`)}</div>
+          <div>${sect("DAMAGE OVER TIME*", "damage to champions so far", `<div class="card">${lineChart([{ pts: t.damage.map(p => ({ x: p.min, y: p.value })), color: "#f59e0b", label: "Damage dealt" }], { fmt: v => v >= 1000 ? v / 1000 + "k" : v })}</div>`)}</div></div>` : ""}`;
+    }
+
+    function moreMacro(d) {
+      const m = d.more; if (!m) return "";
+      const o = m.objMore, v = m.visionMore;
+      const dt = Object.entries(o.dragonTypes || {}), maxD = Math.max(0.01, ...dt.map(x => x[1]));
+      const ft = o.firstTimes || {}, fl = o.firstTowerLane || {}, flt = Object.values(fl).reduce((a, b) => a + b, 0) || 1;
+      const wt = Object.entries(v.types || {});
+      const WN = { YELLOW_TRINKET: "Yellow trinket", CONTROL_WARD: "Control ward", BLUE_TRINKET: "Farsight", SIGHT_WARD: "Support item ward", UNDEFINED: "Other" };
+      return `${fullNote(m.coverage)}
+        ${sect("WHEN WE TAKE THINGS", "our team's first of each, average time", tiles([tile("First tower", clock(ft.tower)), tile("First voidgrubs", clock(ft.grubs)), tile("First dragon", clock(ft.dragon)),
+          tile("First herald", clock(ft.herald)), tile("First baron", clock(ft.baron)), tile("First Atakhan", clock(ft.atakhan)),
+          tile("Earliest dragon ever*", clock(o.earliestDragon)), tile("Earliest baron ever*", clock(o.earliestBaron)), tile("Taken within 30 s of spawning*", n(o.fastObjectives, 2), "per game"),
+          tile("Voidgrubs per game*", n(o.grubsPerGame, 2))]))}
+        <div class="grid2"><div>${sect("DRAGON TYPES*", "per game, our team", dt.length ? `<div class="bars">${dt.map(([k, x]) => nbar(esc(k), x, maxD, n(x, 2))).join("")}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}</div>
+          <div>${sect("SOULS*", "", wrList(o.souls))}</div></div>
+        <div class="grid2"><div>${sect("ELDER DRAGON*", "", `${wbar("We took Elder", o.elder.took)}${wbar("They took Elder", o.elder.lost)}` || `<p class="st-empty">No Elder fights yet.</p>`)}</div>
+          <div>${sect("ATAKHAN*", "", `${wbar("We took Atakhan", o.atakhan.took)}${wbar("They took Atakhan", o.atakhan.lost)}` || `<p class="st-empty">No Atakhan yet.</p>`)}</div></div>
+        ${sect("TOWERS AND BASE", "", `${tiles([tile("Side lane time after 20*", pct(o.sideLaneShare), "split push meter"), tile("Tower damage*", n(o.turretDamagePerMin, 0), "per minute"),
+          tile("Late solo towers*", n(o.lateSoloTurrets, 2)), tile("Towers before plates fall*", n(o.turretsBeforePlates, 2)), tile("Lost an inhibitor*", pct(o.lostInhib)),
+          tile("Came back from an open nexus*", pct(o.openNexus.winRate), `${o.openNexus.games} games with an open nexus`), tile("Nexus kills*", n(o.nexusKills, 0)),
+          tile("After our baron*", `${n(o.baronPowerPlay.towers, 2)} towers`, `${signed(o.baronPowerPlay.killDiff, 1)} kills in the next 3 minutes`)])}
+          ${Object.keys(fl).length ? `<p class="duo-head" style="margin-top:8px">Where our first tower falls*</p><div class="split">${Object.entries(fl).map(([k, x], i) => `<span style="width:${100 * x / flt}%;background:${["#7c3aed", "#0891b2", "#b45309"][i % 3]}">${esc(k)} ${pct(100 * x / flt)}</span>`).join("")}</div>` : ""}`)}
+        ${Object.keys(o.feats || {}).length ? sect("FEATS OF STRENGTH*", "", tiles(Object.entries(o.feats).map(([k, x]) => tile(esc(k.replace(/_/g, " ").toLowerCase()), pct(x.won), `${x.games} games`)))) : ""}
+        ${sect("MORE VISION", "", tiles([tile("Control ward coverage*", v.controlCoverage == null ? "–" : pct(100 * v.controlCoverage), "river or enemy half"), tile("Wards cleared by 20*", n(v.wardTakedowns20, 2)),
+          tile("Stealth wards placed", n(v.stealthWards, 1)), tile("Sweeper triple clears*", n(v.sweeperClears, 2)), tile("Ward kills*", n(v.mostWardKills, 1), "Riot's highest-in-game count"),
+          tile("Wards in the minute before our dragons and barons*", n(v.beforeObjectives, 2)), tile("Deaths with no ward of theirs in the last 90 s*", pct(v.deathsNoWard))]))}
+        <div class="grid2"><div>${sect("WARD TYPES*", "", wt.length ? `<div class="bars">${wt.map(([k, x]) => nbar(esc(WN[k] || k), x, 100, pct(x))).join("")}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}</div>
+          <div>${sect("WHEN THEY WARD*", "wards per game in each 5 minutes", `<div class="card">${colBars(v.byFiveMinutes, ["0", "5", "10", "15", "20", "25", "30", "35+"], { fmt: x => n(x, 2) })}</div>`)}</div></div>
+        ${m.maps.wards.length ? sect("WHERE THEY WARD*", "roughly where they were standing", minimap([{ points: m.maps.wards, color: "#facc15", r: 2.5 }])) : ""}`;
+    }
+
+    function moreTeamwork(d) {
+      const p = d.more && d.more.pingsMore; if (!p) return "";
+      return sect("PING HABITS", "", tiles([tile("Pings per minute", n(p.perMin, 2)), tile("Missing pings vs team deaths", p.missingVsDeaths == null ? "–" : n(p.missingVsDeaths, 2), "correlation: below 0 means more pings, fewer deaths")]));
+    }
+    function formTab(d) {
+      const m = d.more; if (!m) return `<p class="st-empty">Not enough games yet.</p>`;
+      const f = m.form, ph = m.phases, sp = m.spread;
+      const roll = f.rolling || [];
+      const rl = (key, color, label, fmt) => roll.length > 3 ? `<div class="card"><small class="duo-head">${label}, 10-game rolling average</small>${lineChart([{ pts: roll.map((p, i) => ({ x: i, y: p[key] })), color, label }], { zero: false, fmt, xstep: 25, xunit: " games ago", xlabel: v => roll.length - 1 - v })}</div>` : "";
+      const sw = ph.swing || {};
+      const wf = k => { const s = sw[k] || []; let run = 0; return s.map((v, i) => { const from = run; run += v || 0; return { from, to: run, label: ["0-15", "15-25", "25+"][i] }; }); };
+      const water = k => { const steps = wf(k), all = steps.flatMap(s => [s.from, s.to]).concat([0]), lo = Math.min(...all), hi = Math.max(...all) || 1, span = hi - lo || 1;
+        return `<div class="water">${steps.map(s => `<div title="${s.label} min: ${signed(s.to - s.from)}"><span style="bottom:${100 * (Math.min(s.from, s.to) - lo) / span}%;height:${Math.max(2, 100 * Math.abs(s.to - s.from) / span)}%;background:${s.to >= s.from ? "#16a34a" : "#dc2626"}"></span><b>${s.label}</b><em>${signed(s.to - s.from)}</em></div>`).join("")}</div>`; };
+      const best = (sw.win || []).map((v, i) => [v - ((sw.loss || [])[i] || 0), i]).sort((a, b) => b[0] - a[0])[0];
+      return `${sect("TRENDS", "", `<div class="grid2">${rl("kda", "#a78bfa", "KDA", v => n(v, 1))}${rl("csMin", "#f59e0b", "CS per minute", v => n(v, 1))}${rl("visionMin", "#60a5fa", "Vision per minute", v => n(v, 2))}${rl("dpm", "#f87171", "Damage per minute", v => n(v, 0))}</div>`)}
+        ${sect("MONTH BY MONTH", "", `<div class="card wrap"><table class="t"><thead><tr><th>Month</th><th>Games</th><th>Win rate</th><th>KDA</th><th>CS/min</th><th>Vision/min</th><th>Dmg/min</th><th>Score</th></tr></thead><tbody>
+          ${f.months.slice().reverse().map(r => `<tr><td>${esc(r.month)}</td><td>${r.games}</td><td>${pct(r.winRate)}</td><td>${n(r.kda, 2)}</td><td>${n(r.csMin, 2)}</td><td>${n(r.visionMin, 2)}</td><td>${n(r.dpm, 0)}</td><td>${n(r.score, 1)}</td></tr>`).join("")}</tbody></table></div>`)}
+        ${sect("EVERY DAY THIS YEAR", "games per day, every mode", `<div class="card">${calendar(f.calendar)}</div>`)}
+        ${sect("WHEN THEY PLAY", "hour by weekday", `<div class="card">${hourGrid(f.hourGrid)}</div>`)}
+        <div class="grid2"><div>${sect("AFTER A BREAK", "first game after time off", `${wrList(f.breaks)}<div style="margin-top:6px">${wbar("First game of the day", f.firstOfDay)}${wbar("Every game after", f.restOfDay)}</div>`)}</div>
+          <div>${sect("BY PATCH", "last 12 patches", `<div class="card wrap"><table class="t"><thead><tr><th>Patch</th><th>Games</th><th>Win rate</th><th>KDA</th></tr></thead><tbody>${f.patches.slice().reverse().map(r => `<tr><td>${esc(r.patch)}</td><td>${r.games}</td><td>${pct(r.winRate)}</td><td>${n(r.kda, 2)}</td></tr>`).join("")}</tbody></table></div>`)}</div></div>
+        ${sect("GOLD SWING BY PHASE", best ? `the ${["early game", "mid game", "late game"][best[1]]} decides their games most` : "", `<div class="grid2"><div class="card"><small class="duo-head">Wins</small>${water("win")}</div><div class="card"><small class="duo-head">Losses</small>${water("loss")}</div></div>`)}
+        ${sect("TURNING POINTS", `the biggest 2-minute gold swings · ${n(ph.turningAvg, 0)} gold in a usual game`, ph.turningPoints.length ? `<div class="rec-grid">${ph.turningPoints.map(t => `<a class="rec" href="#replay/${encodeURIComponent(t.match)}">${pic(t.champ)}<div><small>Minute ${t.minute}</small><strong>${signed(t.swing)} gold</strong><div class="who">${esc(t.champ.name)} <span>· ${t.win ? "Win" : "Loss"} · ${date(t.at)} · ▶ replay</span></div></div></a>`).join("")}</div>` : `<p class="st-empty">Needs game timelines.</p>`)}
+        ${sect("SPREAD", "how their games are distributed", `<div class="grid2"><div class="card"><small class="duo-head">KDA</small>${histBars(sp.kdaHist, [1, 2, 3, 4, 5, 7, 10])}</div>
+          <div class="card"><small class="duo-head">CS per minute</small>${histBars(sp.csMinHist, [3, 4, 5, 6, 7, 8, 9])}</div>
+          <div class="card"><small class="duo-head">Damage per minute</small>${histBars(sp.dpmHist, [300, 500, 700, 900, 1100, 1400])}</div>
+          <div class="card"><small class="duo-head">Gold vs damage per minute, last 300 games</small>${scatter(sp.scatter, "Gold per minute", "Damage per minute")}</div></div>`)}
+        ${sp.unusual.length ? sect("MOST UNUSUAL RECENT GAMES", "furthest from their usual KDA, in standard deviations", `<div class="rec-grid">${sp.unusual.map(gameRow).join("")}</div>`) : ""}`;
+    }
+
+    function progressTab(d) {
+      const x = d.extras || {}, c = x.challenges, ms = x.mastery, lp = x.lp || {}, gl = d.global || {};
+      const lv = t => t ? t.charAt(0) + t.slice(1).toLowerCase() : "–";
+      const CAT = { COLLECTION: "Collection", EXPERTISE: "Expertise", IMAGINATION: "Imagination", TEAMWORK: "Teamwork", VETERANCY: "Veterancy" };
+      const lpRow = (q, label) => lp[q] ? tile(label, `${signed(lp[q].perWin, 0)} / ${signed(lp[q].perLoss, 0)} LP`, `per win / loss · ${lp[q].gamesToNext ? `about ${lp[q].gamesToNext} games to the next division` : `${lp[q].samples} games measured`}`) : "";
+      return `${sect("RANKED", "", tiles([lpRow("solo", "Solo/Duo LP"), lpRow("flex", "Flex LP"),
+          ...(x.league || []).map(e => tile(e.queue === "RANKED_SOLO_5x5" ? "Solo/Duo right now" : "Flex right now", `${lv(e.tier)} ${e.rank || ""} ${e.lp} LP`,
+            [e.hotStreak ? "🔥 on a hot streak" : "", e.veteran ? "veteran (100+ games in this tier)" : "", e.freshBlood ? "fresh blood (just got here)" : "", e.inactive ? "inactive" : ""].filter(Boolean).join(" · ") || `${e.wins}W ${e.losses}L`))])
+          || `<p class="st-empty">No ranked data yet.</p>`)}
+        ${c ? `${sect("CHALLENGES", "", tiles([tile("Challenge level", lv(c.level), `${n(c.points, 0)} of ${n(c.max, 0)} points`), tile("Top", c.percentile != null ? `${n(100 * c.percentile, 1)}%` : "–", "of all players"),
+            ...Object.entries(c.categories).map(([k, v]) => tile(CAT[k] || k, lv(v.level), `${n(v.points, 0)} points${v.percentile != null ? ` · top ${n(100 * v.percentile, 1)}%` : ""}`))]))}
+          <div class="grid2"><div>${sect("RAREST", "the challenges fewest players have reached", `<div class="card wrap"><table class="t"><tbody>${c.rarest.map(i => `<tr><td title="${esc(i.desc || "")}">${esc(i.name)}</td><td>${lv(i.level)}</td><td>top ${n(100 * i.percentile, 2)}%</td></tr>`).join("")}</tbody></table></div>`)}</div>
+            <div>${sect("ALMOST THERE", "closest to the next tier", c.closest.length ? `<div class="bars">${c.closest.map(i => nbar(`<span title="${esc(i.desc || "")}">${esc(i.name)}</span>`, i.progress, 100, `${n(i.value, 0)} / ${n(i.nextAt, 0)} for ${lv(i.next)}`)).join("")}</div>` : `<p class="st-empty">Nothing close.</p>`)}</div></div>`
+          : sect("CHALLENGES", "", `<p class="st-empty">Challenge data is being fetched from Riot. Check back in a bit.</p>`)}
+        ${ms ? `${sect("MASTERY", "", tiles([tile("Mastery score", n(ms.score, 0)), tile("Champions with mastery", n(ms.champions, 0)), tile("Total points", n(ms.total, 0))]))}
+          <div class="card wrap" style="margin-top:8px"><table class="t"><thead><tr><th>Champion</th><th>Level</th><th>Points</th><th>Marks</th><th>Last played</th></tr></thead><tbody>
+            ${ms.top.map(t => `<tr><td>${ch(t)}</td><td>${t.level}</td><td>${n(t.points, 0)}</td><td>${t.marks != null ? `${t.marks}${t.marksNeeded ? ` / ${t.marksNeeded}` : ""}` : "–"}</td><td>${t.lastPlayed ? date(t.lastPlayed) : "–"}</td></tr>`).join("")}</tbody></table></div>
+          <div class="grid2"><div>${sect("MASTERY PER GAME", "points earned per game since tracking started", ms.pointsPerGame.length ? `<div class="bars">${ms.pointsPerGame.map(p => nbar(ch(p), p.perGame, ms.pointsPerGame[0].perGame, `${n(p.perGame, 0)} a game`)).join("")}</div>` : `<p class="st-empty">Needs a couple of days of snapshots.</p>`)}</div>
+            <div>${sect("FORGOTTEN MAINS", "lots of points, not played in ages", `<div class="bars">${ms.forgotten.map(p => `<div class="bline"><span class="lab">${ch(p)}</span><span class="cnt" style="text-align:left">${n(p.points, 0)} points</span><span class="cnt">${p.lastPlayed ? date(p.lastPlayed) : ""}</span></div>`).join("")}</div>`)}</div></div>`
+          : sect("MASTERY", "", `<p class="st-empty">Full mastery is being fetched from Riot. Check back in a bit.</p>`)}
+        ${gl.rotation && gl.rotation.length ? sect("FREE THIS WEEK", "", `<p class="note">${n(gl.rotation.length, 0)} champions in the free rotation</p>`) : ""}
+        ${gl.status ? sect("SERVER", esc(gl.status.name || ""), gl.status.issues.length ? `<div class="card">${gl.status.issues.map(i => `<p>⚠ ${esc(i)}</p>`).join("")}</div>` : `<p class="note">No known problems with the server right now.</p>`) : ""}`;
+    }
+
+    function clanMore(m, cols) {
+      if (!m) return "";
+      const ms = m.milestones, nm = r => esc(nick(r));
+      const wk = m.weekly || [];
+      const tagFor = id => (m.tags.find(t => t.member === id) || {}).tags || [];
+      const ping = r => m.pingStyle.find(p => p.riotId === r);
+      const race = m.challengeRace || {};
+      return `${sect("CLAN MILESTONES", "every game any of us has played, all modes", tiles([["games", "Games"], ["hours", "Hours"], ["kills", "Kills"], ["wins", "Wins"], ["pentas", "Pentakills"]].map(([k, l]) =>
+          tile(l, n(ms[k], 0), ms.next[k] ? `${n(ms.next[k] - ms[k], 0)} to ${n(ms.next[k], 0)}` : "")).concat([tile("Deaths", n(ms.deaths, 0), "we don't talk about it")])))}
+        ${wk.length ? sect("GAMES PER WEEK", "last 26 weeks, games with at least one of us", `<div class="card">${colBars(wk.map(w => w.games), wk.map(w => w.week.slice(-3)), { fmt: v => `${v} games` })}</div>`) : ""}
+        ${sect("WHO CARRIES WHO", "in games where two or more of us were on the same team", `<div class="card wrap"><table class="t"><thead><tr><th>Who</th><th>Shared games</th><th>Most damage of us</th><th>Damage share</th><th>Kill part.</th><th>Labels</th><th>Ping style</th></tr></thead><tbody>
+          ${m.carry.map(r => { const mem = memberOf(r.riotId), p = ping(r.riotId); return `<tr><td>${nm(r.riotId)}</td><td>${r.sharedGames}</td><td>${pct(r.topDamage)}</td><td>${pct(r.damageShare)}</td><td>${pct(r.killParticipation)}</td>
+            <td style="text-align:left">${tagFor(mem).map(t => `<span class="tag">${esc(t)}</span>`).join(" ")}</td><td>${p ? `${esc(PINGS[p.type] || p.type)} (${n(p.times, 1)}× clan)` : "–"}</td></tr>`; }).join("")}</tbody></table></div>`)}
+        ${sect("BEST STACKS", "three or more of us on one team, 3+ games, sorted by games", wrList(m.combos, r => esc(r.label.split(" + ").map(nick).join(" + "))))}
+        <div class="grid2"><div>${sect("KILLS TOGETHER", "kills per game where both were in on it", m.pairKills.length ? `<div class="bars">${m.pairKills.map(p => nbar(`${nm(p.a)} + ${nm(p.b)}`, p.killsTogether, m.pairKills[0].killsTogether, `${n(p.killsTogether, 1)} · ${p.games} g`)).join("")}</div>` : "")}</div>
+          <div>${sect("HEAD TO HEAD", "games on opposite teams", m.headToHead.length ? `<div class="card wrap"><table class="t"><tbody>${m.headToHead.map(h => `<tr><td>${nm(h.a)} vs ${nm(h.b)}</td><td>${h.aWins}-${h.games - h.aWins}</td></tr>`).join("")}</tbody></table></div>` : `<p class="st-empty">None of us have played against each other yet.</p>`)}</div></div>
+        ${sect("SAME CHAMP, DIFFERENT PLAYER", "champs two or more of us play (3+ games each)", m.sameChamp.length ? `<div class="card wrap"><table class="t"><thead><tr><th>Champion</th>${cols.map(c => `<th>${nm(c.riotId)}</th>`).join("")}</tr></thead><tbody>
+          ${m.sameChamp.map(s => { const vals = Object.values(s.players).map(p => p.winRate), best = Math.max(...vals);
+            return `<tr><td>${ch(s)}</td>${cols.map(c => { const p = s.players[c.riotId]; return `<td class="${p && p.winRate === best ? "best" : ""}">${p ? `${pct(p.winRate)} <small style="color:#6b7280">${p.games}g</small>` : "–"}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>` : "")}
+        ${sect("ROLE COVERAGE", "each person's roles by games", `<div class="card wrap"><table class="t"><thead><tr><th>Who</th>${["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"].map(r => `<th>${ROLE[r]}</th>`).join("")}</tr></thead><tbody>
+          ${m.roles.map(r => { const tot = r.roles.reduce((a, x) => a + x.games, 0) || 1, top = r.roles[0] && r.roles[0].role;
+            return `<tr><td>${nm(r.riotId)}</td>${["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"].map(k => { const x = r.roles.find(y => y.role === k); return `<td class="${k === top ? "best" : ""}">${x ? `${pct(100 * x.games / tot)} <small style="color:#6b7280">${pct(x.winRate)} wins</small>` : "–"}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>`)}
+        ${sect("CLAN AVERAGES", "the line everyone's compared against", tiles(m.averages.filter(a => a.value != null).map(a => tile(esc(a.label), n(a.value, 2)))))}
+        ${race.challenges && race.challenges.length ? sect("CHALLENGE RACE", "the same Riot challenge across all of us", `<div class="card wrap"><table class="t"><thead><tr><th>Challenge</th>${cols.map(c => `<th>${nm(c.riotId)}</th>`).join("")}</tr></thead><tbody>
+          ${race.total ? `<tr><td><b>Total challenge points</b></td>${cols.map(c => { const v = race.total[c.member], b = Math.max(...Object.values(race.total).filter(x => x != null)); return `<td class="${v === b ? "best" : ""}">${n(v, 0)}</td>`; }).join("")}</tr>` : ""}
+          ${race.challenges.map(r => { const b = Math.max(...Object.values(r.values)); return `<tr><td title="${esc(r.desc || "")}">${esc(r.name)}</td>${cols.map(c => { const v = r.values[c.member]; return `<td class="${v === b ? "best" : ""}">${v != null ? n(v, 0) : "–"}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>`) : ""}
+        ${m.global && m.global.status && m.global.status.issues.length ? `<p class="note">⚠ Server: ${m.global.status.issues.map(esc).join(" · ")}</p>` : ""}`;
+    }
+
+    // ---- Game replay: the minimap, minute by minute ----------------------------------------------------
+    let replay = null;
+    function replayHtml(r) {
+      if (r.error) return `<p class="st-empty">${esc(r.error)}</p>`;
+      dd = r.ddragon || dd;
+      const t = r.timeline;
+      const head = `<p class="note">${esc(r.queue)} · ${mins(r.duration || 0)} · <a href="../#match/${encodeURIComponent(r.match)}">full scoreboard</a></p>`;
+      if (!t) return head + `<p class="st-empty">This game doesn't have a minute-by-minute timeline saved yet. Newer games get one automatically, older ones are being re-fetched.</p>`;
+      replay = r;
+      const P = r.players;
+      const team = side => P.map((p, i) => [p, i]).filter(([p]) => p.team === side).map(([p, i]) => `<div class="rp-p ${p.ace ? "ace" : ""}">${pic(p.champ)}<span>${esc(p.ace ? nick(p.name) : p.name || p.champ.name)}</span><b>${esc(p.line)}</b><em id="rp-l${i}"></em></div>`).join("");
+      const gpm = t.gpm || [], lvl = t.lvl || [];
+      const diff = t.diff || [];
+      return `${head}
+        <div class="replay"><div><svg id="rp-map" class="minimap" viewBox="0 0 400 400" width="400" height="400"></svg>
+          <div class="rp-ctl"><button type="button" id="rp-play">▶</button><input type="range" id="rp-min" min="0" max="${t.pos.length - 1}" value="0"><span id="rp-t">0:00</span></div></div>
+          <div class="rp-side"><div class="rp-team blue">${team(100)}</div><div class="rp-team red">${team(200)}</div><div id="rp-feed" class="rp-feed"></div></div></div>
+        ${sect("GOLD LEAD", "blue team minus red team", `<div class="card">${lineChart([{ pts: diff.map((v, i) => ({ x: i, y: v })), color: "#60a5fa", label: "Blue gold lead" }])}</div>`)}
+        ${lvl.length ? sect("LEVEL RACE", "every player's level", `<div class="card">${lineChart(P.map((p, i) => { const k = t.order.indexOf(i); return { pts: lvl.map((row, m) => ({ x: m, y: row[k] })), color: p.team === 100 ? (p.ace ? "#a78bfa" : "#3b82f6") : "#ef4444", label: p.champ.name }; }), { zero: false, fmt: v => n(v, 0) })}</div>`) : ""}
+        ${Object.keys(t.me || {}).length ? sect("DAMAGE OVER TIME", "ACE players, damage to champions so far", `<div class="card">${lineChart(Object.entries(t.me).map(([i, rows], j) => ({ pts: rows.map((row, m) => ({ x: m, y: row[1] })), color: ["#a78bfa", "#f59e0b", "#4ade80", "#f87171", "#60a5fa"][j % 5], label: (P[i] || {}).champ ? P[i].champ.name : "?" })), { fmt: v => v >= 1000 ? v / 1000 + "k" : v })}</div>`) : ""}
+        ${sect("EVENTS", "kills, objectives and buildings in order", `<div class="card rp-events">${eventList(r).join("") || "<p class='st-empty'>No events.</p>"}</div>`)}`;
+    }
+    function eventList(r) {
+      const t = r.timeline, P = r.players, who = pid => { const i = t.order[pid - 1]; return i == null ? null : P[i]; };
+      const ev = [];
+      t.kills.forEach(k => { const a = who(k[1]), v = who(k[2]); ev.push([k[0], `${a ? `${pic(a.champ)} ${esc(a.champ.name)}` : "Minion or tower"} killed ${v ? `${pic(v.champ)} ${esc(v.champ.name)}` : "?"}`, a ? a.team : 0]); });
+      const OBJN = { dragon: "a dragon", baron: "Baron", herald: "the Herald", grubs: "voidgrubs", atakhan: "Atakhan" };
+      t.obj.forEach((o, i) => ev.push([o[1], `${o[2] === 100 ? "Blue" : "Red"} took ${(t.objSub || [])[i] && o[0] === "dragon" ? esc(String(t.objSub[i]).replace("_DRAGON", "").toLowerCase()) + " dragon" : OBJN[o[0]] || o[0]}`, o[2]]));
+      (t.buildings || []).forEach(b => ev.push([b[0], `${b[1] === 100 ? "Blue" : "Red"} lost a ${b[3] === "INHIBITOR_BUILDING" ? "inhibitor" : "tower"} (${esc(String(b[2] || "").replace("_LANE", "").toLowerCase())})`, b[1] === 100 ? 200 : 100]));
+      return ev.sort((a, b) => a[0] - b[0]).map(e => `<div class="ev t${e[2]}"><span>${mins(e[0])}</span>${e[1]}</div>`);
+    }
+    function wireReplay() {
+      const r = replay, svg = document.getElementById("rp-map");
+      if (!r || !svg) return;
+      const t = r.timeline, P = r.players, S = 400, X = v => v / 1487 * S, Y = v => (1 - v / 1487) * S;
+      const slider = document.getElementById("rp-min"), label = document.getElementById("rp-t"), feed = document.getElementById("rp-feed");
+      const kx = t.killx || [];
+      function frame(m) {
+        const row = t.pos[m] || [];
+        const kills = t.kills.map((k, i) => [k, kx[i]]).filter(([k]) => k[0] > (m - 1) * 60 && k[0] <= m * 60);
+        svg.innerHTML = `<rect width="${S}" height="${S}" fill="#0b2a22"/>${MAPIMG() ? `<image href="${MAPIMG()}" width="${S}" height="${S}" opacity="0.8"/>` : ""}
+          ${kills.map(([k, x]) => x ? `<text x="${X(x[0])}" y="${Y(x[1]) + 5}" text-anchor="middle" font-size="16" fill="#fff">✖</text>` : "").join("")}
+          ${row.map((pnt, k) => { const i = t.order[k], p = P[i]; if (!p) return ""; const img = champImg(p.champ);
+            return `<g><circle cx="${X(pnt[0])}" cy="${Y(pnt[1])}" r="13" fill="${p.team === 100 ? "#2563eb" : "#dc2626"}" stroke="${p.ace ? "#facc15" : "#0d0f14"}" stroke-width="${p.ace ? 3 : 1.5}"/>
+              ${img ? `<image href="${img}" x="${X(pnt[0]) - 11}" y="${Y(pnt[1]) - 11}" width="22" height="22" clip-path="circle(11px)"/>` : ""}<title>${esc(p.champ.name)}</title></g>`; }).join("")}`;
+        label.textContent = `${m}:00`;
+        (t.lvl ? t.lvl[m] || [] : []).forEach((L, k) => { const el = document.getElementById(`rp-l${t.order[k]}`); if (el) el.textContent = `lvl ${L}${t.gpm && t.gpm[m] ? ` · ${n(t.gpm[m][k] / 1000, 1)}k` : ""}`; });
+        feed.innerHTML = eventList(r).filter(h => { const s = /<span>(\d+):(\d+)<\/span>/.exec(h); return s && +s[1] <= m; }).slice(-8).reverse().join("");
+      }
+      let timer = null;
+      slider.addEventListener("input", () => frame(+slider.value));
+      document.getElementById("rp-play").addEventListener("click", e => {
+        if (timer) { clearInterval(timer); timer = null; e.target.textContent = "▶"; return; }
+        e.target.textContent = "❚❚";
+        timer = setInterval(() => { if (+slider.value >= +slider.max || !document.body.contains(slider)) { clearInterval(timer); timer = null; e.target.textContent = "▶"; return; } slider.value = +slider.value + 1; frame(+slider.value); }, 700);
+      });
+      frame(0);
+    }
+
+    // ---- Live game banner (spectator) -------------------------------------------------------------------
+    async function liveBanner(id, mine) {
+      try {
+        const l = await get(`/v1/members/${encodeURIComponent(id)}/live`);
+        if (mine !== token || !l.inGame) return;
+        const el = document.getElementById("live");
+        if (!el) return;
+        const side = t => l.players.filter(p => p.team === t).map(p => `<div class="lv-p">${pic(p.champ)}<div><b>${esc(p.name || p.champ.name)}</b><span>${esc(p.rank)} · ${esc((p.spells || []).filter(Boolean).join(" + "))}${p.keystone ? ` · ${esc(p.keystone)}` : ""}</span>
+          ${p.vs ? `<span class="vs">${esc(nick(memberName(id)))} vs ${esc(p.champ.name)}: ${pct(p.vs.winRate)} in ${p.vs.games} games</span>` : ""}</div></div>`).join("");
+        el.innerHTML = `<div class="card live"><b>🔴 In a game right now</b> · ${mins(Math.max(0, Math.round(l.length || 0)))} in
+          ${l.bans.length ? ` · bans: <span class="ch">${l.bans.map(pic).join("")}</span>` : ""}<div class="grid2" style="margin-top:8px"><div>${side(100)}</div><div>${side(200)}</div></div></div>`;
+      } catch (e) { /* no live data, no banner */ }
+    }
+    const memberName = id => (members.find(m => m.id === id) || {}).name || id;
 
     // ---- Arena: its own page, Summoner's Rift numbers don't fit it ---------------------------------
     function arenaHtml(d) {
