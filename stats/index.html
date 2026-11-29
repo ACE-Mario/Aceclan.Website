@@ -155,7 +155,7 @@
     const nick = rid => String(rid || "").split("#")[0].replace(/^ACE /, "");
     const ROLE = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Support" };
     const TABS = [["overview", "Overview"], ["champions", "Champions"], ["laning", "Laning & leads"], ["fighting", "Fighting"],
-                  ["macro", "Objectives & vision"], ["teamwork", "Teamwork & comms"], ["yearinlol", "#yearinlol"]];
+                  ["macro", "Objectives & vision"], ["teamwork", "Teamwork & comms"], ["highlights", "Highlights"], ["yearinlol", "#yearinlol"]];
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     const PINGS = { allIn: "All in", assistMe: "Assist me", basic: "Basic", command: "Command", danger: "Danger", enemyMissing: "Enemy missing (?)",
@@ -288,8 +288,20 @@
           return `<tr><td>${esc(row.label)}</td>${row.rows.map(r => `<td class="${r.value === best ? "best" : r.value === worst ? "worst" : ""}">${fmt(r.value)}</td>`).join("")}</tr>`;
         }).join("")}</tbody></table></div>`;
       const mk = d.multikills || {};
+      const bans = d.bans || [];
+      const banTable = bans.length ? `<div class="card wrap"><table class="t sortable" id="ban-table"><thead><tr><th>Champion</th><th class="sortable" data-col="1">Games banned</th>
+        ${cols.map((m, i) => `<th class="sortable" data-col="${i + 2}">${esc(nick(m.riotId))}</th>`).join("")}</tr></thead><tbody>
+        ${bans.map((b, i) => {
+          const most = Math.max(...cols.map(m => b.by[m.member] || 0));
+          return `<tr class="${i >= 15 ? "extra" : ""}"><td>${ch(b)}</td><td data-v="${b.total}">${b.total}</td>${cols.map(m => {
+            const v = b.by[m.member] || 0;
+            return `<td data-v="${v}" class="${v && v === most ? "best" : ""}">${v || "–"}</td>`;
+          }).join("")}</tr>`;
+        }).join("")}</tbody></table>
+        ${bans.length > 15 ? `<button type="button" class="more" data-more="ban-table">Show all ${bans.length} champions</button>` : ""}</div>` : `<p class="st-empty">No bans yet.</p>`;
       return `${cov}<h2 class="cat">CLAN RECORDS <small>${esc(d.queueName)} · click one to see the game</small></h2>${records}
         <h2 class="cat">WHO'S BEST AT WHAT <small>green is the best in the clan, red the worst</small></h2>${board}
+        <h2 class="cat">BANS <small>how often each champ got banned by our team in each person's games. Riot only says which team banned it, not who</small></h2>${banTable}
         <h2 class="cat">MULTIKILLS, ALL OF US</h2><div class="tiles">${tile("Double kills", n(mk.double, 0))}${tile("Triple kills", n(mk.triple, 0))}${tile("Quadra kills", n(mk.quadra, 0))}${tile("Pentakills", n(mk.penta, 0))}</div>`;
     }
 
@@ -299,7 +311,7 @@
       dd = d.ddragon || dd;
       if (!d.overall.games) return `<p class="st-empty">No ${esc(d.queueName)} games saved for ${esc(nick(d.riotId))} yet.</p>`;
       const head = `<p class="note">${esc(nick(d.riotId))} · ${esc(d.queueName)} · ${n(d.overall.games, 0)} games since ${date(d.first)} · <a href="../#player/${encodeURIComponent(d.riotId)}">profile</a></p>`;
-      return head + ({ overview, champions, laning, fighting, macro, teamwork }[tab] || overview)(d);
+      return head + ({ overview, champions, laning, fighting, macro, teamwork, highlights }[tab] || overview)(d);
     }
 
     function overview(d) {
@@ -357,6 +369,12 @@
           <div><h2 class="cat">KEYSTONES</h2>
             <div class="bars">${d.keystones.map(r => wbar(`<span class="ch">${rpic(r)}${esc(r.name)}</span>`, r, `${r.games} game${r.games === 1 ? "" : "s"}`)).join("") || `<p class="st-empty">No runes yet.</p>`}</div></div>
         </div>
+        <div class="grid2">
+          <div><h2 class="cat">THEIR TEAM BANS <small>and how those games went</small></h2>
+            <div class="bars">${d.bans.slice(0, 10).map(b => wbar(ch(b), b, `${b.times}×`)).join("") || `<p class="st-empty">No bans yet.</p>`}</div></div>
+          <div><h2 class="cat">BANNED AGAINST THEM <small>by the enemy team</small></h2>
+            <div class="bars">${d.bannedAgainst.slice(0, 10).map(b => nbar(ch(b), b.times, d.bannedAgainst[0].times, `${b.times} games`)).join("") || `<p class="st-empty">No bans yet.</p>`}</div></div>
+        </div>
         <h2 class="cat">MATCHUPS <small>against the enemy in your lane, 3+ games</small></h2>
         ${mu.length ? `<div class="grid2"><div><p class="duo-head">Nightmares</p><div class="bars">${worst.map(muLine).join("")}</div></div>
           <div><p class="duo-head">Free wins</p><div class="bars">${best.map(muLine).join("")}</div></div></div>` : `<p class="st-empty">Not enough lane games yet.</p>`}
@@ -411,11 +429,47 @@
           ${tile("Skillshots dodged*", n(m.skillshotsDodged, 0), "per game")}${tile("Survived on single-digit HP*", n(m.closeCalls, 2), "per game")}
           ${tile("Biggest killing spree*", n(m.biggestSpree, 0))}${tile("Self healing*", n(m.selfHealPerGame, 0), "per game")}
           ${tile("Abilities cast*", n(m.castsPerGame, 0), `${n(m.castsPerMin)} a minute`)}${tile("Summoner spells used*", n(m.summonerCastsPerGame), "per game")}</div>
+        ${abilitiesHtml(d.abilities)}
         <h2 class="cat">SHOPPING</h2>
         <div class="tiles">${tile("Gold left unspent*", n(m.unspentGold, 0), "per game")}${tile("Items bought*", n(m.itemsBoughtPerGame), "per game")}
           ${tile("Potions and consumables*", n(m.potionsPerGame), "per game")}</div>
         <h2 class="cat">MULTIKILLS</h2>
         <div class="tiles">${tile("Double", n(mk.double, 0))}${tile("Triple", n(mk.triple, 0))}${tile("Quadra", n(mk.quadra, 0))}${tile("Penta", n(mk.penta, 0))}</div>`;
+    }
+
+    function abilitiesHtml(a) {
+      if (!a || !a.favourite) return `<h2 class="cat">ABILITY CASTS*</h2><p class="st-empty">Needs the extra game details, still being fetched.</p>`;
+      const max = Math.max(...Object.values(a.perGame));
+      return `<h2 class="cat">ABILITY CASTS* <small>favourite button: ${a.favourite}</small></h2>
+        <div class="bars">${"QWER".split("").map(k => nbar(k, a.perGame[k], max, `${n(a.perGame[k], 0)} a game · ${n(a.perMin[k])} a minute`)).join("")}</div>
+        ${a.champions.length ? `<div class="card wrap" style="margin-top:8px"><table class="t"><thead><tr><th>Champion</th><th>Games</th><th>Q</th><th>W</th><th>E</th><th>R</th></tr></thead><tbody>
+          ${a.champions.map(c => `<tr><td>${ch(c)}</td><td>${c.games}</td>${"QWER".split("").map(k => `<td class="${c[k] === Math.max(c.Q, c.W, c.E, c.R) ? "best" : ""}">${c[k]}</td>`).join("")}</tr>`).join("")}</tbody></table>
+          <p class="note">Casts per game on each champion (3+ games)</p></div>` : ""}`;
+    }
+
+    const HL = [
+      ["saveAllyFromDeath", "Saved an ally from dying", "times"], ["killsUnderOwnTurret", "Kills under their own tower", "kills"],
+      ["killsNearEnemyTurret", "Kills near the enemy tower", "kills"], ["quickSoloKills", "Quick solo kills", "kills"],
+      ["multikillsAfterAggressiveFlash", "Multikills after an aggressive Flash", "multikills"], ["knockEnemyIntoTeamAndKill", "Knocked an enemy into the team for a kill", "times"],
+      ["killAfterHiddenWithAlly", "Kills straight out of a bush with an ally", "kills"], ["pickKillWithAlly", "Picks with an ally", "kills"],
+      ["tookLargeDamageSurvived", "Took a huge hit and lived", "times"], ["survivedThreeImmobilizesInFight", "Survived 3 stuns in one fight", "times"],
+      ["killedChampTookFullTeamDamageSurvived", "Tanked a whole team, got a kill and lived", "times"], ["dodgeSkillShotsSmallWindow", "Last-second skillshot dodges", "dodges"],
+      ["enemyChampionImmobilizations", "Enemies stunned, rooted or snared", "times"], ["legendaryCount", "Legendary sprees", "sprees"],
+      ["flawlessAces", "Flawless aces", "aces"], ["acesBefore15Minutes", "Aces before 15 minutes", "aces"],
+      ["perfectGame", "Perfect games (no deaths, team took no towers lost)", "games"], ["epicMonsterSteals", "Dragons, barons or heralds stolen", "steals"],
+      ["elderDragonKillsWithOpposingSoul", "Elder taken when the enemy had soul", "times"], ["buffsStolen", "Buffs stolen from the enemy jungle", "buffs"],
+      ["outerTurretExecutesBefore10Minutes", "Outer tower dived before 10 min", "times"], ["twentyMinionsIn3SecondsCount", "20 minions in 3 seconds", "times"],
+      ["stealthWardsPlaced", "Stealth wards placed", "wards"], ["unseenRecalls", "Recalls nobody saw", "recalls"],
+      ["dancedWithRiftHerald", "Danced with the Rift Herald", "times"], ["fistBumpParticipation", "Fist bumps (all-chat celebration)", "times"],
+      ["hadAfkTeammate", "Games with an AFK teammate", "games"],
+    ];
+
+    function highlights(d) {
+      const h = d.highlights;
+      if (!h || !h.games) return coverage(d.coverage) + `<p class="st-empty">Highlights need the extra game details from Riot, which are still being fetched. Check back soon.</p>`;
+      return `${coverage(d.coverage)}<p class="note">From ${n(h.games, 0)} games with Riot's full details</p>
+        <div class="tiles">${HL.map(([k, l, u]) => tile(l, n(h.totals[k], 0), `${u} · ${n(h.games ? h.totals[k] / h.games : 0, 2)} a game`)).join("")}
+          ${tile("Biggest critical strike", n(h.biggestCrit, 0), "damage")}</div>`;
     }
 
     function macro(d) {
