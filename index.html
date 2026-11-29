@@ -946,8 +946,15 @@
   .pf-mastery .m { width: 64px; text-align: center; font-size: 0.75rem; color: #9ca3af; line-height: 1.35; }
   .pf-mastery .m .lvl { display: block; color: #c89b3c; }
   .pf-mastery .champ-pic { width: 48px; height: 48px; margin: 0 auto 6px; }
+  .pf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .pf-stats .t { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; color: #9ca3af; }
+  .pf-stats .t b { display: block; color: #e8e8e8; font-size: 1.05rem; }
+  .pf-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pf-links a { background: #151823; border: 1px solid #2e2f3e; border-radius: 6px; color: #c4b5fd; padding: 4px 12px; font-size: 0.85rem; text-decoration: none; }
+  .pf-links a:hover { border-color: #7c3aed; }
+  .pf-role .wr { color: #e8e8e8; }
   .pf-roles { display: flex; flex-direction: column; gap: 6px; }
-  .pf-role { display: grid; grid-template-columns: 70px 1fr 40px; align-items: center; gap: 10px; font-size: 0.85rem; color: #9ca3af; }
+  .pf-role { display: grid; grid-template-columns: 70px 1fr 40px 110px; align-items: center; gap: 10px; font-size: 0.85rem; color: #9ca3af; }
   .pf-role .bar { height: 8px; background: #151823; border-radius: 4px; overflow: hidden; }
   .pf-role .bar i { display: block; height: 100%; background: linear-gradient(90deg, #7c3aed, #a78bfa); }
   .pf-matches { display: flex; flex-direction: column; gap: 6px; }
@@ -1063,6 +1070,7 @@
     <nav>
       <a href="#players">Players</a>
       <a href="combos/">Duos</a>
+      <a href="stats/">Stats</a>
       <a href="#contact">Apply</a>
     </nav>
   </div>
@@ -1910,6 +1918,9 @@
           <div class="pf-graph" id="pf-graph"></div>
         </div>`}
 
+        ${d.outsider ? "" : `<div class="pf-section" id="pf-more-stats" hidden><h3>Stats</h3><div class="pf-stats"></div>
+          <div class="pf-links"><a href="stats/#${memberId(name)}/overview">All stats →</a><a href="stats/#${memberId(name)}/champions">Champions & matchups</a><a href="stats/#${memberId(name)}/yearinlol">#yearinlol</a></div></div>`}
+
         ${d.champions.length ? `<div class="pf-section"><h3>Champions (last ${d.matchCount} games)</h3><div class="pf-champs">
           ${d.champions.map(c => `<div class="pf-champ">${champPic(c)}<div><div class="n">${esc(c.name)}</div>
             <div class="s">${c.games} game${c.games === 1 ? "" : "s"} · ${Math.round(100 * c.wins / c.games)}% · ${kda(c)} KDA</div></div></div>`).join("")}
@@ -1921,8 +1932,8 @@
         </div></div>` : ""}
 
         ${roleTotal ? `<div class="pf-section"><h3>Roles</h3><div class="pf-roles">
-          ${Object.entries(d.roles).filter(([r]) => ROLE_NAMES[r]).sort((a, b) => b[1] - a[1]).map(([r, n]) => `<div class="pf-role"><span>${ROLE_NAMES[r] || esc(r)}</span>
-            <span class="bar"><i style="width:${Math.round(100 * n / roleTotal)}%"></i></span><span>${Math.round(100 * n / roleTotal)}%</span></div>`).join("")}
+          ${Object.entries(d.roles).filter(([r]) => ROLE_NAMES[r]).sort((a, b) => b[1] - a[1]).map(([r, n]) => `<div class="pf-role" data-role="${esc(r)}"><span>${ROLE_NAMES[r] || esc(r)}</span>
+            <span class="bar"><i style="width:${Math.round(100 * n / roleTotal)}%"></i></span><span>${Math.round(100 * n / roleTotal)}%</span><span class="wr"></span></div>`).join("")}
         </div></div>` : ""}
 
         ${d.mastery.length ? `<div class="pf-section"><h3>Top mastery</h3><div class="pf-mastery">
@@ -1941,7 +1952,32 @@
       wireMatches(body);
       body.querySelector("#pf-more")?.addEventListener("click", e => loadMore(e.currentTarget));
       body.querySelector("#pf-time-btn")?.addEventListener("click", e => toggleTime(e.currentTarget));
-      if (!d.outsider) drawGraph();
+      if (!d.outsider) { drawGraph(); moreStats(d); }
+    }
+
+    // Extra numbers from the clan stats API (the Stats page has the rest): form, seasons, role win rates.
+    const memberId = name => name.trim().replace(/^ace\s+/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "player";
+    async function moreStats(d) {
+      let s;
+      try { s = await (await fetch(`${RIOT}/v1/members/${memberId(d.riotId.split("#")[0])}/stats?queue=sr`)).json(); } catch { return; }
+      const box = body.querySelector("#pf-more-stats");
+      if (current !== d || !box || s.error || !s.overall || !s.overall.games) return;
+      const f = s.form, pct = v => v == null ? "–" : Math.round(v) + "%";
+      const streak = f.current > 0 ? `${f.current} win${f.current > 1 ? "s" : ""} in a row` : `${-f.current} loss${f.current < -1 ? "es" : ""} in a row`;
+      const season = s.seasons[0], peak = season && season.solo ? season.solo.peak : null;
+      const best = s.roles.filter(r => r.games >= 10).sort((a, b) => b.winRate - a.winRate)[0];
+      const len = s.length, lateBetter = len.late.games >= 5 && len.early.games >= 5 ? len.late.winRate - len.early.winRate : null;
+      const tiles = [["Last 20 games", pct(f.last20) + " wins"], ["Right now", streak], ["Best win streak", f.bestWin],
+        peak ? [`Season ${season.season} peak`, `${esc(peak.rank)} ${peak.lp} LP`] : null,
+        best ? ["Best role", `${ROLE_NAMES[best.role] || esc(best.role)} · ${pct(best.winRate)}`] : null,
+        lateBetter != null ? ["Game length", lateBetter > 5 ? "Better late" : lateBetter < -5 ? "Better early" : "Same early or late"] : null,
+        ["Champion pool", s.pool.style || `${s.pool.champions} champs`]].filter(Boolean);
+      box.querySelector(".pf-stats").innerHTML = tiles.map(([k, v]) => `<div class="t">${k}<b>${v}</b></div>`).join("");
+      box.hidden = false;
+      for (const r of s.roles) {
+        const el = body.querySelector(`.pf-role[data-role="${r.role}"] .wr`);
+        if (el) el.textContent = `${pct(r.winRate)} wins`;
+      }
     }
 
     function matchHtml(m) {
