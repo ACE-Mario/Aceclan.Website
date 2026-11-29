@@ -402,7 +402,7 @@
         <h2 class="cat">EARLY GAME <small>before 10 minutes</small></h2>
         <div class="tiles">${tile("Kills", n(e.killsBefore10, 2), "per game")}${tile("Deaths", n(e.deathsBefore10, 2), "per game")}${tile("Assists", n(e.assistsBefore10, 2), "per game")}
           ${tile("Died before 10", pct(e.diedBefore10), "of games")}${tile("In on first blood*", pct(e.firstBlood), `got it ${pct(e.firstBloodKill)}`)}
-          ${tile("In on first tower*", pct(e.firstTower))}${tile("Tower plates*", n(e.platesPerGame, 1), "taken by them or while they were nearby, per game")}</div>
+          ${tile("In on first tower*", pct(e.firstTower))}${tile("Plates per game*", n(e.platesPerGame, 2))}</div>
         <h2 class="cat">WHEN THEY DIE <small>deaths per game in each part of the game</small></h2>
         <div class="bars">${Object.entries(e.deathsByPhase).map(([k, v]) => nbar(`${k} min`, v, Math.max(...Object.values(e.deathsByPhase)) || 1, n(v, 2))).join("")}</div>`;
     }
