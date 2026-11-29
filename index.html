@@ -1921,7 +1921,7 @@
         ${d.outsider ? "" : `<div class="pf-section" id="pf-more-stats" hidden><h3>Stats</h3><div class="pf-stats"></div>
           <div class="pf-links"><a href="stats/#${memberId(name)}/overview">All stats →</a><a href="stats/#${memberId(name)}/champions">Champions & matchups</a><a href="stats/#${memberId(name)}/yearinlol">#yearinlol</a></div></div>`}
 
-        ${d.champions.length ? `<div class="pf-section"><h3>Champions (last ${d.matchCount} games)</h3><div class="pf-champs">
+        ${d.champions.length ? `<div class="pf-section" id="pf-champs-sec"><h3>Champions (last ${d.matchCount} games)</h3><div class="pf-champs">
           ${d.champions.map(c => `<div class="pf-champ">${champPic(c)}<div><div class="n">${esc(c.name)}</div>
             <div class="s">${c.games} game${c.games === 1 ? "" : "s"} · ${Math.round(100 * c.wins / c.games)}% · ${kda(c)} KDA</div></div></div>`).join("")}
         </div></div>` : ""}
@@ -1972,6 +1972,13 @@
         best ? ["Best role", `${ROLE_NAMES[best.role] || esc(best.role)} · ${pct(best.winRate)}`] : null,
         lateBetter != null ? ["Game length", lateBetter > 5 ? "Better late" : lateBetter < -5 ? "Better early" : "Same early or late"] : null,
         ["Champion pool", s.pool.style || `${s.pool.champions} champs`]].filter(Boolean);
+      // Champions: Summoner's Rift (Normal Draft and Ranked) only, so Arena and ARAM don't mix in.
+      const champSec = body.querySelector("#pf-champs-sec");
+      if (champSec && s.champions.length) {
+        champSec.querySelector("h3").textContent = `Champions (Summoner's Rift, ${s.overall.games} games)`;
+        champSec.querySelector(".pf-champs").innerHTML = s.champions.slice(0, 8).map(c => `<div class="pf-champ">${champPic(c)}<div><div class="n">${esc(c.name)}</div>
+          <div class="s">${c.games} game${c.games === 1 ? "" : "s"} · ${Math.round(c.winRate)}% · ${c.kda} KDA</div></div></div>`).join("");
+      }
       box.querySelector(".pf-stats").innerHTML = tiles.map(([k, v]) => `<div class="t">${k}<b>${v}</b></div>`).join("");
       box.hidden = false;
       for (const r of s.roles) {
