@@ -1007,7 +1007,16 @@
       const x = d.extras || {}, c = x.challenges, ms = x.mastery, lp = x.lp || {}, gl = d.global || {};
       const lv = t => t ? t.charAt(0) + t.slice(1).toLowerCase() : "–";
       const CAT = { COLLECTION: "Collection", EXPERTISE: "Expertise", IMAGINATION: "Imagination", TEAMWORK: "Teamwork", VETERANCY: "Veterancy" };
-      const lpRow = (q, label) => lp[q] ? tile(label, `${signed(lp[q].perWin, 0)} / ${signed(lp[q].perLoss, 0)} LP`, `per win / loss · ${lp[q].gamesToNext ? `about ${lp[q].gamesToNext} games to the next division` : `${lp[q].samples} games measured`}`) : "";
+      const APEX = ["MASTER", "GRANDMASTER", "CHALLENGER"];
+      const lpRow = (q, label) => {
+        const r = lp[q]; if (!r) return "";
+        const e = (x.league || []).find(e => e.queue === (q === "solo" ? "RANKED_SOLO_5x5" : "RANKED_FLEX_SR"));
+        const wins = e && !APEX.includes(e.tier) && r.perWin > 0 ? Math.max(1, Math.ceil((100 - (e.lp || 0)) / r.perWin)) : null;
+        const per = `${signed(r.perWin, 0)} / ${signed(r.perLoss, 0)} LP per win / loss`;
+        const games = r.gamesToNext ? `about ${r.gamesToNext} games at their usual win rate` : `${r.samples} games measured`;
+        return wins ? tile(label, `${wins} win${wins === 1 ? "" : "s"} in a row`, `to the next division · ${per} · ${games}`)
+          : tile(label, `${signed(r.perWin, 0)} / ${signed(r.perLoss, 0)} LP`, `per win / loss · ${games}`);
+      };
       return `${sect("RANKED", "", tiles([lpRow("solo", "Solo/Duo LP"), lpRow("flex", "Flex LP"),
           ...(x.league || []).map(e => tile(e.queue === "RANKED_SOLO_5x5" ? "Solo/Duo right now" : "Flex right now", `${lv(e.tier)} ${e.rank || ""} ${e.lp} LP`,
             [e.hotStreak ? "🔥 on a hot streak" : "", e.veteran ? "veteran (100+ games in this tier)" : "", e.freshBlood ? "fresh blood (just got here)" : "", e.inactive ? "inactive" : ""].filter(Boolean).join(" · ") || `${e.wins}W ${e.losses}L`))])
