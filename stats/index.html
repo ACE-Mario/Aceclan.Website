@@ -138,7 +138,7 @@
   <div class="filters" id="who"></div>
   <div class="filters small" id="queues">
     <button data-q="sr" class="active">Summoner's Rift</button><button data-q="ranked">Ranked</button>
-    <button data-q="normal">Normals</button><button data-q="aram">ARAM</button><button data-q="all">Every mode</button>
+    <button data-q="normal">Normals</button><button data-q="aram">ARAM</button><button data-q="arena">Arena</button><button data-q="all" title="Everything except Arena">All but Arena</button>
   </div>
   <div class="tabs" id="tabs" hidden></div>
   <p class="st-empty" id="offline" hidden>Live stats are offline right now. Try again later.</p>
@@ -227,7 +227,7 @@
       document.querySelectorAll("#queues button").forEach(b => b.classList.toggle("active", b.dataset.q === queue));
       document.getElementById("queues").hidden = tab === "yearinlol" && who !== "clan";
       const tabs = document.getElementById("tabs");
-      tabs.hidden = who === "clan";
+      tabs.hidden = who === "clan" || (queue === "arena" && tab !== "yearinlol");
       tabs.innerHTML = TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === tab ? "active" : ""}">${label}</button>`).join("");
       tabs.querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(who, b.dataset.tab)));
       out.innerHTML = `<p class="st-empty">Loading…</p>`;
@@ -284,7 +284,7 @@
           const vals = row.rows.map(r => r.value).filter(v => v != null);
           const best = vals.length > 1 ? (row.higherIsBetter ? Math.max(...vals) : Math.min(...vals)) : null;
           const worst = vals.length > 1 ? (row.higherIsBetter ? Math.min(...vals) : Math.max(...vals)) : null;
-          const fmt = v => /Rate|Share|Participation|firstBlood|dragon|winRate/.test(row.key) ? pct(v) : row.key === "laneGold15" ? signed(v) : n(v, 2);
+          const fmt = v => /Rate|Share|Participation|firstBlood|dragon|winRate|top4/.test(row.key) ? pct(v) : row.key === "laneGold15" ? signed(v) : n(v, 2);
           return `<tr><td>${esc(row.label)}</td>${row.rows.map(r => `<td class="${r.value === best ? "best" : r.value === worst ? "worst" : ""}">${fmt(r.value)}</td>`).join("")}</tr>`;
         }).join("")}</tbody></table></div>`;
       const mk = d.multikills || {};
@@ -309,6 +309,7 @@
     function playerHtml(d) {
       if (d.error) return `<p class="st-empty">${esc(d.error)}</p>`;
       dd = d.ddragon || dd;
+      if (d.arena) return arenaHtml(d);
       if (!d.overall.games) return `<p class="st-empty">No ${esc(d.queueName)} games saved for ${esc(nick(d.riotId))} yet.</p>`;
       const head = `<p class="note">${esc(nick(d.riotId))} · ${esc(d.queueName)} · ${n(d.overall.games, 0)} games since ${date(d.first)} · <a href="../#player/${encodeURIComponent(d.riotId)}">profile</a></p>`;
       return head + ({ overview, champions, laning, fighting, macro, teamwork, highlights }[tab] || overview)(d);
@@ -505,6 +506,30 @@
     }
     const memberOf = rid => (members.find(m => m.riotId === rid) || {}).id || "";
 
+    // ---- Arena: its own page, Summoner's Rift numbers don't fit it ---------------------------------
+    function arenaHtml(d) {
+      const o = d.overall, p = d.placements, f = d.form;
+      if (!o.games) return `<p class="st-empty">No Arena games saved for ${esc(nick(d.riotId))} yet.</p>`;
+      const placeMax = Math.max(1, ...p.byPlace.map(x => x.games));
+      const place = v => v == null ? "–" : n(v, 2);
+      const cov = d.coverage.details < d.coverage.games
+        ? `<p class="note">Placements, partners and augments come from extra game details: ${n(d.coverage.details, 0)} of ${n(d.coverage.games, 0)} Arena games so far, filling in.</p>` : "";
+      const tableRow = (label, r) => `<tr><td>${label}</td><td>${r.games}</td><td>${pct(r.winRate)}</td><td>${place(r.avgPlace)}</td><td>${r.firsts}</td><td>${n(r.kda, 2)}</td></tr>`;
+      return `<p class="note">${esc(nick(d.riotId))} · Arena · ${n(o.games, 0)} games since ${date(d.first)}</p>${cov}
+        <h2 class="cat">ARENA</h2>
+        <div class="tiles">${tile("Games", n(o.games, 0))}${tile("Top half", pct(o.top4), "what Riot counts as a win")}
+          ${tile("1st places", n(p.firsts, 0), p.games ? `${pct(p.firstRate)} of games` : "")}${tile("Average placement", place(p.average))}
+          ${tile("KDA", n(o.kda, 2), `${n(o.kills)} / ${n(o.deaths)} / ${n(o.assists)}`)}${tile("Damage per minute", n(o.damagePerMin, 0))}
+          ${tile("Best streak", n(f.bestWin, 0), "top-half finishes in a row")}${tile("Pentakills", n(d.multikills.penta, 0))}</div>
+        ${p.byPlace.length ? `<h2 class="cat">PLACEMENTS</h2><div class="bars">${p.byPlace.map(x => nbar(`${x.place}${["", "st", "nd", "rd"][x.place] || "th"}`, x.games, placeMax, `${x.games} games`)).join("")}</div>` : ""}
+        ${d.partners.length ? `<h2 class="cat">PARTNERS</h2><div class="card wrap"><table class="t"><thead><tr><th>Partner</th><th>Games</th><th>Top half</th><th>Avg place</th><th>1sts</th><th>KDA</th></tr></thead><tbody>
+          ${d.partners.map(x => tableRow(esc(x.riotId.includes("#") ? nick(x.riotId) : x.riotId), x)).join("")}</tbody></table></div>` : ""}
+        <h2 class="cat">CHAMPIONS</h2><div class="card wrap"><table class="t"><thead><tr><th>Champion</th><th>Games</th><th>Top half</th><th>Avg place</th><th>1sts</th><th>KDA</th></tr></thead><tbody>
+          ${d.champions.slice(0, 25).map(c => tableRow(ch(c), c)).join("")}</tbody></table></div>
+        ${d.augments.length ? `<h2 class="cat">FAVOURITE AUGMENTS</h2><div class="card wrap"><table class="t"><thead><tr><th>Augment</th><th>Picked</th><th>Avg place</th><th>1sts</th></tr></thead><tbody>
+          ${d.augments.map(a => `<tr><td><span class="ch">${a.icon ? `<span class="champ-pic"><img src="https://raw.communitydragon.org/latest/game/${esc(a.icon.toLowerCase())}" alt="" loading="lazy"></span>` : ""}${esc(a.name)}</span></td><td>${a.games}</td><td>${place(a.avgPlace)}</td><td>${a.firsts}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+    }
+
     // ---- #yearinlol ----------------------------------------------------------------------------
     function yearHtml(d) {
       if (d.error) return `<p class="st-empty">${esc(d.error)}</p>`;
@@ -520,7 +545,7 @@
       const fav = d.champions[0];
       return `${pick}
         <div class="yr-hero"><div class="tag">#YEARINLOL ${d.year}</div><h2>${name.toUpperCase()}'S YEAR IN LEAGUE</h2>
-          <div class="big">${n(d.hours, 0)} hours</div><p>across ${n(d.games, 0)} games. That's ${n(d.days)} whole days. ${place}</p></div>
+          <div class="big">${n(d.hours, 0)} hours</div><p>across ${n(d.allGames || d.games, 0)} games${d.arena ? ` (${n(d.arena.games, 0)} of them Arena)` : ""}. That's ${n(d.days)} whole days. ${place}</p></div>
         <div class="yr-cards">
           <div class="yr-card"><small>Record</small><strong>${d.wins}W ${d.games - d.wins}L</strong><p>${pct(d.winRate)} win rate · ${n(d.kda, 2)} KDA</p></div>
           ${fav ? `<div class="yr-card"><small>Most played</small><strong class="ch">${pic(fav)}${esc(fav.name)}</strong><p>${fav.games} games · ${pct(fav.winRate)} wins</p></div>` : ""}
@@ -538,6 +563,7 @@
           ${d.topItems && d.topItems.length ? `<div class="yr-card"><small>Most built item</small><strong class="ch">${ipic(d.topItems[0])}${esc(d.topItems[0].name)}</strong><p>${d.topItems[0].games} games · then ${d.topItems.slice(1, 3).map(i => esc(i.name)).join(", ")}</p></div>` : ""}
           ${d.topKeystone && d.topKeystone.name ? `<div class="yr-card"><small>Go-to keystone</small><strong class="ch">${rpic(d.topKeystone)}${esc(d.topKeystone.name)}</strong><p>${d.topKeystone.games} games</p></div>` : ""}
           ${d.pings ? `<div class="yr-card"><small>Pings</small><strong>${n(d.pings, 0)}</strong><p>sent to the team</p></div>` : ""}
+          ${d.arena ? `<div class="yr-card"><small>Arena</small><strong>${n(d.arena.games, 0)} games</strong><p>${pct(d.arena.top4)} top half${d.arena.placedGames ? ` · ${d.arena.firsts} first places · avg ${n(d.arena.avgPlace, 1)}` : ""}${d.arena.topChamp ? ` · mostly ${esc(d.arena.topChamp.name)}` : ""}</p></div>` : ""}
           ${d.rank ? `<div class="yr-card"><small>Solo/Duo</small><strong>${esc(d.rank.peak.rank)} ${d.rank.peak.lp} LP</strong><p>peak · now ${esc(d.rank.now.rank)} ${d.rank.now.lp} LP</p></div>` : ""}
         </div>
         <h2 class="cat">MONTH BY MONTH <small>busiest: ${MONTHS[d.busiestMonth - 1]}${d.bestMonth ? ` · best win rate: ${MONTHS[d.bestMonth - 1]}` : ""}</small></h2>
