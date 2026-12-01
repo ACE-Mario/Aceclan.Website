@@ -1071,6 +1071,7 @@
       <a href="#players">Players</a>
       <a href="combos/">Duos</a>
       <a href="stats/">Stats</a>
+      <a href="played-with/">Played with</a>
       <a href="#contact">Apply</a>
     </nav>
   </div>
@@ -1912,6 +1913,7 @@
             ${d.live ? `<div class="pf-live"><span class="live-dot"></span>In game now: ${esc(d.live.champ.name)} · ${esc(d.live.queue)}${d.live.start ? ` · ${Math.max(1, Math.round((Date.now() / 1000 - d.live.start) / 60))} min` : ""}${d.live.with.length ? ` · with ${d.live.with.map(w => esc(w.split("#")[0])).join(", ")}` : ""}</div>` : ""}</div>
         </div>
         <div class="pf-queues">${queueBox("Ranked Solo/Duo", d.solo)}${queueBox("Ranked Flex", d.flex)}</div>
+        ${d.outsider ? `<div class="pf-links"><a href="played-with/?riotId=${encodeURIComponent(d.riotId)}${d.region && d.region !== "oce" ? `&region=${encodeURIComponent(d.region)}` : ""}">Every game they played with or against ACE →</a></div>` : ""}
 
         ${d.outsider ? "" : `<div class="pf-section">
           <h3>LP history <span class="pf-tabs"><button data-q="solo">Solo/Duo</button><button data-q="flex">Flex</button></span></h3>
