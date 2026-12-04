@@ -1033,7 +1033,7 @@
             <div>${sect("FORGOTTEN MAINS", "lots of points, not played in ages", `<div class="bars">${ms.forgotten.map(p => `<div class="bline"><span class="lab">${ch(p)}</span><span class="cnt" style="text-align:left">${n(p.points, 0)} points</span><span class="cnt">${p.lastPlayed ? date(p.lastPlayed) : ""}</span></div>`).join("")}</div>`)}</div></div>`
           : sect("MASTERY", "", `<p class="st-empty">Full mastery is being fetched from Riot. Check back in a bit.</p>`)}
         ${gl.rotation && gl.rotation.length ? sect("FREE THIS WEEK", "", `<p class="note">${n(gl.rotation.length, 0)} champions in the free rotation</p>`) : ""}
-        ${gl.status ? sect("SERVER", esc(gl.status.name || ""), gl.status.issues.length ? `<div class="card">${gl.status.issues.map(i => `<p>⚠ ${esc(i)}</p>`).join("")}</div>` : `<p class="note">No known problems with the server right now.</p>`) : ""}`;
+        ${gl.status ? sect("SERVER", esc(gl.status.name || ""), gl.status.issues.length ? `<p class="note">${gl.status.issues.map(esc).join(" · ")}</p>` : `<p class="note">No known problems with the server right now.</p>`) : ""}`;
     }
 
     function clanMore(m, cols) {
@@ -1062,7 +1062,7 @@
         ${race.challenges && race.challenges.length ? sect("CHALLENGE RACE", "the same Riot challenge across all of us", `<div class="card wrap"><table class="t"><thead><tr><th>Challenge</th>${cols.map(c => `<th>${nm(c.riotId)}</th>`).join("")}</tr></thead><tbody>
           ${race.total ? `<tr><td><b>Total challenge points</b></td>${cols.map(c => { const v = race.total[c.member], b = Math.max(...Object.values(race.total).filter(x => x != null)); return `<td class="${v === b ? "best" : ""}">${n(v, 0)}</td>`; }).join("")}</tr>` : ""}
           ${race.challenges.map(r => { const b = Math.max(...Object.values(r.values)); return `<tr><td title="${esc(r.desc || "")}">${esc(r.name)}</td>${cols.map(c => { const v = r.values[c.member]; return `<td class="${v === b ? "best" : ""}">${v != null ? n(v, 0) : "–"}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>`) : ""}
-        ${m.global && m.global.status && m.global.status.issues.length ? `<p class="note">⚠ Server: ${m.global.status.issues.map(esc).join(" · ")}</p>` : ""}`;
+`;
     }
 
     // ---- Game replay: the minimap, minute by minute ----------------------------------------------------
