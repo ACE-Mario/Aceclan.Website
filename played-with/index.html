@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Played with ACE</title>
+<meta name="description" content="Look up any League player and see every game they played with or against an ACE Clan member.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(ellipse at 50% -20%, rgba(124, 58, 237, 0.22), transparent 60%), #0d0f14;
+    background-attachment: fixed; color: #e8e8e8; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
+  a { color: #c4b5fd; }
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1000px; margin: 0 auto; }
+  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
+    color: #e8e8e8; text-decoration: none; }
+  .nav .logo span { color: #a78bfa; }
+  .nav .links { display: flex; gap: 18px; }
+  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
+  .nav .links a:hover { color: #e8e8e8; }
+  main { max-width: 900px; margin: 0 auto 80px; padding: 10px 16px 0; }
+  .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
+    font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 10px; }
+  .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
+    background: linear-gradient(90deg, transparent, #7c3aed); }
+  .section-title::after { transform: scaleX(-1); }
+  .sub { color: #9ca3af; text-align: center; margin-bottom: 20px; }
+  form.find { display: flex; gap: 8px; max-width: 560px; margin: 0 auto 10px; }
+  form.find input, form.find select { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; color: #e8e8e8;
+    font: inherit; padding: 10px 14px; }
+  form.find input { flex: 1; min-width: 0; }
+  form.find input:focus, form.find select:focus { outline: none; border-color: #7c3aed; }
+  form.find button { background: #7c3aed; border: 0; border-radius: 8px; color: #fff; font: inherit; font-weight: 700;
+    padding: 10px 20px; cursor: pointer; }
+  form.find button:hover { background: #6d28d9; }
+  .hint { color: #6b7280; font-size: 0.85rem; text-align: center; margin-bottom: 26px; }
+  .msg { color: #9ca3af; text-align: center; padding: 18px; }
+  h2 { font-size: 1.3rem; letter-spacing: 2px; margin: 26px 0 10px; color: #e8e8e8; }
+  .card { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 14px 16px; }
+  .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 12px; }
+  .who h2 { margin: 0; font-size: 1.8rem; }
+  .who .aka { color: #6b7280; font-size: 0.85rem; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tile { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 12px 14px; }
+  .tile b { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.7rem; line-height: 1.1; }
+  .tile span { color: #9ca3af; font-size: 0.85rem; }
+  .tile.with b { color: #86efac; } .tile.against b { color: #fca5a5; }
+  .members { display: flex; flex-direction: column; gap: 6px; }
+  .mrow { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 18px; align-items: center; background: #151823;
+    border: 1px solid #2e2f3e; border-radius: 8px; padding: 8px 12px; }
+  .mrow a { color: #e8e8e8; font-weight: 600; text-decoration: none; }
+  .mrow a:hover { color: #c4b5fd; }
+  .mrow .rec { color: #9ca3af; font-size: 0.85rem; white-space: nowrap; }
+  .mrow .rec em { font-style: normal; color: #e8e8e8; }
+  .games { display: flex; flex-direction: column; gap: 6px; }
+  .game { display: grid; grid-template-columns: 6px 150px 1fr auto; gap: 12px; align-items: center; background: #151823;
+    border: 1px solid #2e2f3e; border-radius: 8px; padding: 8px 12px 8px 0; cursor: pointer; overflow: hidden; }
+  .game:hover { border-color: #7c3aed; }
+  .game .edge { align-self: stretch; background: #4b5563; }
+  .game.won .edge { background: #16a34a; } .game.lost .edge { background: #dc2626; }
+  .game .when { font-size: 0.8rem; color: #9ca3af; line-height: 1.35; }
+  .game .when b { display: block; color: #e8e8e8; font-size: 0.9rem; }
+  .side { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    border-radius: 4px; padding: 0 6px; margin-top: 2px; }
+  .side.with { background: rgba(22, 163, 74, 0.2); color: #86efac; }
+  .side.against { background: rgba(220, 38, 38, 0.2); color: #fca5a5; }
+  .side.both { background: rgba(124, 58, 237, 0.25); color: #c4b5fd; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .pick { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; white-space: nowrap; }
+  .pick img { width: 28px; height: 28px; border-radius: 6px; background: #0d0f14; }
+  .pick .k { color: #9ca3af; }
+  .pick.them { font-weight: 600; }
+  .pick.foe img { outline: 2px solid #dc2626; } .pick.mate img { outline: 2px solid #16a34a; }
+  .vs { color: #6b7280; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
+  .game .open { font-size: 0.8rem; white-space: nowrap; }
+  .regs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+  .reg { text-align: left; background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 8px 12px; color: #e8e8e8;
+    font: inherit; cursor: pointer; }
+  .reg:hover { border-color: #7c3aed; }
+  .reg b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .reg span { color: #9ca3af; font-size: 0.8rem; }
+  .more { display: block; margin: 12px auto 0; background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #e8e8e8;
+    font: inherit; padding: 6px 18px; cursor: pointer; }
+  .picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  @media (max-width: 640px) {
+    .section-title { font-size: 1.8rem; letter-spacing: 3px; gap: 10px; }
+    .tiles { grid-template-columns: 1fr; }
+    .game { grid-template-columns: 6px 1fr; }
+    .game .line, .game .open { grid-column: 2; }
+    .mrow { grid-template-columns: 1fr; }
+    form.find { flex-wrap: wrap; } form.find input { flex-basis: 100%; } form.find select, form.find button { flex: 1; }
+    .nav .links { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
+  <div class="links"><a href="../stats/">Stats</a><a href="../">← Back to the site</a></div></div>
+
+<main>
+  <h1 class="section-title">PLAYED WITH ACE</h1>
+  <p class="sub">Type anyone's Riot ID to see every game they played with or against one of us.</p>
+  <form class="find" id="find">
+    <input id="q" placeholder="Riot ID, like Name#OCE" autocomplete="off" spellcheck="false" aria-label="Riot ID">
+    <select id="region" aria-label="Region"><option value="oce">OCE</option><option value="na">NA</option><option value="euw">EUW</option>
+      <option value="eune">EUNE</option><option value="kr">KR</option><option value="jp">JP</option><option value="sg">SG</option></select>
+    <button>Search</button>
+  </form>
+  <p class="hint">Only games we've saved count: everything an ACE member has played since the site started tracking. The tag is optional.</p>
+  <div id="out"></div>
+  <section id="regulars-box">
+    <h2>FAMILIAR FACES</h2>
+    <p class="sub" style="text-align:left;margin-bottom:10px">People outside ACE who keep turning up in our games. Click one to see the games.</p>
+    <div class="regs" id="regs"><p class="msg">Loading…</p></div>
+  </section>
+</main>
+
+<script>
+  // Played with ACE: any player's games with or against clan members, from the RIOT API's saved games (/v1/played-with).
+  (() => {
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
+    const OFFLINE = "Live stats are offline right now. Try again later.";
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const nick = rid => String(rid).split("#")[0].replace(/^ACE /, "");
+    const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+    const out = document.getElementById("out"), q = document.getElementById("q"), region = document.getElementById("region");
+    let dd = "", shown = 0, current = null;
+    const PAGE = 25;
+
+    const champImg = c => c && c.id && dd ? `https://ddragon.leagueoflegends.com/cdn/${dd}/img/champion/${c.id}.png` : "";
+    const when = s => new Date(s * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    const mins = s => s ? `${Math.floor(s / 60)}m` : "";
+    const kda = x => `${x.kills}/${x.deaths}/${x.assists}`;
+    const pick = (x, cls) => `<span class="pick ${cls}"><img src="${champImg(x.champ)}" alt="" title="${esc(x.champ.name)}" loading="lazy">` +
+      `<span>${esc(cls === "them" ? x.champ.name : nick(x.riotId))} <span class="k">${kda(x)}</span></span></span>`;
+
+    // Every record is from ACE's side: teamed up, their result is ours; against, it's how the ACE member did.
+    const rec = (r, against) => `${against ? "ACE " : ""}${r.wins}W ${r.losses}L`;
+
+    function game(g) {
+      const mates = g.ace.filter(a => a.sameTeam), foes = g.ace.filter(a => !a.sameTeam);
+      const res = g.remake ? "remake" : g.player.win ? "won" : "lost";
+      const label = { with: "With ACE", against: "Against ACE", both: "ACE on both sides" }[g.side];
+      return `<div class="game ${res}" data-match="${esc(g.id)}" title="Open the full scoreboard">
+        <i class="edge"></i>
+        <div class="when"><b>${esc(g.queue)}</b>${when(g.at)} · ${mins(g.duration)}<br><span class="side ${g.side}">${label}</span></div>
+        <div class="line">${pick(g.player, "them")}${mates.map(a => pick(a, "mate")).join("")}
+          ${foes.length ? `<span class="vs">vs</span>${foes.map(a => pick(a, "foe")).join("")}` : ""}</div>
+        <a class="open" href="../#someone/${encodeURIComponent(g.id)}/${g.index}" title="Their profile">Profile</a>
+      </div>`;
+    }
+
+    function drawGames() {
+      const list = document.getElementById("games");
+      list.innerHTML = current.games.slice(0, shown).map(game).join("");
+      document.getElementById("more").hidden = shown >= current.games.length;
+    }
+
+    function draw(d) {
+      dd = d.ddragon || dd;
+      current = d; shown = PAGE;
+      const t = d.total, both = t.both ? ` · ${plural(t.both, "game")} with ACE on both sides` : "";
+      out.innerHTML = `
+        <div class="who"><h2>${esc(d.player.riotId)}</h2>
+          ${d.player.otherNames.length ? `<span class="aka">also played as ${d.player.otherNames.map(esc).join(", ")}</span>` : ""}</div>
+        <div class="tiles">
+          <div class="tile"><b>${d.games.length}</b><span>${d.games.length === 1 ? "game" : "games"} with an ACE member in it${both}</span></div>
+          <div class="tile with"><b>${t.with.wins}W ${t.with.losses}L</b><span>teamed up with ACE (${plural(t.with.games, "game")})</span></div>
+          <div class="tile against"><b>${rec(t.against, true)}</b><span>against them (${plural(t.against.games, "game")})</span></div>
+        </div>
+        <h2>WHICH OF US</h2>
+        <div class="members">${d.members.map(m => `<div class="mrow">
+          <a href="../#player/${encodeURIComponent(m.riotId)}">${esc(m.riotId.split("#")[0])}</a>
+          <span class="rec">Together: <em>${m.with.games ? `${m.with.wins}W ${m.with.losses}L` : "never"}</em></span>
+          <span class="rec">Against: <em>${m.against.games ? rec(m.against, true) : "never"}</em></span></div>`).join("")}</div>
+        <h2>EVERY GAME</h2>
+        <div class="games" id="games"></div>
+        <button class="more" id="more" hidden>Show more</button>`;
+      drawGames();
+      document.getElementById("more").onclick = () => { shown += PAGE; drawGames(); };
+      document.getElementById("games").addEventListener("click", e => {
+        if (e.target.closest("a")) return;
+        const row = e.target.closest(".game");
+        if (row) location.href = `../#match/${encodeURIComponent(row.dataset.match)}`;
+      });
+    }
+
+    async function search(rid, push = true) {
+      rid = rid.trim();
+      if (!rid) return;
+      q.value = rid;
+      if (push) history.replaceState(null, "", `?riotId=${encodeURIComponent(rid)}${region.value !== "oce" ? `&region=${region.value}` : ""}`);
+      out.innerHTML = `<p class="msg">Looking through our games…</p>`;
+      try {
+        const d = await (await fetch(`${RIOT}/v1/played-with?riotId=${encodeURIComponent(rid)}&region=${region.value}`)).json();
+        if (d.error) { out.innerHTML = `<p class="msg">${esc(d.error)}</p>`; return; }
+        if (d.ace) {
+          out.innerHTML = `<p class="msg">${esc(d.ace)} is in ACE. <a href="../#player/${encodeURIComponent(d.ace)}">Open their profile</a> or see who they duo with on <a href="../combos/">Duos</a>.</p>`;
+          return;
+        }
+        if (d.pick) {
+          out.innerHTML = `<p class="msg">A few people have had that name. Which one?</p><div class="picks">${d.pick.map(p =>
+            `<button class="reg" data-rid="${esc(p.riotId)}"><b>${esc(p.riotId)}</b><span>${plural(p.games, "game")} with ACE</span></button>`).join("")}</div>`;
+          return;
+        }
+        if (d.notFound) {
+          out.innerHTML = `<p class="msg">No saved games where ${esc(rid)} played with or against any of us.${rid.includes("#") ? "" : " Try adding the tag, like Name#OCE."}</p>`;
+          return;
+        }
+        draw(d);
+      } catch { out.innerHTML = `<p class="msg">${OFFLINE}</p>`; }
+    }
+
+    document.getElementById("find").addEventListener("submit", e => { e.preventDefault(); search(q.value); });
+    document.addEventListener("click", e => {
+      const b = e.target.closest("button.reg");
+      if (b) { search(b.dataset.rid); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    });
+
+    fetch(`${RIOT}/v1/played-with/regulars`).then(r => r.json()).then(d => {
+      const box = document.getElementById("regs");
+      if (!d.people || !d.people.length) { box.innerHTML = `<p class="msg">Nobody yet.</p>`; return; }
+      box.innerHTML = d.people.map(p => {
+        const bits = [p.with.games && `${p.with.wins}W ${p.with.losses}L with us`, p.against.games && `${rec(p.against, true)} against`].filter(Boolean);
+        return `<button class="reg" data-rid="${esc(p.riotId)}"><b>${esc(p.riotId)}</b><span>${plural(p.games, "game")} · ${bits.join(" · ")}</span></button>`;
+      }).join("");
+    }).catch(() => { document.getElementById("regs").innerHTML = `<p class="msg">${OFFLINE}</p>`; });
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("region")) region.value = params.get("region");
+    if (params.get("riotId")) search(params.get("riotId"), false);
+  })();
+</script>
+</body>
+</html>
