@@ -27,6 +27,9 @@ function reply(origin, status, message, extra = {}) {
 
 function tooMany(ip) {
   const now = Date.now();
+  if (recent.size > 5000) {                       // forget old visitors so the map can't grow forever
+    for (const [k, v] of recent) if (!v.some(t => now - t < WINDOW_MS)) recent.delete(k);
+  }
   const hits = (recent.get(ip) || []).filter(t => now - t < WINDOW_MS);
   hits.push(now);
   recent.set(ip, hits);
@@ -34,6 +37,7 @@ function tooMany(ip) {
 }
 
 // Trim, cap length, and never allow an empty Discord field.
+const webhookSet = url => typeof url === "string" && url.startsWith("https://");
 const clean = (value, max) => String(value ?? "").trim().slice(0, max) || "-";
 
 function tierListEmbed(body) {
@@ -110,6 +114,8 @@ export default {
     } catch {
       return reply(origin, 400, "Bad request");
     }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return reply(origin, 400, "Bad request");
+    if (!webhookSet(route[0])) return reply(origin, 503, "Form not set up");
     const [webhook, build] = route;
     const payload = build(body);
     if (!payload) return reply(origin, 400, "Missing details");
