@@ -259,7 +259,18 @@
     const mins = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     const date = t => new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
     const hour = h => `${(h % 12) || 12} ${h < 12 ? "am" : "pm"}`;
-    const get = async path => { const r = await fetch(RIOT + path); if (!r.ok) throw new Error(r.status); return r.json(); };
+    // Every tab of a player draws from the same answer, so keep answers for a minute: switching tabs is instant
+    // and doesn't ask the clan PC again. Live data is never kept.
+    const cache = new Map(), KEEP = 60 * 1000;
+    const get = async path => {
+      const hit = cache.get(path);
+      if (hit && Date.now() - hit.at < KEEP) return hit.data;
+      const r = await fetch(RIOT + path);
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      if (!/\/live$/.test(path) && !data.error) cache.set(path, { at: Date.now(), data });
+      return data;
+    };
     const coverage = c => c && c.details < c.games
       ? `<p class="note">Still fetching the extra game details from Riot: ${n(c.details, 0)} of ${n(c.games, 0)} games so far. Numbers marked with * fill in as it goes.</p>` : "";
 

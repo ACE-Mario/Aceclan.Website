@@ -1535,15 +1535,33 @@
     const ctx = canvas.getContext("2d");
     if (!ctx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const colors = ["255,70,85", "167,139,250", "200,155,60"];
+    // Each colour's glowing dot is drawn once into a small sprite; drawing sprites is far cheaper than
+    // canvas shadowBlur on every spark every frame (which made phones and laptops run hot).
+    const sprites = {};
+    for (const c of colors) {
+      const sp = document.createElement("canvas"), sz = 32, g = sp.getContext("2d");
+      sp.width = sp.height = sz;
+      const grad = g.createRadialGradient(sz / 2, sz / 2, 0, sz / 2, sz / 2, sz / 2);
+      grad.addColorStop(0, `rgba(${c},1)`);
+      grad.addColorStop(0.18, `rgba(${c},0.9)`);
+      grad.addColorStop(0.4, `rgba(${c},0.25)`);
+      grad.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, sz, sz);
+      sprites[c] = sp;
+    }
     let sparks = [];
-    let w, h;
+    let w = 0, h;
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const widthChanged = canvas.clientWidth !== w;
       w = canvas.clientWidth;
       h = canvas.clientHeight;
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Phones fire resize when the address bar slides in or out: keep the sparks unless the width changed.
+      if (!widthChanged && sparks.length) return;
       const count = Math.round(Math.min(70, w / 18));
       sparks = Array.from({ length: count }, () => spawn(true));
     }
@@ -1567,13 +1585,11 @@
           s.x += s.vx;
           s.y -= s.vy;
           if (s.y < -10) Object.assign(s, spawn(false));
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${s.c},${s.a})`;
-          ctx.shadowColor = `rgba(${s.c},1)`;
-          ctx.shadowBlur = 8;
-          ctx.fill();
+          const d = s.r * 9;                               // dot plus its glow
+          ctx.globalAlpha = s.a;
+          ctx.drawImage(sprites[s.c], s.x - d / 2, s.y - d / 2, d, d);
         }
+        ctx.globalAlpha = 1;
       }
       requestAnimationFrame(frame);
     }
@@ -1824,6 +1840,7 @@
         drawProfile();
         loadCards();
         const b = body.querySelector(".pf-refresh");
+        if (!b) return;                                      // profile closed or changed while it updated
         b.textContent = "✓ Up to date";
         b.disabled = true;
         setTimeout(() => { b.textContent = "↻ Refresh"; b.disabled = false; }, 60000);
@@ -2142,7 +2159,18 @@
       if (m) (m[1] === "player" ? openProfile : openMatch)(decodeURIComponent(m[2]));
       else if (who) openSomeone(decodeURIComponent(who[1]), +who[2]);
     });
-    setInterval(loadCards, 60 * 1000);
+    // Only ask the clan PC for fresh stats while someone is looking at the page; catch up when they come back.
+    let cardsAt = Date.now();
+    setInterval(() => { if (!document.hidden) { cardsAt = Date.now(); loadCards(); } }, 60 * 1000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && Date.now() - cardsAt > 60 * 1000) { cardsAt = Date.now(); loadCards(); }
+    });
+    // A profile or game link opened while already on the page (e.g. pasted into the address bar).
+    addEventListener("hashchange", () => {
+      const m = location.hash.match(/^#(player|match)\/(.+)$/), who = location.hash.match(/^#someone\/([^/]+)\/(\d+)$/);
+      if (m) (m[1] === "player" ? openProfile : openMatch)(decodeURIComponent(m[2]));
+      else if (who) openSomeone(decodeURIComponent(who[1]), +who[2]);
+    });
 
     // Live game: games clan members are in right now (Riot checks every 2 minutes). When the game is
     // being played on the clan PC, the game itself gives the full scoreboard: KDA, CS, items, dragons.
@@ -2248,16 +2276,24 @@
       const b = e.target.closest("[data-rid], [data-game]");
       if (b) b.dataset.rid ? openProfile(b.dataset.rid) : openLivePlayer(b.dataset.game, b.dataset.name);
     });
-    setInterval(() => liveBox.querySelectorAll(".clock").forEach(c => {
+    setInterval(() => !document.hidden && liveBox.querySelectorAll(".clock").forEach(c => {
       const v = c.dataset.v != null ? valGames[+c.dataset.v] : null;
       c.textContent = v ? clock(v.since ? Date.now() / 1000 - v.since : null) : clock(gameSeconds(liveGames[+c.dataset.k]));
     }), 1000);
     // Every 2 seconds while a game with a full scoreboard is on (items, KDA and CS change all the time),
     // otherwise every 15.
+    // Paused while the tab is hidden, so a forgotten tab doesn't keep asking the clan PC every few seconds.
+    let liveTimer = 0;
     (async function liveLoop() {
-      await loadLive();
-      setTimeout(liveLoop, liveGames.some(g => g.time != null) ? 2000 : 15000);
+      clearTimeout(liveTimer);
+      if (!document.hidden) await loadLive();
+      liveTimer = setTimeout(liveLoop, liveGames.some(g => g.time != null) ? 2000 : 15000);
     })();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      clearTimeout(liveTimer);
+      liveTimer = setTimeout(async function back() { await loadLive(); liveTimer = setTimeout(back, liveGames.some(g => g.time != null) ? 2000 : 15000); }, 0);
+    });
   })();
 </script>
 
