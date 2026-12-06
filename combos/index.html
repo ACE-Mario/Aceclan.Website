@@ -104,7 +104,7 @@
     }
 
     function draw() {
-      const k = data.kinds[kind], members = data.members, rec = {};
+      const k = data.kinds[kind] || { pairs: [], lineups: [] }, members = data.members, rec = {};
       for (const [a, b, g, w] of k.pairs) rec[a + "|" + b] = rec[b + "|" + a] = [g, w];
       document.getElementById("cb-grid").innerHTML =
         `<thead><tr><th></th>${members.map(m => `<th scope="col">${esc(nick(m))}</th>`).join("")}</tr></thead><tbody>` +

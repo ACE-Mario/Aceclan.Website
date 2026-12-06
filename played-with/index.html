@@ -132,7 +132,7 @@
     const nick = rid => String(rid).split("#")[0].replace(/^ACE /, "");
     const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
     const out = document.getElementById("out"), q = document.getElementById("q"), region = document.getElementById("region");
-    let dd = "", shown = 0, current = null;
+    let dd = "", shown = 0, current = null, asking = 0;
     const PAGE = 25;
 
     const champImg = c => c && c.id && dd ? `https://ddragon.leagueoflegends.com/cdn/${dd}/img/champion/${c.id}.png` : "";
@@ -199,8 +199,10 @@
       q.value = rid;
       if (push) history.replaceState(null, "", `?riotId=${encodeURIComponent(rid)}${region.value !== "oce" ? `&region=${region.value}` : ""}`);
       out.innerHTML = `<p class="msg">Looking through our games…</p>`;
+      const mine = ++asking;                       // a slower, older search mustn't overwrite a newer one
       try {
-        const d = await (await fetch(`${RIOT}/v1/played-with?riotId=${encodeURIComponent(rid)}&region=${region.value}`)).json();
+        const d = await (await fetch(`${RIOT}/v1/played-with?riotId=${encodeURIComponent(rid)}&region=${encodeURIComponent(region.value)}`)).json();
+        if (mine !== asking) return;
         if (d.error) { out.innerHTML = `<p class="msg">${esc(d.error)}</p>`; return; }
         if (d.ace) {
           out.innerHTML = `<p class="msg">${esc(d.ace)} is in ACE. <a href="../#player/${encodeURIComponent(d.ace)}">Open their profile</a> or see who they duo with on <a href="../combos/">Duos</a>.</p>`;
@@ -216,7 +218,7 @@
           return;
         }
         draw(d);
-      } catch { out.innerHTML = `<p class="msg">${OFFLINE}</p>`; }
+      } catch { if (mine === asking) out.innerHTML = `<p class="msg">${OFFLINE}</p>`; }
     }
 
     document.getElementById("find").addEventListener("submit", e => { e.preventDefault(); search(q.value); });
@@ -235,7 +237,7 @@
     }).catch(() => { document.getElementById("regs").innerHTML = `<p class="msg">${OFFLINE}</p>`; });
 
     const params = new URLSearchParams(location.search);
-    if (params.get("region")) region.value = params.get("region");
+    if ([...region.options].some(o => o.value === params.get("region"))) region.value = params.get("region");
     if (params.get("riotId")) search(params.get("riotId"), false);
   })();
 </script>
