@@ -759,8 +759,12 @@
   }
   .player-card .badge.valorant { border-color: #ff4655; color: #ff4655; }
   .player-card .badge.league { border-color: #c89b3c; color: #c89b3c; }
+  .player-card .badge.deadlock { border-color: #d4a24c; color: #f5c77e; }
+  .player-card .dl-rank img { width: 22px; height: 22px; vertical-align: -6px; margin-right: 2px; }
+  .player-card .dl-heroes .champ-pic img { background: #0d0f14; }
   .player-card .links {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: 10px;
     margin-top: 15px;
@@ -1104,6 +1108,7 @@
     <button data-game="all" class="active">All</button>
     <button data-game="valorant">Valorant</button>
     <button data-game="league">League</button>
+    <button data-game="deadlock" hidden>Deadlock</button>
   </div>
   <button class="tl-open" id="tl-open">★ Make a Tier List</button>
   <div class="player-grid" id="player-grid"></div>
@@ -1167,6 +1172,7 @@
   function pictureFor(p, filter) {
     if (filter === "valorant") return agentPic(p);
     if (filter === "league") return leaguePic(p);
+    if (filter === "deadlock") return p.steamAvatar || leaguePic(p) || agentPic(p);
     const main = p.main || (p.icon ? "league" : "valorant");
     return main === "valorant" ? agentPic(p) || leaguePic(p) : leaguePic(p) || agentPic(p);
   }
@@ -1726,6 +1732,71 @@
         updateCards(d);
         valRanks(d.valorant || {});
       } catch { /* RIOT API is offline: keep the typed-in ranks */ }
+      if (Date.now() - deadlockAt > 5 * 60 * 1000) loadDeadlock();
+    }
+
+    // Deadlock (RIOT API /v1/deadlock, from deadlock-api.com) for members whose Steam account is on the clan PC.
+    let deadlockAt = 0;
+    const DL_ICONS = "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/";
+    async function loadDeadlock() {
+      deadlockAt = Date.now();
+      let j;
+      try {
+        const r = await fetch(RIOT + "/v1/deadlock");
+        if (!r.ok) return;
+        j = await r.json();
+      } catch { return; }
+      const info = j.heroInfo || {};
+      const byRid = new Map(cards.map(c => [`${c.p.name}#${c.p.tag}`.toLowerCase(), c]));
+      let any = false;
+      for (const m of j.members || []) {
+        const c = byRid.get(String(m.riotId).toLowerCase());
+        if (!c) continue;
+        any = true;
+        const { p, card } = c, t = m.totals || {};
+        if (!p.games.includes("deadlock")) p.games.push("deadlock");
+        p.steamAvatar = m.steam?.avatar || null;
+        const meta = card.querySelector(".meta");
+        if (!meta.querySelector(".badge.deadlock")) {
+          const b = document.createElement("span");
+          b.className = "badge deadlock";
+          b.textContent = "Deadlock";
+          meta.insertBefore(b, meta.querySelector(".badge:not(.valorant):not(.league)"));   // after the game badges, before region/roles
+        }
+        let line = card.querySelector(".dl-rank");
+        if (!line) {
+          line = document.createElement("div");
+          line.className = "rank dl-rank";
+          (card.querySelector(".mastery, .ingame") || card.querySelector(".links")).before(line);
+        }
+        const ranked = m.rank && m.rank.tier;
+        line.innerHTML = `Deadlock: ${ranked ? `<img src="${esc(m.rank.image)}" alt=""><strong>${esc(m.rank.name)}</strong> ` : ""}`
+          + (t.games ? `<span class="wr">${ranked ? "· " : ""}${Math.round(t.winRate)}% of ${t.games} games</span>` : `<span class="wr">no games yet</span>`);
+        line.title = `KDA ${t.kda ?? "-"} · ${t.soulsPerMin ?? "-"} souls/min`;
+        // Hero row only on cards without League mastery, so cards don't get two rows of pictures.
+        let row = card.querySelector(".dl-heroes");
+        if (!card.querySelector(".mastery:not(.dl-heroes)") && (m.heroes || []).length) {
+          if (!row) {
+            row = document.createElement("div");
+            row.className = "mastery dl-heroes";
+            card.querySelector(".links").before(row);
+          }
+          row.innerHTML = m.heroes.slice(0, 3).map(h => {
+            const hi = info[h.hero] || {}, name = hi.name || `Hero ${h.hero}`;
+            return `<span class="champ-pic" title="${esc(name)}: ${h.games} games, ${Math.round(h.winRate)}% won">${hi.icon ? `<img src="${esc(hi.icon)}" alt="${esc(name)}" loading="lazy">` : ""}<b>${h.games}</b></span>`;
+          }).join("");
+        } else if (row) row.remove();
+        const links = card.querySelector(".links");
+        if (!links.querySelector(".dl-link")) {
+          const a = document.createElement("a");
+          a.className = "dl-link";
+          a.textContent = "Deadlock";
+          links.append(a);
+        }
+        links.querySelector(".dl-link").href = `deadlock/#player/${encodeURIComponent(m.id)}`;
+      }
+      document.querySelector('#filters [data-game="deadlock"]').hidden = !any;
+      applyFilter(document.querySelector("#filters button.active")?.dataset.game || "all");
     }
 
     // VALORANT ranks, sent by the ACE Overlay from the Riot Client (Riot's API has none for us).
