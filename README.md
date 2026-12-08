@@ -6,7 +6,7 @@ self-contained `index.html` (its CSS and JS inside it).
 | Folder | URL | What it is |
 | --- | --- | --- |
 | `index.html` | aceclan.lol | Home: player cards (the `players` list near the top of the first script), live game panel, player profiles and game scoreboards (`#player/…`, `#match/…`), tier list and apply forms |
-| `stats/` | /stats | Clan records and per-player stats, #yearinlol, game replays (`#replay/<match>`) |
+| `stats/` | /stats | Clan records and per-player stats, #yearinlol, game replays (`#replay/<match>`), every game with filters (`#<member>/games`), champion pages (`#<member>/champ/<champion key>`), two players side by side (`#compare/<member>/<member>`) |
 | `combos/` | /combos | Duos & squads win rates |
 | `played-with/` | /played-with | Anyone's games with or against ACE |
 | `deadlock/` | /deadlock | Deadlock stats (ranks, heroes, games with other ACE members, recent matches), from the RIOT API's `/v1/deadlock` (it reads deadlock-api.com). Who's on it: `data\deadlock.json` in the RIOT API on the clan PC |
