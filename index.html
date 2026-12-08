@@ -2283,17 +2283,18 @@
     // Every 2 seconds while a game with a full scoreboard is on (items, KDA and CS change all the time),
     // otherwise every 15.
     // Paused while the tab is hidden, so a forgotten tab doesn't keep asking the clan PC every few seconds.
-    let liveTimer = 0;
-    (async function liveLoop() {
+    // One loop only: coming back to the tab restarts it, and a run that was still waiting on the clan PC
+    // stops itself instead of carrying on as a second loop (which doubled the polling after every tab switch).
+    let liveTimer = 0, liveRun = 0;
+    async function liveLoop() {
+      const run = ++liveRun;
       clearTimeout(liveTimer);
       if (!document.hidden) await loadLive();
+      if (run !== liveRun) return;
       liveTimer = setTimeout(liveLoop, liveGames.some(g => g.time != null) ? 2000 : 15000);
-    })();
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) return;
-      clearTimeout(liveTimer);
-      liveTimer = setTimeout(async function back() { await loadLive(); liveTimer = setTimeout(back, liveGames.some(g => g.time != null) ? 2000 : 15000); }, 0);
-    });
+    }
+    liveLoop();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) liveLoop(); });
   })();
 </script>
 
