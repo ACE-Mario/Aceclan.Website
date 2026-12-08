@@ -9,6 +9,7 @@ self-contained `index.html` (its CSS and JS inside it).
 | `stats/` | /stats | Clan records and per-player stats, #yearinlol, game replays (`#replay/<match>`) |
 | `combos/` | /combos | Duos & squads win rates |
 | `played-with/` | /played-with | Anyone's games with or against ACE |
+| `deadlock/` | /deadlock | Deadlock stats (ranks, heroes, recent matches) from the public deadlock-api.com, straight from the browser. Who's on it: `shared/accounts.js` |
 | `download/` | /download | Unlisted downloads page (noindex): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json`, and the Hypixel mod (read from hypixel.aceclan.lol/mod/latest.json) |
 | `downloads/` | /downloads | Redirect to /download (common typo) |
 | `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord and keeps the visit count. Changes here need redeploying in Cloudflare |
