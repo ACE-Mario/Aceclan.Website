@@ -339,8 +339,9 @@
       out.querySelectorAll("[data-goto-tab]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go(b.dataset.gotoTab, "insights"); }));
       out.querySelectorAll("[data-more]").forEach(b => b.addEventListener("click", () => {
         const t = document.getElementById(b.dataset.more);
+        b.dataset.label ??= b.textContent;               // "Show all 42 champions", so it can come back after "Show fewer"
         t.classList.toggle("all");
-        b.textContent = t.classList.contains("all") ? "Show fewer" : b.textContent.replace("Show fewer", "Show all");
+        b.textContent = t.classList.contains("all") ? "Show fewer" : b.dataset.label;
       }));
       out.querySelectorAll("table.sortable").forEach(t => {
         t.querySelectorAll("th.sortable").forEach((th, i) => th.addEventListener("click", () => {
@@ -1130,6 +1131,7 @@
       document.getElementById("rp-play").addEventListener("click", e => {
         if (timer) { clearInterval(timer); timer = null; e.target.textContent = "▶"; return; }
         e.target.textContent = "❚❚";
+        if (+slider.value >= +slider.max) { slider.value = 0; frame(0); }   // at the end: play it again from the start
         timer = setInterval(() => { if (+slider.value >= +slider.max || !document.body.contains(slider)) { clearInterval(timer); timer = null; e.target.textContent = "▶"; return; } slider.value = +slider.value + 1; frame(+slider.value); }, 700);
       });
       frame(0);
