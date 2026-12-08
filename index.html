@@ -1061,6 +1061,109 @@
     .pf-match { grid-template-columns: 5px 36px 1fr; }
     .pf-match .when { grid-column: 3; text-align: left; }
   }
+
+  /* Ladder, recent games and clan totals (filled from the RIOT API; hidden while it's offline) */
+  section.board { max-width: 1000px; margin: 0 auto; padding: 70px 16px 0; scroll-margin-top: 10px; }
+  section.board[hidden] { display: none; }
+  section.board h2 { color: #e8e8e8; margin-bottom: 8px; font-size: 2.2rem; letter-spacing: 6px; text-align: center; }
+  section.board .board-sub { text-align: center; color: #6b7280; font-size: 0.85rem; margin-bottom: 22px; }
+  .panel {
+    background: linear-gradient(160deg, #161924, #1c1729); border: 1px solid #2e2f3e; border-radius: 10px; padding: 16px 18px;
+  }
+  .panel h3 {
+    display: flex; align-items: baseline; gap: 10px; font-size: 1.15rem; letter-spacing: 2px; text-transform: uppercase;
+    color: #e8e8e8; margin-bottom: 10px;
+  }
+  .panel h3 small { margin-left: auto; font: 0.75rem 'Segoe UI', Arial, sans-serif; letter-spacing: 0; text-transform: none; color: #6b7280; }
+  .panel h3 .g-lol { color: #c89b3c; } .panel h3 .g-val { color: #ff4655; }
+  .ladders { display: grid; grid-template-columns: 1.7fr 1fr; gap: 18px; align-items: start; }
+  .lad-row {
+    display: grid; grid-template-columns: 22px 36px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center;
+    padding: 9px 8px; border-radius: 8px; width: 100%; background: none; border: 0; color: inherit; font: inherit; text-align: left;
+  }
+  .lad-row + .lad-row { border-top: 1px solid #23242f; }
+  button.lad-row { cursor: pointer; }
+  button.lad-row:hover, button.lad-row:focus-visible { background: rgba(124, 58, 237, 0.12); outline: none; }
+  .lad-row .pos { color: #6b7280; font-weight: 700; text-align: center; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
+  .lad-row .pic { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: #23242f; border: 2px solid var(--c, #2e2f3e); }
+  .lad-row .pic img { width: 100%; height: 100%; display: block; }
+  .lad-row .who b { display: block; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lad-row .who span { display: flex; gap: 8px; align-items: center; font-size: 0.8rem; color: #9ca3af; }
+  .lad-row .who span strong { color: var(--c); font-weight: 600; white-space: nowrap; }
+  .lad-row .who > span { flex-wrap: wrap; row-gap: 2px; }
+  .lp-bar { flex: 0 0 64px; height: 5px; border-radius: 3px; background: #2a2b37; overflow: hidden; }
+  .lp-bar i { display: block; height: 100%; background: var(--c); border-radius: 3px; }
+  .lad-row .side { text-align: right; font-size: 0.8rem; color: #9ca3af; line-height: 1.35; white-space: nowrap; }
+  .lad-row .side .up { color: #3fbf7f; } .lad-row .side .down { color: #e5484d; } .lad-row .side .flat { color: #6b7280; }
+  .lad-row .side svg { display: block; margin: 2px 0 0 auto; }
+  .form { display: inline-flex; gap: 3px; vertical-align: middle; }
+  .form i { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; }
+  .form i.w { background: #3fbf7f; }
+  .lad-row.dim { opacity: 0.55; }
+  .lad-row .agent { width: 36px; height: 36px; border-radius: 8px; background: #23242f; border: 2px solid var(--c, #2e2f3e); overflow: hidden; }
+  .lad-row .agent img { width: 100%; height: 100%; display: block; }
+  .panel .foot { color: #6b7280; font-size: 0.75rem; margin-top: 8px; }
+
+  .feed-head { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; margin-bottom: 14px; color: #9ca3af; font-size: 0.9rem; }
+  .feed-head b { color: #e8e8e8; }
+  .feed { display: grid; gap: 10px; }
+  .fg {
+    display: grid; grid-template-columns: 4px 132px 1fr; gap: 14px; align-items: center; padding: 10px 14px 10px 0;
+    background: linear-gradient(160deg, #161924, #1c1729); border: 1px solid #2e2f3e; border-radius: 10px;
+    color: inherit; text-decoration: none; overflow: hidden; transition: border-color 0.15s, transform 0.15s;
+  }
+  .fg:hover, .fg:focus-visible { border-color: #7c3aed; transform: translateY(-1px); outline: none; }
+  .fg .bar { align-self: stretch; background: #e5484d; margin: -10px 0; }
+  .fg.win .bar { background: #3fbf7f; }
+  .fg .what b { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.05rem; letter-spacing: 1px; color: #e5484d; }
+  .fg.win .what b { color: #3fbf7f; }
+  .fg .what span { display: block; font-size: 0.78rem; color: #9ca3af; }
+  .fg .who { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .fg .pl { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+  .fg .pl .champ-pic { width: 36px; height: 36px; }
+  .fg .pl div { line-height: 1.25; font-size: 0.85rem; }
+  .fg .pl div small { display: block; color: #9ca3af; font-size: 0.75rem; }
+  .fg .pl.lost div small { color: #e5484d; }
+  .feed-more {
+    display: block; margin: 14px auto 0; padding: 7px 18px; border-radius: 6px; border: 1px solid #3b3550; background: #1a1d29;
+    color: #c4b5fd; font: inherit; font-size: 0.9rem; cursor: pointer;
+  }
+  .feed-more:hover { border-color: #7c3aed; }
+
+  .totals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+  .tot { background: linear-gradient(160deg, #161924, #1c1729); border: 1px solid #2e2f3e; border-radius: 10px; padding: 14px; text-align: center; }
+  .tot b { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.9rem; line-height: 1.1; color: #e8e8e8; }
+  .tot > span { display: block; font-size: 0.8rem; color: #9ca3af; letter-spacing: 1px; text-transform: uppercase; }
+  .tot .to { margin-top: 10px; height: 4px; border-radius: 2px; background: #2a2b37; overflow: hidden; }
+  .tot .to i { display: block; height: 100%; background: linear-gradient(90deg, #7c3aed, #a78bfa); border-radius: 2px; }
+  .tot small { display: block; margin-top: 5px; font-size: 0.72rem; color: #6b7280; }
+  .weeks { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: 6px; border-bottom: 1px solid #2e2f3e; }
+  .weeks .wk { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; cursor: default; }
+  .weeks .wk i { display: block; width: 100%; background: #7c3aed; border-radius: 4px 4px 0 0; min-height: 2px; }
+  .weeks .wk:hover i, .weeks .wk:focus-visible i { background: #a78bfa; }
+  .weeks .wk.now i { background: #a78bfa; }
+  .weeks-axis { display: flex; justify-content: space-between; font-size: 0.72rem; color: #6b7280; margin-top: 4px; }
+  .weeks-tip {
+    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+    background: #0d0f14; border: 1px solid #3b3550; border-radius: 6px; padding: 3px 8px; font-size: 0.75rem; color: #e8e8e8; z-index: 2;
+  }
+  @media (max-width: 820px) {
+    .ladders { grid-template-columns: 1fr; }
+    .totals { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 560px) {
+    section.board h2 { font-size: 1.45rem; letter-spacing: 3px; gap: 10px; }
+    .totals { grid-template-columns: repeat(2, 1fr); }
+    .tot:last-child { grid-column: span 2; }
+    .panel h3 { flex-wrap: wrap; }
+    .panel h3 small { margin-left: 0; width: 100%; }
+    .fg { grid-template-columns: 4px 1fr; gap: 8px 12px; }
+    .fg .who { grid-column: 2; }
+    .fg .pl { min-width: 0; }
+    .lad-row .side svg, .lad-row .side small { display: none; }
+    .fg .bar { grid-row: 1 / span 2; }
+    .fg .what { padding-top: 2px; }
+  }
 </style>
 </head>
 <body>
@@ -1073,6 +1176,7 @@
     <a class="logo" href="#">ACE<span>.</span></a>
     <nav>
       <a href="#players">Players</a>
+      <a href="#ladder">Ladder</a>
       <a href="combos/">Duos</a>
       <a href="stats/">Stats</a>
       <a href="played-with/">Played with</a>
@@ -1413,6 +1517,34 @@
   });
 </script>
 
+<section id="ladder" class="board reveal" hidden>
+  <h2 class="section-title">LADDER</h2>
+  <p class="board-sub">Where everyone stands right now. Tap a League player for their profile.</p>
+  <div class="ladders">
+    <div class="panel"><h3><span class="g-lol">League</span> Solo/Duo<small id="lad-lol-note"></small></h3><div id="lad-lol"></div></div>
+    <div class="panel" id="lad-val-panel" hidden><h3><span class="g-val">Valorant</span> Competitive</h3><div id="lad-val"></div>
+      <p class="foot">Valorant ranks come from the ACE Overlay when someone plays, so they can be a bit behind.</p></div>
+  </div>
+</section>
+
+<section id="recent" class="board reveal" hidden>
+  <h2 class="section-title">RECENT GAMES</h2>
+  <p class="board-sub">The clan's latest League games. Tap one for the full scoreboard.</p>
+  <div class="feed-head" id="feed-head"></div>
+  <div class="feed" id="feed"></div>
+  <button type="button" class="feed-more" id="feed-more" hidden>Show more</button>
+</section>
+
+<section id="totals" class="board reveal" hidden>
+  <h2 class="section-title">BY THE NUMBERS</h2>
+  <p class="board-sub" id="totals-sub"></p>
+  <div class="totals" id="totals-tiles"></div>
+  <div class="panel"><h3>Games each week<small id="weeks-note"></small></h3>
+    <div class="weeks" id="weeks" role="img"></div>
+    <div class="weeks-axis" id="weeks-axis"></div>
+  </div>
+</section>
+
 <section id="contact">
   <h2 class="section-title">APPLY</h2>
   <p>Want to join? Fill this in and we'll get back to you on Discord.</p>
@@ -1731,6 +1863,7 @@
         const d = await r.json();
         updateCards(d);
         valRanks(d.valorant || {});
+        drawValLadder(d.valorant || {});
       } catch { /* RIOT API is offline: keep the typed-in ranks */ }
       if (Date.now() - deadlockAt > 5 * 60 * 1000) loadDeadlock();
     }
@@ -2367,6 +2500,210 @@
     }
     liveLoop();
     document.addEventListener("visibilitychange", () => { if (!document.hidden) liveLoop(); });
+    // ---- Ladder, recent games and clan totals ----
+    // One /player call per League member (stored games only, no Riot calls) plus /v1/stats for the totals.
+    // Each section stays hidden until it has something to show, so an offline clan PC just leaves them out.
+    const leagueMembers = players.filter(p => p.games.includes("league"));
+    const VAL_TIER = { iron: 1, bronze: 2, silver: 3, gold: 4, platinum: 5, diamond: 6, ascendant: 7, immortal: 8, radiant: 9 };
+    const DAY = 86400;
+    const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? "" : "s"}`;
+    const shortName = rid => String(rid).split("#")[0];
+    let boardsAt = 0;
+
+    function sparkline(points, color) {
+      if (points.length < 2) return "";
+      const W = 70, H = 18, xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const sx = x => x1 > x0 ? (x - x0) / (x1 - x0) * (W - 2) + 1 : W / 2;
+      const sy = y => y1 > y0 ? H - 2 - (y - y0) / (y1 - y0) * (H - 4) : H / 2;
+      const d = points.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join("");
+      return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    }
+
+    function drawLeagueLadder(list) {
+      const now = Date.now() / 1000;
+      const rows = list.map(({ p, d }) => {
+        const solo = d.solo;
+        const hist = (d.history && d.history.solo) || [];
+        // Change over the last 30 days: from the last rank seen before the window (or the first one in it) to now.
+        let change = null, pts = [];
+        if (solo) {
+          const before = hist.filter(h => h.at < now - 30 * DAY).pop();
+          const inside = hist.filter(h => h.at >= now - 30 * DAY);
+          const start = before || inside[0];
+          if (start) {
+            change = value(solo) - value(start);
+            pts = [[Math.max(start.at, now - 30 * DAY), value(start)], ...inside.map(h => [h.at, value(h)]), [now, value(solo)]];
+          }
+        }
+        const ranked = (d.matches || []).filter(m => m.queue === "Ranked Solo" && !m.remake).slice(0, 5);
+        return { p, d, solo, change, pts, ranked };
+      }).sort((a, b) => (b.solo ? value(b.solo) : -1) - (a.solo ? value(a.solo) : -1));
+      let pos = 0;
+      document.getElementById("lad-lol").innerHTML = rows.map(({ p, d, solo, change, pts, ranked }) => {
+        const c = solo ? tierColor(solo.tier) : "#4b5563";
+        const rid = `${p.name}#${p.tag}`;
+        const apex = solo && TIERS.indexOf(solo.tier) >= 7;
+        const ch = change == null ? "" : change > 0 ? `<span class="up">▲ ${change} LP</span>` : change < 0 ? `<span class="down">▼ ${-change} LP</span>` : `<span class="flat">± 0 LP</span>`;
+        return `<button type="button" class="lad-row${solo ? "" : " dim"}" data-rid="${esc(rid)}" style="--c:${c}">
+          <span class="pos">${solo ? ++pos : "–"}</span>
+          <span class="pic">${d.icon != null && dd ? `<img src="${iconImg(d.icon)}" alt="" loading="lazy">` : ""}</span>
+          <span class="who"><b>${esc(p.name)}</b>
+            <span>${solo ? `<strong>${esc(solo.rank)}</strong>${apex ? "" : `<span class="lp-bar" title="${solo.lp} LP"><i style="width:${Math.min(100, solo.lp)}%"></i></span>`}${solo.lp} LP` : "Unranked this season"}
+              ${ranked.length ? `<span class="form" title="Last ${ranked.length} ranked games, newest first">${ranked.map(m => `<i class="${m.win ? "w" : ""}"></i>`).join("")}</span>` : ""}</span></span>
+          <span class="side">${solo ? `${solo.wins}W ${solo.losses}L · ${winrate(solo)}%<br>` : ""}${ch ? `${ch}<small> in 30 days</small>` : ""}${sparkline(pts, c)}</span>
+        </button>`;
+      }).join("");
+      const top = rows[0] && rows[0].solo ? rows[0] : null;
+      document.getElementById("lad-lol-note").textContent = top ? `Top: ${top.p.name.replace(/^ACE\s*/i, "")}` : "";
+    }
+
+    // Valorant ladder from the ranks the overlay sends (same data as the cards' Valorant line).
+    function drawValLadder(ranks) {
+      const rows = players.filter(p => p.games.includes("valorant")).map(p => {
+        const v = ranks[`${p.name}#${p.tag}`];
+        const [tier, div] = v ? v.rank.split(" ") : [];
+        const score = v ? (v.tier ?? (VAL_TIER[String(tier).toLowerCase()] || 0) * 3 + (+div || 0)) : -1;
+        return { p, v, score };
+      }).sort((a, b) => b.score - a.score);
+      if (!rows.some(r => r.v)) return;
+      let pos = 0;
+      document.getElementById("lad-val").innerHTML = rows.map(({ p, v }) => {
+        const c = v ? (VAL_COLORS[v.rank.split(" ")[0].toLowerCase()] || "#ff4655") : "#4b5563";
+        const pic = agentPic(p);
+        return `<div class="lad-row${v ? "" : " dim"}" style="--c:${c}">
+          <span class="pos">${v ? ++pos : "–"}</span>
+          <span class="agent">${pic ? `<img src="${pic}" alt="" loading="lazy" title="${esc(p.agent)}">` : ""}</span>
+          <span class="who"><b>${esc(p.name)}</b><span>${v ? `<strong>${esc(v.rank)}</strong>` : "No rank seen yet"}${p.agent ? ` · ${esc(p.agent)}` : ""}</span></span>
+          <span class="side">${v ? `Level ${v.level ?? "-"}<br><small>${esc(ago(v.at))}</small>` : ""}</span>
+        </div>`;
+      }).join("");
+      document.getElementById("lad-val-panel").hidden = false;
+      document.getElementById("ladder").hidden = false;
+    }
+
+    // Recent games: everyone's last 20 games merged, one row per game, with every ACE player who was in it.
+    let feedGames = [], feedShown = 8;
+    function buildFeed(list) {
+      const byMatch = new Map();
+      for (const { p, d } of list) {
+        for (const m of d.matches || []) {
+          if (m.remake) continue;
+          let g = byMatch.get(m.id);
+          if (!g) byMatch.set(m.id, g = { id: m.id, at: m.at, duration: m.duration, queue: m.queue, players: [] });
+          g.players.push({ name: p.name, rid: `${p.name}#${p.tag}`, m });
+        }
+      }
+      const order = new Map(players.map((p, i) => [p.name, i]));
+      feedGames = [...byMatch.values()].sort((a, b) => b.at - a.at).slice(0, 40);
+      for (const g of feedGames) {
+        g.players.sort((a, b) => order.get(a.name) - order.get(b.name));
+        g.win = g.players.some(x => x.m.win);
+        g.split = g.players.some(x => x.m.win) && g.players.some(x => !x.m.win);   // ACE on both teams (customs)
+      }
+    }
+    function drawFeed() {
+      const box = document.getElementById("feed");
+      box.innerHTML = feedGames.slice(0, feedShown).map(g => {
+        const mins = Math.round((g.duration || 0) / 60);
+        const result = g.split ? "ACE vs ACE" : g.win ? "Victory" : "Defeat";
+        return `<a class="fg${g.win && !g.split ? " win" : ""}" href="#match/${encodeURIComponent(g.id)}" title="Open the scoreboard">
+          <span class="bar"></span>
+          <span class="what"><b>${result}</b><span>${esc(g.queue)} · ${mins}m</span><span>${esc(ago(g.at))}</span></span>
+          <span class="who">${g.players.map(({ name, m }) => `<span class="pl${g.split && !m.win ? " lost" : ""}">${champPic(m.champ)}
+            <div>${esc(name)}<small>${esc(m.champ.name)} · ${m.kills}/${m.deaths}/${m.assists}${ROLE_NAMES[m.position] ? ` · ${ROLE_NAMES[m.position]}` : ""}</small></div></span>`).join("")}</span>
+        </a>`;
+      }).join("");
+      const more = document.getElementById("feed-more");
+      more.hidden = feedShown >= feedGames.length;
+      // A few plain facts above the list.
+      const together = feedGames.filter(g => g.players.length > 1 && !g.split);
+      const tw = together.filter(g => g.win).length;
+      const last = feedGames[0];
+      const champs = {};
+      for (const g of feedGames) for (const { m } of g.players) champs[m.champ.name] = (champs[m.champ.name] || 0) + 1;
+      const fav = Object.entries(champs).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById("feed-head").innerHTML = [
+        last ? `Last game <b>${esc(ago(last.at))}</b>` : "",
+        together.length ? `Played together in <b>${together.length} of ${feedGames.length}</b> · won <b>${tw}</b> of them` : "",
+        fav && fav[1] > 2 ? `Most picked lately: <b>${esc(fav[0])}</b> (${fav[1]})` : "",
+      ].filter(Boolean).map(s => `<span>${s}</span>`).join("");
+      document.getElementById("recent").hidden = !feedGames.length;
+    }
+    document.getElementById("feed-more").addEventListener("click", () => { feedShown += 8; drawFeed(); });
+
+    // Clan totals and games per week, from /v1/stats.
+    function isoWeekStart(w) {
+      const [y, n] = String(w).split("-W").map(Number);
+      const jan4 = new Date(Date.UTC(y, 0, 4));
+      return new Date(jan4.getTime() - ((jan4.getUTCDay() + 6) % 7) * DAY * 1000 + (n - 1) * 7 * DAY * 1000);
+    }
+    const dayMonth = d => d.toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+    function drawTotals(s) {
+      const ms = s.more && s.more.milestones;
+      if (!ms) return;
+      const next = ms.next || {};
+      const tiles = [["games", "Games played"], ["wins", "Wins"], ["hours", "Hours in game"], ["kills", "Kills"], ["pentas", "Pentakills"]];
+      document.getElementById("totals-tiles").innerHTML = tiles.map(([k, label]) => {
+        const v = ms[k] ?? 0, n = next[k];
+        return `<div class="tot"><b>${v.toLocaleString()}</b><span>${label}</span>
+          ${n ? `<div class="to" title="${v.toLocaleString()} of ${n.toLocaleString()}"><i style="width:${Math.min(100, 100 * v / n).toFixed(1)}%"></i></div><small>${(n - v).toLocaleString()} to ${n.toLocaleString()}</small>` : ""}</div>`;
+      }).join("");
+      const wr = ms.games ? Math.round(1000 * ms.wins / ms.games) / 10 : 0;
+      document.getElementById("totals-sub").textContent = `Everyone's ${s.queueName || "Summoner's Rift"} games added up since tracking began · ${wr}% won`;
+      const weeks = (s.more.weekly || []).slice(-26);
+      const box = document.getElementById("weeks");
+      if (weeks.length) {
+        const max = Math.max(...weeks.map(w => w.games), 1);
+        box.innerHTML = weeks.map((w, i) => `<span class="wk${i === weeks.length - 1 ? " now" : ""}" tabindex="0" data-tip="Week of ${esc(dayMonth(isoWeekStart(w.week)))}: ${plural(w.games, "game")}${i === weeks.length - 1 ? " (so far)" : ""}"><i style="height:${(100 * w.games / max).toFixed(1)}%"></i></span>`).join("");
+        box.setAttribute("aria-label", `Games each week for the last ${weeks.length} weeks, most ${max} in a week`);
+        document.getElementById("weeks-axis").innerHTML = `<span>${esc(dayMonth(isoWeekStart(weeks[0].week)))}</span><span>This week</span>`;
+        const busiest = weeks.reduce((a, b) => b.games > a.games ? b : a);
+        document.getElementById("weeks-note").textContent = `Busiest: ${plural(busiest.games, "game")}, week of ${dayMonth(isoWeekStart(busiest.week))}`;
+      }
+      document.getElementById("totals").hidden = false;
+    }
+    // Hover/focus tooltip for the week bars.
+    (() => {
+      const box = document.getElementById("weeks"), tip = document.createElement("span");
+      tip.className = "weeks-tip";
+      const show = e => { const wk = e.target.closest(".wk"); if (!wk) return; tip.textContent = wk.dataset.tip; wk.append(tip); };
+      box.addEventListener("mouseover", show);
+      box.addEventListener("focusin", show);
+      box.addEventListener("mouseleave", () => tip.remove());
+      box.addEventListener("focusout", () => tip.remove());
+    })();
+
+    async function loadBoards() {
+      boardsAt = Date.now();
+      const got = await Promise.all(leagueMembers.map(async p => {
+        try {
+          const r = await fetch(RIOT + "/player/" + encodeURIComponent(`${p.name}#${p.tag}`));
+          if (!r.ok) return null;
+          const d = await r.json();
+          return d.error ? null : { p, d };
+        } catch { return null; }
+      }));
+      const list = got.filter(Boolean);
+      if (list.length) {
+        dd = list.find(x => x.d.ddragon)?.d.ddragon || dd;
+        drawLeagueLadder(list);
+        document.getElementById("ladder").hidden = false;
+        buildFeed(list);
+        drawFeed();
+      }
+      try {
+        const r = await fetch(RIOT + "/v1/stats");
+        if (r.ok) drawTotals(await r.json());
+      } catch { /* totals stay hidden */ }
+    }
+    document.getElementById("lad-lol").addEventListener("click", e => {
+      const b = e.target.closest("[data-rid]");
+      if (b) openProfile(b.dataset.rid);
+    });
+    loadBoards();
+    // Refresh when someone comes back to the tab after a while (no polling while it sits open).
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - boardsAt > 5 * 60 * 1000) loadBoards(); });
   })();
 </script>
 

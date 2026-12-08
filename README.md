@@ -5,7 +5,7 @@ self-contained `index.html` (its CSS and JS inside it).
 
 | Folder | URL | What it is |
 | --- | --- | --- |
-| `index.html` | aceclan.lol | Home: player cards (the `players` list near the top of the first script), live game panel, player profiles and game scoreboards (`#player/…`, `#match/…`), tier list and apply forms |
+| `index.html` | aceclan.lol | Home: player cards (the `players` list near the top of the first script), live game panel, ladder (League solo/duo + Valorant), recent clan games, clan totals and games per week, player profiles and game scoreboards (`#player/…`, `#match/…`), tier list and apply forms. Links only to its own pages, never to the games or Hypixel sites |
 | `stats/` | /stats | Clan records and per-player stats, #yearinlol, game replays (`#replay/<match>`) |
 | `combos/` | /combos | Duos & squads win rates |
 | `played-with/` | /played-with | Anyone's games with or against ACE |
