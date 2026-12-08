@@ -108,20 +108,20 @@
   <h1 class="section-title">DEADLOCK</h1>
   <p class="sub" id="sub">How the clan is doing in Deadlock.</p>
   <div id="out"><p class="msg">Loading…</p></div>
-  <p class="note">Data from <a href="https://deadlock-api.com" target="_blank" rel="noopener">deadlock-api.com</a>, which only knows the
+  <p class="note">Data from <a href="https://deadlock-api.com" target="_blank" rel="noopener">deadlock-api.com</a> through the ACE API, which only knows the
     matches it has seen, so very new or very old games can be missing. Totals count normal games only; Street Brawl shows up in recent matches but not in the numbers.</p>
 </main>
 
-<script src="../shared/accounts.js?v=20261208"></script>
 <script>
-  // Deadlock stats for ACE members, straight from the public deadlock-api.com (it allows browser requests).
+  // Deadlock stats for ACE members, from the RIOT API's /v1/deadlock (which reads deadlock-api.com and caches it).
   (() => {
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
     const API = "https://api.deadlock-api.com/v1";
     const IMG = "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/";
     // id: [name, small icon file, colour]. Copied from /v1/assets/heroes (Dec 2026); new heroes fall back to "Hero 123".
     const HEROES = {"1":["Infernus","inferno_sm.webp","#ff462d"],"2":["Seven","gigawatt_sm.webp","#ed953c"],"3":["Vindicta","hornet_sm.webp","#9ccdec"],"4":["Lady Geist","spectre_sm.webp","#098959"],"6":["Abrams","bull_sm.webp","#2092ae"],"7":["Wraith","wraith_sm.webp","#944d78"],"8":["McGinnis","engineer_sm.webp","#46689b"],"10":["Paradox","chrono_sm.webp","#983952"],"11":["Dynamo","sumo_sm.webp","#cfb945"],"12":["Kelvin","kelvin_sm.webp","#74abbc"],"13":["Haze","haze_sm.webp","#ac6133"],"14":["Holliday","astro_sm.webp","#8e4c31"],"15":["Bebop","bebop_sm.webp","#9f4734"],"16":["Calico","nano_sm.webp","#620fd6"],"17":["Grey Talon","archer_sm.webp","#5eb083"],"18":["Mo & Krill","digger_sm.webp","#684b85"],"19":["Shiv","shiv_sm.webp","#a43c87"],"20":["Ivy","tengu_sm.webp","#b373d9"],"25":["Warden","warden_sm.webp","#556178"],"27":["Yamato","yamato_sm.webp","#6e9080"],"31":["Lash","lash_sm.webp","#424b56"],"35":["Viscous","viscous_sm.webp","#88c363"],"50":["Pocket","synth_sm.webp","#545f95"],"52":["Mirage","mirage_sm.webp","#84673c"],"58":["Vyper","kali_sm.webp","#b373d9"],"60":["Sinclair","magician_sm.webp","#ed953c"],"63":["Mina","vampirebat_sm.webp","#983952"],"64":["Drifter","drifter_sm.webp","#a43c87"],"65":["Venator","priest_sm.webp","#556178"],"66":["Victor","frank_sm.webp","#556178"],"67":["Paige","bookworm_sm.webp","#9ccdec"],"69":["The Doorman","doorman_sm.webp","#9ccdec"],"72":["Billy","punkgoat_sm.webp","#a43c87"],"76":["Graves","necro_sm.webp","#983952"],"77":["Apollo","fencer_sm.webp","#ff3333"],"78":["Deadman Danny","deadpack_sm.webp","#983952"],"79":["Rem","familiar_sm.webp","#983952"],"80":["Silver","werewolf_sm.webp","#9ccdec"],"81":["Celeste","unicorn_sm.webp","#983952"],"84":["Rat King","ratking_sm.webp","#684b85"],"85":["Solomon","chessmaster_sm.webp","#9ccdec"],"86":["Violet","artist_sm.webp","#9ccdec"],"87":["Nurse Harrow","nurse_sm.webp","#9ccdec"],"88":["Baba","baba_sm.webp","#46689b"]};
     const RANKS = ["Obscurus", "Initiate", "Seeker", "Alchemist", "Arcanist", "Ritualist", "Emissary", "Archon", "Oracle", "Phantom", "Ascendant", "Eternus"];
-    const STEAM_BASE = 76561197960265728n;
 
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const slug = n => String(n).replace(/^ACE /i, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
@@ -133,69 +133,46 @@
     const ago = t => { const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} days ago` : new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); };
     const hero = id => HEROES[id] || [`Hero ${id}`, "", "#4b5563"];
     const heroImg = (id, cls = "hicon") => { const h = hero(id); return h[1] ? `<img class="${cls}" src="${IMG}${h[1]}" alt="${esc(h[0])}" title="${esc(h[0])}" loading="lazy" style="background:${h[2]}33">` : `<span class="${cls}" title="${esc(h[0])}"></span>`; };
-    const rankName = r => r && r.rank ? `${RANKS[r.rank] || "Rank " + r.rank} ${r.subrank || ""}`.trim() : "Unranked";
-    const rankImg = r => r && r.rank ? `${API}/assets/ranks/${r.rank}/${Math.max(1, r.subrank || 1)}/image?format=webp` : "https://assets-bucket.deadlock-api.com/assets-api-res/images/ranks/rank00_lg.webp";
-    const rankHtml = r => `<div class="rank"><img src="${rankImg(r)}" alt="" loading="lazy"><span>${esc(rankName(r))}</span></div>`;
+    const rankName = r => r && (r.tier ?? r.rank) ? `${RANKS[r.tier ?? r.rank] || "Rank " + (r.tier ?? r.rank)} ${r.subrank || ""}`.trim() : "Unranked";
+    const rankImg = r => r && (r.tier ?? r.rank) ? `${API}/assets/ranks/${r.tier ?? r.rank}/${Math.max(1, r.subrank || 1)}/image?format=webp` : "https://assets-bucket.deadlock-api.com/assets-api-res/images/ranks/rank00_lg.webp";
+    const rankHtml = r => `<div class="rank"><img src="${esc(r?.image || rankImg(r))}" alt="" loading="lazy"><span>${esc(r?.name || rankName(r))}</span></div>`;
 
     // Small session cache so flicking between players doesn't refetch everything.
-    async function get(path, ttl = 5 * 60e3) {
+    async function get(path, ttl = 2 * 60e3) {
       const key = "dl:" + path;
       try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch {}
-      const r = await fetch(API + path);
+      const r = await fetch(RIOT + path);
       if (!r.ok) throw new Error(`${r.status}`);
       const d = await r.json();
       try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
       return d;
     }
+    // The API's totals -> the short names this page uses.
+    const T = x => ({ matches: x.games || 0, wins: x.wins || 0, kills: x.kills || 0, deaths: x.deaths || 0, assists: x.assists || 0,
+      time: x.seconds || 0, last: x.lastPlayed || 0, wr: Math.round(x.winRate || 0), kda: x.kda || 0, spm: x.soulsPerMin || 0,
+      dpm: x.damagePerMin || 0, acc: x.accuracy || 0 });
 
     const out = document.getElementById("out");
-    const members = (window.ACE_ACCOUNTS || []).filter(a => a.steam).map(a => ({
-      ...a, slug: slug(a.name), id: Number(BigInt(a.steam) - STEAM_BASE),
-    }));
-    const byId = new Map(members.map(m => [m.id, m]));
-    let data = null, sortKey = "matches";
-
-    function total(rows) {
-      const t = { matches: 0, wins: 0, kills: 0, deaths: 0, assists: 0, time: 0, souls: 0, dmg: 0, last: 0, acc: 0 };
-      for (const r of rows) {
-        const m = r.matches_played || 0, mins = (r.time_played || 0) / 60;
-        t.matches += m; t.wins += r.wins || 0; t.kills += r.kills || 0; t.deaths += r.deaths || 0; t.assists += r.assists || 0;
-        t.time += r.time_played || 0; t.souls += (r.networth_per_min || 0) * mins; t.dmg += (r.damage_per_min || 0) * mins;
-        t.acc += (r.accuracy || 0) * m; t.last = Math.max(t.last, r.last_played || 0);
-      }
-      const mins = t.time / 60;
-      t.wr = pct(t.wins, t.matches); t.kda = (t.kills + t.assists) / Math.max(1, t.deaths);
-      t.spm = mins ? t.souls / mins : 0; t.dpm = mins ? t.dmg / mins : 0; t.acc = t.matches ? t.acc / t.matches : 0;
-      return t;
-    }
+    let members = [], byId = new Map(), data = null, sortKey = "matches";
 
     async function load() {
-      if (!members.length) { out.innerHTML = `<p class="msg">No Steam accounts added yet.</p>`; return; }
-      const ids = members.map(m => m.id).join(",");
-      const [stats, steam, ranks] = await Promise.all([
-        get(`/players/hero-stats?account_ids=${ids}`),
-        get(`/players/steam?account_ids=${ids}`, 60 * 60e3).catch(() => []),
-        Promise.all(members.map(m => get(`/players/${m.id}/rank`).catch(() => null))),
-      ]);
-      const prof = new Map((steam || []).map(s => [s.account_id, s]));
-      for (const [i, m] of members.entries()) {
-        m.heroes = stats.filter(s => s.account_id === m.id).sort((a, b) => b.matches_played - a.matches_played);
-        m.t = total(m.heroes); m.rank = ranks[i]; m.steamProfile = prof.get(m.id) || null;
+      const j = await get("/v1/deadlock");
+      for (const [id, h] of Object.entries(j.heroInfo || {})) {
+        if (h.name && h.icon) HEROES[id] = [h.name, h.icon.split("/heroes/").pop(), h.color || "#4b5563"];
       }
-      data = { all: total(stats), stats };
+      members = (j.members || []).map(m => ({ ...m, slug: m.id, t: T(m.totals || {}),
+        heroes: (m.heroes || []).map(h => ({ id: h.hero, t: T(h) })) }));
+      byId = new Map(members.map(m => [m.id, m]));
+      data = { all: T(j.clan || {}), heroes: (j.heroes || []).map(h => ({ id: h.hero, t: T(h), who: h.players })) };
+      if (!members.length) { out.innerHTML = `<p class="msg">No Deadlock accounts added yet.</p>`; return; }
       route();
     }
 
-    const avatar = m => m.steamProfile?.avatarmedium ? `<img class="av" src="${esc(m.steamProfile.avatarmedium)}" alt="" loading="lazy">` : `<span class="av"></span>`;
+    const avatar = m => m.steam?.avatar ? `<img class="av" src="${esc(m.steam.avatar)}" alt="" loading="lazy">` : `<span class="av"></span>`;
     const SORTS = { matches: ["Games", m => m.t.matches], wr: ["Win rate", m => m.t.matches ? m.t.wr : -1], kda: ["KDA", m => m.t.kda],
       spm: ["Souls/min", m => m.t.spm], dpm: ["Damage/min", m => m.t.dpm], rank: ["Rank", m => (m.rank?.badge || 0)] };
 
-    function clanHeroes() {
-      const g = new Map();
-      for (const s of data.stats) { if (!g.has(s.hero_id)) g.set(s.hero_id, []); g.get(s.hero_id).push(s); }
-      return [...g.entries()].map(([id, rows]) => ({ id, t: total(rows), who: new Set(rows.map(r => r.account_id)).size }))
-        .sort((a, b) => b.t.matches - a.t.matches);
-    }
+    const clanHeroes = () => data.heroes;
 
     function heroTable(list, showWho) {
       if (!list.length) return `<p class="msg">No games yet.</p>`;
@@ -226,31 +203,28 @@
         <div class="board">${list.map((m, i) => `
           <a class="row" href="#player/${m.slug}">
             <span class="pos">${i + 1}</span>${avatar(m)}
-            <div class="nm"><b>${esc(short(m.name))}</b><span>${m.steamProfile ? esc(m.steamProfile.personaname) : ""}${m.t.last ? ` · ${ago(m.t.last)}` : ""}</span></div>
+            <div class="nm"><b>${esc(short(m.name))}</b><span>${m.steam?.name ? esc(m.steam.name) : ""}${m.t.last ? ` · ${ago(m.t.last)}` : ""}</span></div>
             ${rankHtml(m.rank)}
             <div class="stat"><b>${m.t.matches}</b><span>Games</span></div>
             <div class="stat"><b class="${!m.t.matches ? "" : m.t.wr >= 50 ? "good" : "bad"}">${m.t.matches ? m.t.wr + "%" : "-"}</b><span>Win rate</span></div>
             <div class="stat opt"><b>${m.t.matches ? fix(m.t.kda, 2) : "-"}</b><span>KDA</span></div>
             <div class="stat opt"><b>${m.t.matches ? k(m.t.spm) : "-"}</b><span>Souls/min</span></div>
-            <div class="heroes-mini">${m.heroes.slice(0, 3).map(h => heroImg(h.hero_id)).join("")}</div>
+            <div class="heroes-mini">${m.heroes.slice(0, 3).map(h => heroImg(h.id)).join("")}</div>
           </a>`).join("")}</div>
         <h2>CLAN HEROES <small>every ACE game added together</small></h2>
         ${heroTable(ch, true)}`;
       out.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sortKey = b.dataset.sort; renderBoard(); });
     }
 
-    const MODES = { 1: "Normal", 2: "Private lobby", 3: "Bots", 4: "Ranked" };
     function gameRow(g) {
-      const won = g.match_result === g.player_team, left = g.abandoned_time_s > 0;
-      const mode = g.brawl_score_team0 != null ? "Street Brawl" : MODES[g.match_mode] || "Match";
-      const kda = (g.player_kills + g.player_assists) / Math.max(1, g.player_deaths);
-      return `<div class="game ${won ? "won" : "lost"}"><span class="edge"></span>${heroImg(g.hero_id)}
-        <div class="when"><b>${won ? "Win" : "Loss"} · ${esc(hero(g.hero_id)[0])}</b>${ago(g.start_time)} · ${Math.round(g.match_duration_s / 60)}m
-          ${mode !== "Normal" ? ` <span class="tag">${esc(mode)}</span>` : ""}${left ? ` <span class="tag">left early</span>` : ""}</div>
-        <div><span class="k">K / D / A</span>${g.player_kills} / ${g.player_deaths} / ${g.player_assists} <span class="dim">(${fix(kda, 1)})</span></div>
-        <div><span class="k">Souls</span>${k(g.net_worth)}</div>
-        <div class="opt"><span class="k">Last hits</span>${g.last_hits}</div>
-        <div class="opt"><span class="k">Level</span>${g.hero_level}</div></div>`;
+      const kda = (g.kills + g.assists) / Math.max(1, g.deaths);
+      return `<div class="game ${g.won ? "won" : "lost"}"><span class="edge"></span>${heroImg(g.hero)}
+        <div class="when"><b>${g.won ? "Win" : "Loss"} · ${esc(hero(g.hero)[0])}</b>${ago(g.start)} · ${Math.round(g.seconds / 60)}m
+          ${g.mode !== "Normal" ? ` <span class="tag">${esc(g.mode)}</span>` : ""}${g.leftEarly ? ` <span class="tag">left early</span>` : ""}</div>
+        <div><span class="k">K / D / A</span>${g.kills} / ${g.deaths} / ${g.assists} <span class="dim">(${fix(kda, 1)})</span></div>
+        <div><span class="k">Souls</span>${k(g.souls)}</div>
+        <div class="opt"><span class="k">Last hits</span>${g.lastHits}</div>
+        <div class="opt"><span class="k">Level</span>${g.level}</div></div>`;
     }
 
     async function renderPlayer(m) {
@@ -258,7 +232,7 @@
       const t = m.t;
       out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button>
         <div class="who" style="margin-top:14px">${avatar(m).replace('class="av"', 'class="av" style="width:72px;height:72px;border-radius:10px"')}
-          <div><h2>${esc(short(m.name))}</h2><span class="dim">${m.steamProfile ? `<a href="${esc(m.steamProfile.profileurl)}" target="_blank" rel="noopener">${esc(m.steamProfile.personaname)}</a> on Steam` : ""}</span></div>
+          <div><h2>${esc(short(m.name))}</h2><span class="dim">${m.steam?.name ? `<a href="${esc(m.steam.profile || "https://steamcommunity.com/profiles/" + m.steamId)}" target="_blank" rel="noopener">${esc(m.steam.name)}</a> on Steam` : ""}</span></div>
           ${rankHtml(m.rank)}</div>
         <div class="tiles">
           <div class="tile"><b>${t.matches}</b><span>games · ${hours(t.time)} played</span></div>
@@ -266,30 +240,27 @@
           <div class="tile"><b>${t.matches ? fix(t.kda, 2) : "-"}</b><span>KDA · ${t.matches ? `${fix(t.kills / t.matches)} / ${fix(t.deaths / t.matches)} / ${fix(t.assists / t.matches)}` : ""}</span></div>
           <div class="tile"><b>${t.matches ? k(t.spm) : "-"}</b><span>souls per minute · ${k(t.dpm)} dmg/min</span></div>
         </div>
-        <h2>HEROES</h2>${heroTable(m.heroes.map(h => ({ id: h.hero_id, t: total([h]) })), false)}
+        <h2>HEROES</h2>${heroTable(m.heroes, false)}
         <h2>PLAYED WITH ACE <small>games on the same team as another ACE member</small></h2><div id="mates"><p class="msg">Loading…</p></div>
         <h2>RECENT MATCHES</h2><div id="games"><p class="msg">Loading…</p></div>`;
 
-      get(`/players/${m.id}/mate-stats`).then(rows => {
-        const el = document.getElementById("mates"); if (!el) return;
-        const mine = rows.filter(r => byId.has(r.mate_id)).sort((a, b) => b.matches_played - a.matches_played);
-        el.innerHTML = mine.length ? `<div class="mates">${mine.map(r => `<div class="mate"><b><a href="#player/${byId.get(r.mate_id).slug}">${esc(short(byId.get(r.mate_id).name))}</a></b>
-          <span>${r.matches_played} games together · <span class="${pct(r.wins, r.matches_played) >= 50 ? "good" : "bad"}">${pct(r.wins, r.matches_played)}% won</span></span></div>`).join("")}</div>`
+      get(`/v1/deadlock/${encodeURIComponent(m.id)}`).then(j => {
+        const d = j.member || {}, mates = d.withAce, games = d.matches;
+        const el = document.getElementById("mates"), gl = document.getElementById("games"); if (!el || !gl) return;
+        el.innerHTML = mates == null ? `<p class="msg">Couldn't load this right now.</p>` : mates.length ? `<div class="mates">${mates.map(r => `<div class="mate">
+          <b><a href="#player/${esc(r.member)}">${esc(short(byId.get(r.member)?.name || r.member))}</a></b>
+          <span>${r.games} games together · <span class="${pct(r.wins, r.games) >= 50 ? "good" : "bad"}">${pct(r.wins, r.games)}% won</span></span></div>`).join("")}</div>`
           : `<p class="msg">No games with another ACE member yet.</p>`;
-      }).catch(() => { const el = document.getElementById("mates"); if (el) el.innerHTML = `<p class="msg">Couldn't load this right now.</p>`; });
-
-      get(`/players/${m.id}/match-history`).then(games => {
-        const el = document.getElementById("games"); if (!el) return;
-        games.sort((a, b) => b.start_time - a.start_time);
+        if (games == null) { gl.innerHTML = `<p class="msg">Couldn't load matches right now.</p>`; return; }
         let shown = 0;
         const more = () => {
           const next = games.slice(shown, shown + 20); shown += next.length;
-          el.querySelector(".games").insertAdjacentHTML("beforeend", next.map(gameRow).join(""));
-          el.querySelector(".more").hidden = shown >= games.length;
+          gl.querySelector(".games").insertAdjacentHTML("beforeend", next.map(gameRow).join(""));
+          gl.querySelector(".more").hidden = shown >= games.length;
         };
-        el.innerHTML = games.length ? `<div class="games"></div><button class="more">Show more</button>` : `<p class="msg">No matches found.</p>`;
-        if (games.length) { el.querySelector(".more").onclick = more; more(); }
-      }).catch(() => { const el = document.getElementById("games"); if (el) el.innerHTML = `<p class="msg">Couldn't load matches right now.</p>`; });
+        gl.innerHTML = games.length ? `<div class="games"></div><button class="more">Show more</button>` : `<p class="msg">No matches found.</p>`;
+        if (games.length) { gl.querySelector(".more").onclick = more; more(); }
+      }).catch(() => ["mates", "games"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<p class="msg">Couldn't load this right now.</p>`; }));
     }
 
     function route() {
@@ -300,7 +271,7 @@
       window.scrollTo(0, 0);
     }
     addEventListener("hashchange", route);
-    load().catch(e => { console.error(e); out.innerHTML = `<p class="msg">Couldn't reach the Deadlock stats service right now. Try again in a bit.</p>`; });
+    load().catch(e => { console.error(e); out.innerHTML = `<p class="msg">Live stats are offline right now. Try again later.</p>`; });
   })();
 </script>
 </body>
