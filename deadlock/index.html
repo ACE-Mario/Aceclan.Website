@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACE Deadlock stats</title>
+<meta name="description" content="Deadlock stats for the ACE Clan: ranks, heroes, win rates and recent matches.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(ellipse at 50% -20%, rgba(201, 140, 60, 0.20), transparent 60%), #0d0f14;
+    background-attachment: fixed; color: #e8e8e8; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
+  a { color: #f5c77e; }
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1100px; margin: 0 auto; }
+  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
+    color: #e8e8e8; text-decoration: none; }
+  .nav .logo span { color: #a78bfa; }
+  .nav .links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
+  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
+  .nav .links a:hover, .nav .links a.on { color: #e8e8e8; }
+  main { max-width: 1000px; margin: 0 auto 80px; padding: 10px 16px 0; }
+  .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
+    font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 6px; }
+  .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
+    background: linear-gradient(90deg, transparent, #d4a24c); }
+  .section-title::after { transform: scaleX(-1); }
+  .sub { color: #9ca3af; text-align: center; margin-bottom: 22px; }
+  .msg { color: #9ca3af; text-align: center; padding: 18px; }
+  h2 { font-size: 1.3rem; letter-spacing: 2px; margin: 30px 0 10px; color: #e8e8e8; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h2 small { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.8rem; color: #6b7280; letter-spacing: 0; font-weight: 400; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tile { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 12px 14px; }
+  .tile b { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.7rem; line-height: 1.1; }
+  .tile span { color: #9ca3af; font-size: 0.85rem; }
+  .good { color: #86efac; } .bad { color: #fca5a5; } .dim { color: #6b7280; }
+  .sortby { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+  .sortby button, .back { background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #9ca3af; font: inherit;
+    font-size: 0.8rem; padding: 3px 10px; cursor: pointer; letter-spacing: 0; }
+  .sortby button.on, .sortby button:hover, .back:hover { color: #e8e8e8; border-color: #d4a24c; }
+  .board { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: grid; grid-template-columns: 28px 52px minmax(140px, 1.3fr) 130px repeat(4, minmax(60px, 0.6fr)) 110px; gap: 10px;
+    align-items: center; background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 8px 12px; cursor: pointer;
+    color: inherit; text-decoration: none; }
+  .row:hover { border-color: #d4a24c; }
+  .row .pos { font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; color: #6b7280; text-align: center; }
+  .row .av { width: 52px; height: 52px; border-radius: 8px; background: #0d0f14; object-fit: cover; }
+  .row .nm b { display: block; font-size: 1.05rem; }
+  .row .nm span { color: #6b7280; font-size: 0.8rem; }
+  .rank { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; line-height: 1.2; }
+  .rank img { width: 38px; height: 38px; object-fit: contain; }
+  .stat b { display: block; font-family: 'Rajdhani', sans-serif; font-size: 1.25rem; line-height: 1.1; }
+  .stat span { color: #6b7280; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
+  .heroes-mini { display: flex; gap: 4px; }
+  .hicon { width: 32px; height: 32px; border-radius: 6px; background: #0d0f14; object-fit: cover; }
+  .card { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 14px 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; color: #6b7280; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px;
+    padding: 6px 8px; border-bottom: 1px solid #2e2f3e; white-space: nowrap; }
+  td { padding: 6px 8px; border-bottom: 1px solid #1d2030; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.hero { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  .games { display: flex; flex-direction: column; gap: 6px; }
+  .game { display: grid; grid-template-columns: 6px 40px 1.4fr 1fr 0.7fr 0.7fr 0.6fr; gap: 12px; align-items: center; background: #151823;
+    border: 1px solid #2e2f3e; border-radius: 8px; padding: 6px 12px 6px 0; overflow: hidden; font-size: 0.9rem; }
+  .game .edge { align-self: stretch; background: #4b5563; }
+  .game.won .edge { background: #16a34a; } .game.lost .edge { background: #dc2626; }
+  .game .when { font-size: 0.8rem; color: #9ca3af; line-height: 1.3; }
+  .game .when b { display: block; color: #e8e8e8; font-size: 0.9rem; }
+  .game .k { color: #6b7280; font-size: 0.75rem; display: block; line-height: 1.1; }
+  .tag { display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 4px;
+    padding: 0 6px; background: rgba(212, 162, 76, 0.18); color: #f5c77e; }
+  .who { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .who img.av { width: 72px; height: 72px; border-radius: 10px; }
+  .who h2 { margin: 0; font-size: 2rem; }
+  .who .rank { margin-left: auto; font-size: 1rem; }
+  .who .rank img { width: 64px; height: 64px; }
+  .mates { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .mate { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 8px 12px; }
+  .mate b { display: block; } .mate span { color: #9ca3af; font-size: 0.85rem; }
+  .more { display: block; margin: 12px auto 0; background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #e8e8e8;
+    font: inherit; padding: 6px 18px; cursor: pointer; }
+  .note { color: #6b7280; font-size: 0.82rem; margin-top: 26px; text-align: center; }
+  @media (max-width: 760px) {
+    .section-title { font-size: 1.9rem; letter-spacing: 3px; gap: 10px; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .row { grid-template-columns: 52px 1fr 1fr; }
+    .row .pos, .row .stat.opt { display: none; }
+    .row .heroes-mini { grid-column: 1 / -1; }
+    .game { grid-template-columns: 6px 40px 1fr 1fr; }
+    .game .opt { display: none; }
+    .nav .links { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
+  <div class="links"><a href="../stats/">League</a><a class="on" href="./">Deadlock</a><a href="../">← Back to the site</a></div></div>
+
+<main>
+  <h1 class="section-title">DEADLOCK</h1>
+  <p class="sub" id="sub">How the clan is doing in Deadlock.</p>
+  <div id="out"><p class="msg">Loading…</p></div>
+  <p class="note">Data from <a href="https://deadlock-api.com" target="_blank" rel="noopener">deadlock-api.com</a> through the ACE API, which only knows the
+    matches it has seen, so very new or very old games can be missing. Totals count normal games only; Street Brawl shows up in recent matches but not in the numbers.</p>
+</main>
+
+<script>
+  // Deadlock stats for ACE members, from the RIOT API's /v1/deadlock (which reads deadlock-api.com and caches it).
+  (() => {
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
+    const API = "https://api.deadlock-api.com/v1";
+    const IMG = "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/";
+    // id: [name, small icon file, colour]. Copied from /v1/assets/heroes (Dec 2026); new heroes fall back to "Hero 123".
+    const HEROES = {"1":["Infernus","inferno_sm.webp","#ff462d"],"2":["Seven","gigawatt_sm.webp","#ed953c"],"3":["Vindicta","hornet_sm.webp","#9ccdec"],"4":["Lady Geist","spectre_sm.webp","#098959"],"6":["Abrams","bull_sm.webp","#2092ae"],"7":["Wraith","wraith_sm.webp","#944d78"],"8":["McGinnis","engineer_sm.webp","#46689b"],"10":["Paradox","chrono_sm.webp","#983952"],"11":["Dynamo","sumo_sm.webp","#cfb945"],"12":["Kelvin","kelvin_sm.webp","#74abbc"],"13":["Haze","haze_sm.webp","#ac6133"],"14":["Holliday","astro_sm.webp","#8e4c31"],"15":["Bebop","bebop_sm.webp","#9f4734"],"16":["Calico","nano_sm.webp","#620fd6"],"17":["Grey Talon","archer_sm.webp","#5eb083"],"18":["Mo & Krill","digger_sm.webp","#684b85"],"19":["Shiv","shiv_sm.webp","#a43c87"],"20":["Ivy","tengu_sm.webp","#b373d9"],"25":["Warden","warden_sm.webp","#556178"],"27":["Yamato","yamato_sm.webp","#6e9080"],"31":["Lash","lash_sm.webp","#424b56"],"35":["Viscous","viscous_sm.webp","#88c363"],"50":["Pocket","synth_sm.webp","#545f95"],"52":["Mirage","mirage_sm.webp","#84673c"],"58":["Vyper","kali_sm.webp","#b373d9"],"60":["Sinclair","magician_sm.webp","#ed953c"],"63":["Mina","vampirebat_sm.webp","#983952"],"64":["Drifter","drifter_sm.webp","#a43c87"],"65":["Venator","priest_sm.webp","#556178"],"66":["Victor","frank_sm.webp","#556178"],"67":["Paige","bookworm_sm.webp","#9ccdec"],"69":["The Doorman","doorman_sm.webp","#9ccdec"],"72":["Billy","punkgoat_sm.webp","#a43c87"],"76":["Graves","necro_sm.webp","#983952"],"77":["Apollo","fencer_sm.webp","#ff3333"],"78":["Deadman Danny","deadpack_sm.webp","#983952"],"79":["Rem","familiar_sm.webp","#983952"],"80":["Silver","werewolf_sm.webp","#9ccdec"],"81":["Celeste","unicorn_sm.webp","#983952"],"84":["Rat King","ratking_sm.webp","#684b85"],"85":["Solomon","chessmaster_sm.webp","#9ccdec"],"86":["Violet","artist_sm.webp","#9ccdec"],"87":["Nurse Harrow","nurse_sm.webp","#9ccdec"],"88":["Baba","baba_sm.webp","#46689b"]};
+    const RANKS = ["Obscurus", "Initiate", "Seeker", "Alchemist", "Arcanist", "Ritualist", "Emissary", "Archon", "Oracle", "Phantom", "Ascendant", "Eternus"];
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const slug = n => String(n).replace(/^ACE /i, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
+    const short = n => String(n).replace(/^ACE /i, "");
+    const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+    const fix = (n, d = 1) => Number.isFinite(n) ? n.toFixed(d) : "-";
+    const k = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(Math.round(n));
+    const hours = s => s >= 3600 ? `${fix(s / 3600, 1)}h` : `${Math.round(s / 60)}m`;
+    const ago = t => { const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} days ago` : new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); };
+    const hero = id => HEROES[id] || [`Hero ${id}`, "", "#4b5563"];
+    const heroImg = (id, cls = "hicon") => { const h = hero(id); return h[1] ? `<img class="${cls}" src="${IMG}${h[1]}" alt="${esc(h[0])}" title="${esc(h[0])}" loading="lazy" style="background:${h[2]}33">` : `<span class="${cls}" title="${esc(h[0])}"></span>`; };
+    const rankName = r => r && (r.tier ?? r.rank) ? `${RANKS[r.tier ?? r.rank] || "Rank " + (r.tier ?? r.rank)} ${r.subrank || ""}`.trim() : "Unranked";
+    const rankImg = r => r && (r.tier ?? r.rank) ? `${API}/assets/ranks/${r.tier ?? r.rank}/${Math.max(1, r.subrank || 1)}/image?format=webp` : "https://assets-bucket.deadlock-api.com/assets-api-res/images/ranks/rank00_lg.webp";
+    const rankHtml = r => `<div class="rank"><img src="${esc(r?.image || rankImg(r))}" alt="" loading="lazy"><span>${esc(r?.name || rankName(r))}</span></div>`;
+
+    // Small session cache so flicking between players doesn't refetch everything.
+    async function get(path, ttl = 2 * 60e3) {
+      const key = "dl:" + path;
+      try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch {}
+      const r = await fetch(RIOT + path);
+      if (!r.ok) throw new Error(`${r.status}`);
+      const d = await r.json();
+      try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
+      return d;
+    }
+    // The API's totals -> the short names this page uses.
+    const T = x => ({ matches: x.games || 0, wins: x.wins || 0, kills: x.kills || 0, deaths: x.deaths || 0, assists: x.assists || 0,
+      time: x.seconds || 0, last: x.lastPlayed || 0, wr: Math.round(x.winRate || 0), kda: x.kda || 0, spm: x.soulsPerMin || 0,
+      dpm: x.damagePerMin || 0, acc: x.accuracy || 0 });
+
+    const out = document.getElementById("out");
+    let members = [], byId = new Map(), data = null, sortKey = "matches";
+
+    async function load() {
+      const j = await get("/v1/deadlock");
+      for (const [id, h] of Object.entries(j.heroInfo || {})) {
+        if (h.name && h.icon) HEROES[id] = [h.name, h.icon.split("/heroes/").pop(), h.color || "#4b5563"];
+      }
+      members = (j.members || []).map(m => ({ ...m, slug: m.id, t: T(m.totals || {}),
+        heroes: (m.heroes || []).map(h => ({ id: h.hero, t: T(h) })) }));
+      byId = new Map(members.map(m => [m.id, m]));
+      data = { all: T(j.clan || {}), heroes: (j.heroes || []).map(h => ({ id: h.hero, t: T(h), who: h.players })) };
+      if (!members.length) { out.innerHTML = `<p class="msg">No Deadlock accounts added yet.</p>`; return; }
+      route();
+    }
+
+    const avatar = m => m.steam?.avatar ? `<img class="av" src="${esc(m.steam.avatar)}" alt="" loading="lazy">` : `<span class="av"></span>`;
+    const SORTS = { matches: ["Games", m => m.t.matches], wr: ["Win rate", m => m.t.matches ? m.t.wr : -1], kda: ["KDA", m => m.t.kda],
+      spm: ["Souls/min", m => m.t.spm], dpm: ["Damage/min", m => m.t.dpm], rank: ["Rank", m => (m.rank?.badge || 0)] };
+
+    const clanHeroes = () => data.heroes;
+
+    function heroTable(list, showWho) {
+      if (!list.length) return `<p class="msg">No games yet.</p>`;
+      return `<div class="card scroll"><table><thead><tr><th>Hero</th><th>Games</th><th>Win rate</th><th>KDA</th><th>K / D / A per game</th>
+        <th>Souls/min</th><th>Damage/min</th><th>Accuracy</th>${showWho ? "<th>Played by</th>" : "<th>Last played</th>"}</tr></thead><tbody>
+        ${list.map(({ id, t, who, last }) => `<tr><td class="hero">${heroImg(id)}${esc(hero(id)[0])}</td><td>${t.matches}</td>
+          <td class="${t.wr >= 55 ? "good" : t.wr <= 45 ? "bad" : ""}">${t.wr}%</td><td>${fix(t.kda, 2)}</td>
+          <td>${fix(t.kills / t.matches)} / ${fix(t.deaths / t.matches)} / ${fix(t.assists / t.matches)}</td>
+          <td>${k(t.spm)}</td><td>${k(t.dpm)}</td><td>${t.acc ? Math.round(t.acc * 100) + "%" : "-"}</td>
+          <td class="dim">${showWho ? `${who} ${who === 1 ? "person" : "people"}` : ago(t.last)}</td></tr>`).join("")}
+        </tbody></table></div>`;
+    }
+
+    function renderBoard() {
+      document.title = "ACE Deadlock stats";
+      const a = data.all, ch = clanHeroes();
+      const [label, fn] = SORTS[sortKey];
+      const list = [...members].sort((x, y) => fn(y) - fn(x));
+      out.innerHTML = `
+        <div class="tiles">
+          <div class="tile"><b>${a.matches}</b><span>games played by ACE</span></div>
+          <div class="tile"><b class="${a.wr >= 50 ? "good" : "bad"}">${a.wr}%</b><span>clan win rate</span></div>
+          <div class="tile"><b>${hours(a.time)}</b><span>time in the Cursed Apple</span></div>
+          <div class="tile"><b>${ch[0] ? esc(hero(ch[0].id)[0]) : "-"}</b><span>most played hero</span></div>
+        </div>
+        <h2>THE SQUAD <small>click someone for their heroes and matches</small>
+          <span class="sortby">${Object.entries(SORTS).map(([key, [l]]) => `<button data-sort="${key}" class="${key === sortKey ? "on" : ""}">${l}</button>`).join("")}</span></h2>
+        <div class="board">${list.map((m, i) => `
+          <a class="row" href="#player/${m.slug}">
+            <span class="pos">${i + 1}</span>${avatar(m)}
+            <div class="nm"><b>${esc(short(m.name))}</b><span>${m.steam?.name ? esc(m.steam.name) : ""}${m.t.last ? ` · ${ago(m.t.last)}` : ""}</span></div>
+            ${rankHtml(m.rank)}
+            <div class="stat"><b>${m.t.matches}</b><span>Games</span></div>
+            <div class="stat"><b class="${!m.t.matches ? "" : m.t.wr >= 50 ? "good" : "bad"}">${m.t.matches ? m.t.wr + "%" : "-"}</b><span>Win rate</span></div>
+            <div class="stat opt"><b>${m.t.matches ? fix(m.t.kda, 2) : "-"}</b><span>KDA</span></div>
+            <div class="stat opt"><b>${m.t.matches ? k(m.t.spm) : "-"}</b><span>Souls/min</span></div>
+            <div class="heroes-mini">${m.heroes.slice(0, 3).map(h => heroImg(h.id)).join("")}</div>
+          </a>`).join("")}</div>
+        <h2>CLAN HEROES <small>every ACE game added together</small></h2>
+        ${heroTable(ch, true)}`;
+      out.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sortKey = b.dataset.sort; renderBoard(); });
+    }
+
+    function gameRow(g) {
+      const kda = (g.kills + g.assists) / Math.max(1, g.deaths);
+      return `<div class="game ${g.won ? "won" : "lost"}"><span class="edge"></span>${heroImg(g.hero)}
+        <div class="when"><b>${g.won ? "Win" : "Loss"} · ${esc(hero(g.hero)[0])}</b>${ago(g.start)} · ${Math.round(g.seconds / 60)}m
+          ${g.mode !== "Normal" ? ` <span class="tag">${esc(g.mode)}</span>` : ""}${g.leftEarly ? ` <span class="tag">left early</span>` : ""}</div>
+        <div><span class="k">K / D / A</span>${g.kills} / ${g.deaths} / ${g.assists} <span class="dim">(${fix(kda, 1)})</span></div>
+        <div><span class="k">Souls</span>${k(g.souls)}</div>
+        <div class="opt"><span class="k">Last hits</span>${g.lastHits}</div>
+        <div class="opt"><span class="k">Level</span>${g.level}</div></div>`;
+    }
+
+    async function renderPlayer(m) {
+      document.title = `${short(m.name)} · ACE Deadlock stats`;
+      const t = m.t;
+      out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button>
+        <div class="who" style="margin-top:14px">${avatar(m).replace('class="av"', 'class="av" style="width:72px;height:72px;border-radius:10px"')}
+          <div><h2>${esc(short(m.name))}</h2><span class="dim">${m.steam?.name ? `<a href="${esc(m.steam.profile || "https://steamcommunity.com/profiles/" + m.steamId)}" target="_blank" rel="noopener">${esc(m.steam.name)}</a> on Steam` : ""}</span></div>
+          ${rankHtml(m.rank)}</div>
+        <div class="tiles">
+          <div class="tile"><b>${t.matches}</b><span>games · ${hours(t.time)} played</span></div>
+          <div class="tile"><b class="${t.wr >= 50 ? "good" : "bad"}">${t.matches ? t.wr + "%" : "-"}</b><span>${t.wins} wins, ${t.matches - t.wins} losses</span></div>
+          <div class="tile"><b>${t.matches ? fix(t.kda, 2) : "-"}</b><span>KDA · ${t.matches ? `${fix(t.kills / t.matches)} / ${fix(t.deaths / t.matches)} / ${fix(t.assists / t.matches)}` : ""}</span></div>
+          <div class="tile"><b>${t.matches ? k(t.spm) : "-"}</b><span>souls per minute · ${k(t.dpm)} dmg/min</span></div>
+        </div>
+        <h2>HEROES</h2>${heroTable(m.heroes, false)}
+        <h2>PLAYED WITH ACE <small>games on the same team as another ACE member</small></h2><div id="mates"><p class="msg">Loading…</p></div>
+        <h2>RECENT MATCHES</h2><div id="games"><p class="msg">Loading…</p></div>`;
+
+      get(`/v1/deadlock/${encodeURIComponent(m.id)}`).then(j => {
+        const d = j.member || {}, mates = d.withAce, games = d.matches;
+        const el = document.getElementById("mates"), gl = document.getElementById("games"); if (!el || !gl) return;
+        el.innerHTML = mates == null ? `<p class="msg">Couldn't load this right now.</p>` : mates.length ? `<div class="mates">${mates.map(r => `<div class="mate">
+          <b><a href="#player/${esc(r.member)}">${esc(short(byId.get(r.member)?.name || r.member))}</a></b>
+          <span>${r.games} games together · <span class="${pct(r.wins, r.games) >= 50 ? "good" : "bad"}">${pct(r.wins, r.games)}% won</span></span></div>`).join("")}</div>`
+          : `<p class="msg">No games with another ACE member yet.</p>`;
+        if (games == null) { gl.innerHTML = `<p class="msg">Couldn't load matches right now.</p>`; return; }
+        let shown = 0;
+        const more = () => {
+          const next = games.slice(shown, shown + 20); shown += next.length;
+          gl.querySelector(".games").insertAdjacentHTML("beforeend", next.map(gameRow).join(""));
+          gl.querySelector(".more").hidden = shown >= games.length;
+        };
+        gl.innerHTML = games.length ? `<div class="games"></div><button class="more">Show more</button>` : `<p class="msg">No matches found.</p>`;
+        if (games.length) { gl.querySelector(".more").onclick = more; more(); }
+      }).catch(() => ["mates", "games"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<p class="msg">Couldn't load this right now.</p>`; }));
+    }
+
+    function route() {
+      if (!data) return;
+      const s = (location.hash.match(/^#player\/(.+)$/) || [])[1];
+      const m = s && members.find(x => x.slug === decodeURIComponent(s));
+      if (m) renderPlayer(m); else renderBoard();
+      window.scrollTo(0, 0);
+    }
+    addEventListener("hashchange", route);
+    load().catch(e => { console.error(e); out.innerHTML = `<p class="msg">Live stats are offline right now. Try again later.</p>`; });
+  })();
+</script>
+</body>
+</html>
