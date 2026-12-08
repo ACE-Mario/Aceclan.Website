@@ -1,1 +1,26 @@
 # Aceclan.Website
+
+The main ACE Clan site at **aceclan.lol**. Static GitHub Pages, no build step: each page is one
+self-contained `index.html` (its CSS and JS inside it).
+
+| Folder | URL | What it is |
+| --- | --- | --- |
+| `index.html` | aceclan.lol | Home: player cards (the `players` list near the top of the first script), live game panel, player profiles and game scoreboards (`#player/…`, `#match/…`), tier list and apply forms |
+| `stats/` | /stats | Clan records and per-player stats, #yearinlol, game replays (`#replay/<match>`) |
+| `combos/` | /combos | Duos & squads win rates |
+| `played-with/` | /played-with | Anyone's games with or against ACE |
+| `download/` | /download | Unlisted downloads page (noindex): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json`, and the Hypixel mod (read from hypixel.aceclan.lol/mod/latest.json) |
+| `downloads/` | /downloads | Redirect to /download (common typo) |
+| `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord and keeps the visit count. Changes here need redeploying in Cloudflare |
+
+Live data comes from the RIOT API on the clan PC (`riot.aceclan.lol`, or `localhost:5080` when the page is
+opened on localhost). When it's offline the pages say so and the home page keeps the typed-in ranks.
+
+New overlay version: the overlay's `publish.py` copies the exe and `overlay.json` into `download/`.
+
+## Run locally
+
+```bash
+python -m http.server 8765
+```
+Then open http://127.0.0.1:8765 (that origin is allowed by the relay, so the forms work locally too).
