@@ -54,6 +54,56 @@
   .tile span { color: #6b7280; font-size: 0.78rem; }
   .card { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 12px 14px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  /* Games list, champion pages, compare */
+  .gfilters { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 4px 0 12px; }
+  .gfilters label { display: flex; flex-direction: column; font-size: 0.75rem; color: #9ca3af; gap: 2px; }
+  .gfilters select { background: #151823; color: #e8e8e8; border: 1px solid #2e2f3e; border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 0.9rem; min-width: 150px; }
+  .gms { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .gm { display: grid; grid-template-columns: 110px 190px 130px 1fr auto auto; gap: 6px 14px; align-items: center; background: #151823;
+    border: 1px solid #2e2f3e; border-left: 4px solid #b91c1c; border-radius: 8px; padding: 8px 12px; font-size: 0.86rem; }
+  .gm.w { border-left-color: #16a34a; }
+  .gm small { display: block; color: #9ca3af; font-size: 0.75rem; line-height: 1.3; }
+  .gm-res b { color: #f87171; }
+  .gm.w .gm-res b { color: #4ade80; }
+  .gm-ch { display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .gm-ch .champ-pic { width: 38px; height: 38px; }
+  .gm-ch b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gm-num { display: flex; flex-wrap: wrap; gap: 2px 12px; color: #d1d5db; font-size: 0.8rem; }
+  .gm-items .champ-pic { width: 24px; height: 24px; }
+  .gm-items { gap: 2px; }
+  .gm-links { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; text-align: right; }
+  .gm-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; }
+  .gt { font-size: 0.74rem; padding: 1px 8px; border-radius: 10px; background: #1c1f2b; color: #d1d5db; }
+  .gt em { font-style: normal; color: #9ca3af; }
+  .gt.up { background: #14532d; color: #bbf7d0; }
+  .gt.down { background: #4c1d1d; color: #fecaca; }
+  .gt.mate { background: #2e1065; color: #ddd6fe; }
+  .tile em { display: block; font-style: normal; font-size: 0.75rem; }
+  em.up { color: #4ade80; font-style: normal; } em.down { color: #f87171; font-style: normal; }
+  .champ-hero { display: flex; align-items: center; gap: 14px; margin: 8px 0 14px; }
+  .champ-hero .champ-pic { width: 72px; height: 72px; border-radius: 12px; }
+  .champ-hero h2 { font-size: 1.8rem; letter-spacing: 1px; }
+  .champ-hero p { color: #9ca3af; }
+  table.t tr.me td { color: #c4b5fd; font-weight: 600; }
+  a.chl { color: inherit; text-decoration: none; } a.chl:hover { color: #c4b5fd; }
+  .cmp-pick { align-items: flex-end; }
+  .cmp-pick .vsx { color: #a78bfa; font-weight: 700; padding-bottom: 6px; }
+  .cmp-head { display: flex; justify-content: center; align-items: center; gap: 24px; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 2rem; margin: 6px 0 0; }
+  .cmp-head a { color: #e8e8e8; text-decoration: none; } .cmp-head span { color: #a78bfa; }
+  .cmp-row { display: grid; grid-template-columns: 70px 1fr 170px 1fr 70px; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid #1c1f2b; font-size: 0.86rem; }
+  .cmp-row .lab { text-align: center; color: #9ca3af; }
+  .cmp-row .v { text-align: center; font-weight: 600; } .cmp-row .v.up { color: #4ade80; }
+  .cmp-bar { height: 10px; background: #1c1f2b; border-radius: 5px; overflow: hidden; display: flex; }
+  .cmp-bar.l { justify-content: flex-end; }
+  .cmp-bar i { background: #4b5563; height: 100%; } .cmp-bar i.up { background: #16a34a; }
+  .cmp-mini { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; font-size: 0.86rem; }
+  .cmp-mini span { color: #9ca3af; width: 90px; } .cmp-mini em { font-size: 0.78rem; }
+  @media (max-width: 800px) {
+    .gm { grid-template-columns: 80px 1fr auto; }
+    .gm-num, .gm-items { grid-column: 2 / -1; }
+    .gm-links { flex-direction: row; gap: 10px; grid-column: 1 / -1; text-align: left; }
+    .cmp-row { grid-template-columns: 56px 1fr 110px 1fr 56px; font-size: 0.78rem; }
+  }
   @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
   .wrap { overflow-x: auto; }
   table.t { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
@@ -227,7 +277,7 @@
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const nick = rid => String(rid || "").split("#")[0].replace(/^ACE /, "");
     const ROLE = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Support" };
-    const TABS = [["overview", "Overview"], ["insights", "What wins games"], ["champions", "Champions"], ["builds", "Builds & runes"], ["laning", "Laning & leads"],
+    const TABS = [["overview", "Overview"], ["games", "Games"], ["insights", "What wins games"], ["champions", "Champions"], ["builds", "Builds & runes"], ["laning", "Laning & leads"],
                   ["roles", "Jungle & support"], ["fighting", "Fighting"], ["macro", "Objectives & vision"], ["teamwork", "Teamwork & comms"],
                   ["form", "Form & habits"], ["progress", "Ranked, challenges & mastery"], ["highlights", "Highlights"], ["yearinlol", "#yearinlol"]];
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -237,7 +287,7 @@
                     push: "Push", retreat: "Retreat", visionCleared: "Vision cleared" };
     const OBJ = { dragon: "Dragons", grubs: "Voidgrubs", herald: "Rift Herald", baron: "Baron", atakhan: "Atakhan" };
     const out = document.getElementById("out");
-    let members = [], dd = "", who = "clan", tab = "overview", queue = "sr", year = null, token = 0;
+    let members = [], dd = "", who = "clan", tab = "overview", queue = "sr", year = null, token = 0, champKey = null;
 
     const champImg = c => c && c.id && dd ? `https://ddragon.leagueoflegends.com/cdn/${dd}/img/champion/${c.id}.png` : "";
     const pic = c => `<span class="champ-pic" title="${esc(c.name)}">${champImg(c) ? `<img src="${champImg(c)}" alt="" loading="lazy">` : ""}</span>`;
@@ -288,20 +338,37 @@
     // ---- Picking who and what -------------------------------------------------------------------
     function drawPicker() {
       document.getElementById("who").innerHTML = [`<button data-who="clan">Whole clan</button>`]
-        .concat(members.map(m => `<button data-who="${esc(m.id)}">${esc(nick(m.name))}</button>`)).join("");
-      document.querySelectorAll("#who button").forEach(b => b.addEventListener("click", () => go(b.dataset.who, who === "clan" ? "overview" : tab)));
+        .concat(members.map(m => `<button data-who="${esc(m.id)}">${esc(nick(m.name))}</button>`), [`<button data-who="compare">Compare</button>`]).join("");
+      document.querySelectorAll("#who button").forEach(b => b.addEventListener("click", () => {
+        const w = b.dataset.who;
+        if (w === "compare") return go("compare");
+        if (w !== who) gf = { champ: "", role: "", result: "", with: "" };
+        go(w, ["clan", "compare", "replay"].includes(who) ? "overview" : tab === "champ" ? "champions" : tab);
+      }));
       document.querySelectorAll("#queues button").forEach(b => b.addEventListener("click", () => { queue = b.dataset.q; draw(); }));
     }
 
-    function go(w, t) {
-      who = w; tab = t || "overview";
-      history.replaceState(null, "", "#" + (who === "clan" ? "clan" : `${who}/${tab}`));
-      draw();
+    function go(w, t, key) {
+      who = w; tab = t || "overview"; champKey = key ?? null;
+      if (who === "compare") {
+        if (!cmp[0] || !members.some(m => m.id === cmp[0])) cmp[0] = members[0]?.id || "";
+        if (!cmp[1] || cmp[1] === cmp[0] || !members.some(m => m.id === cmp[1])) cmp[1] = (members.find(m => m.id !== cmp[0]) || {}).id || "";
+      }
+      const hash = who === "clan" ? "clan" : who === "compare" ? `compare/${cmp[0]}/${cmp[1]}` : tab === "champ" ? `${who}/champ/${champKey}` : `${who}/${tab}`;
+      if (location.hash.slice(1) !== hash) history.pushState(null, "", "#" + hash);
+      return draw();
     }
 
     function readHash() {
-      const [w, t] = decodeURIComponent(location.hash.slice(1)).split("/");
+      const [w, t, x] = decodeURIComponent(location.hash.slice(1)).split("/");
       if (w === "replay" && t) { who = "replay"; tab = t; return; }
+      if (w === "compare") {
+        who = "compare"; tab = "overview";
+        cmp = [members.some(m => m.id === t) ? t : members[0]?.id || "", members.some(m => m.id === x) ? x : ""];
+        if (!cmp[1] || cmp[1] === cmp[0]) cmp[1] = (members.find(m => m.id !== cmp[0]) || {}).id || "";
+        return;
+      }
+      if (t === "champ" && /^\d+$/.test(x || "") && members.some(m => m.id === w)) { who = w; tab = "champ"; champKey = +x; return; }
       if (w === "yearinlol") { who = members[0]?.id || "clan"; tab = "yearinlol"; return; }
       who = members.some(m => m.id === w) ? w : "clan";
       tab = TABS.some(([k]) => k === t) ? t : "overview";
@@ -312,22 +379,27 @@
       document.querySelectorAll("#who button").forEach(b => b.classList.toggle("active", b.dataset.who === who));
       document.querySelectorAll("#queues button").forEach(b => b.classList.toggle("active", b.dataset.q === queue));
       const tabs = document.getElementById("tabs");
-      tabs.hidden = who === "clan" || who === "replay" || (queue === "arena" && tab !== "yearinlol");
+      tabs.hidden = who === "clan" || who === "replay" || who === "compare" || (queue === "arena" && !["yearinlol", "games"].includes(tab));
       document.getElementById("queues").hidden = who === "replay" || (tab === "yearinlol" && who !== "clan");
-      tabs.innerHTML = TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === tab ? "active" : ""}">${label}</button>`).join("");
+      tabs.innerHTML = TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === tab || (k === "champions" && tab === "champ") ? "active" : ""}">${label}</button>`).join("");
       tabs.querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(who, b.dataset.tab)));
       out.innerHTML = `<p class="st-empty">Loading…</p>`;
       try {
         let html;
         if (who === "replay") html = replayHtml(await get(`/v1/matches/${encodeURIComponent(tab)}/replay`));
         else if (who === "clan") html = clanHtml(await get(`/v1/stats?queue=${queue}`));
+        else if (who === "compare") html = compareHtml(cmp[0] && cmp[1] && cmp[0] !== cmp[1] ? await get(`/v1/compare/${encodeURIComponent(cmp[0])}/${encodeURIComponent(cmp[1])}?queue=${queue}`) : null);
+        else if (tab === "games") html = gamesHtml(await get(`/v1/members/${encodeURIComponent(who)}/games?${gq()}`));
+        else if (tab === "champ") html = champHtml(await get(`/v1/members/${encodeURIComponent(who)}/champions/${champKey}?queue=${queue}`));
         else if (tab === "yearinlol") html = yearHtml(await get(`/v1/members/${encodeURIComponent(who)}/year${year ? `?year=${year}` : ""}`));
         else html = playerHtml(await get(`/v1/members/${encodeURIComponent(who)}/stats?queue=${queue}`));
         if (mine !== token) return;
         out.innerHTML = html;
         wire();
         if (who === "replay") wireReplay();
-        else if (who !== "clan" && tab !== "yearinlol") liveBanner(who, mine);
+        else if (who === "compare") wireCompare();
+        else if (tab === "games") wireGames();
+        if (who !== "clan" && who !== "replay" && who !== "compare" && !["yearinlol", "games", "champ"].includes(tab)) liveBanner(who, mine);
       } catch (e) {
         if (mine === token) out.innerHTML = `<p class="st-empty">Live stats are offline right now. Try again later.</p>`;
       }
@@ -337,6 +409,7 @@
       out.querySelectorAll("[data-year]").forEach(b => b.addEventListener("click", () => { year = +b.dataset.year; draw(); }));
       out.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => go(b.dataset.goto, "overview")));
       out.querySelectorAll("[data-goto-tab]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go(b.dataset.gotoTab, "insights"); }));
+      out.querySelectorAll("[data-champ-games]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); gf = { champ: b.dataset.champGames, role: "", result: "", with: "" }; gShown = 25; go(who, "games"); }));
       out.querySelectorAll("[data-more]").forEach(b => b.addEventListener("click", () => {
         const t = document.getElementById(b.dataset.more);
         b.dataset.label ??= b.textContent;               // "Show all 42 champions", so it can come back after "Show fewer"
@@ -356,7 +429,8 @@
 
     // ---- The whole clan: records and leaderboard ------------------------------------------------
     function recValue(r) {
-      if (r.key === "longest" || r.key === "shortestWin") return mins(r.value);
+      if (r.key === "longest" || r.key === "shortestWin" || r.key === "timeDead") return mins(r.value);
+      if (r.key === "csPerMin") return n(r.value, 1);
       if (r.key === "comeback" || r.key === "throw") return `${n(r.value / 1000, 1)}k gold`;
       return n(r.value, 2);
     }
@@ -425,7 +499,7 @@
       return `<h2 class="cat">FORM</h2>
         <div class="tiles">${tile("Win rate", pct(o.winRate), rec(o))}${tile("Last 20 games", pct(f.last20))}${tile("Right now", streak)}
           ${tile("Best win streak", n(f.bestWin, 0))}${tile("Worst loss streak", n(f.worstLoss, 0))}${tile("KDA", n(o.kda, 2), `${n(o.kills)} / ${n(o.deaths)} / ${n(o.assists)}`)}</div>
-        <div class="card" style="margin-top:8px"><small class="duo-head">Win rate over the last 20 games, game by game</small>${graph(f.rolling.map(p => p.winRate))}
+        <div class="card" style="margin-top:8px"><small class="duo-head">Win rate of the 20 games before each game, over their last ${f.rolling.length} games</small>${graph(f.rolling.map(p => p.winRate))}
           <div class="form-dots" title="Last 10 games, oldest first">${f.last.map(w => `<i class="${w ? "w" : ""}"></i>`).join("")}</div></div>
         <div class="grid2">
           <div><h2 class="cat">ROLES</h2><div class="bars">${d.roles.sort((a, b) => b.games - a.games).map(r => wbar(ROLE[r.role] || r.role, r, `${r.games} game${r.games === 1 ? "" : "s"}`)).join("") || `<p class="st-empty">No roles yet.</p>`}</div></div>
@@ -447,7 +521,7 @@
         .map(([l], i) => `<th class="sortable" data-col="${i + 1}">${l}</th>`).join("")}<th>Skill max</th><th>Usual build</th></tr></thead>`;
       const clk = v => v == null ? "–" : mins(Math.round(v));
       const cell = (v, f) => `<td data-v="${v ?? ""}">${f(v)}</td>`;
-      const rows = d.champions.map((c, i) => `<tr class="${i >= 15 ? "extra" : ""}"><td>${ch(c)}</td>${cell(c.games, v => v)}${cell(c.winRate, pct)}${cell(c.adjusted, pct)}${cell(c.kda, v => n(v, 2))}${cell(c.csPerMin, n)}
+      const rows = d.champions.map((c, i) => `<tr class="${i >= 15 ? "extra" : ""}"><td><a class="chl" href="#${esc(who)}/champ/${c.key}" title="Everything on ${esc(c.name)}">${ch(c)}</a></td>${cell(c.games, v => v)}${cell(c.winRate, pct)}${cell(c.adjusted, pct)}${cell(c.kda, v => n(v, 2))}${cell(c.csPerMin, n)}
         ${cell(c.damageShare, pct)}${cell(c.killParticipation, pct)}${cell(c.damagePerMin, v => n(v, 0))}${cell(c.goldPerMin, v => n(v, 0))}${cell(c.visionPerMin, v => n(v, 2))}${cell(c.firstItem, clk)}${cell(c.lvl6, clk)}
         <td title="${c.maxOrder ? `${pct(c.maxOrder.share)} of games` : ""}">${c.maxOrder ? esc(c.maxOrder.order) : "–"}</td><td><span class="ch">${(c.items || []).map(ipic).join("")}</span></td></tr>`).join("");
       const mu = d.matchups.filter(m => m.games >= 3);
@@ -460,7 +534,7 @@
           ${d.insights && d.insights.timings.lvl6Games ? tile("Level 6", mins(Math.round(d.insights.timings.lvl6)), "usual time") : ""}</div>
         <h2 class="cat">PRACTICE PAYS? <small>win rate by how many games they'd had on that champ</small></h2>
         <div class="bars">${[["1-3", "Games 1 to 3"], ["4-10", "Games 4 to 10"], ["11-30", "Games 11 to 30"], ["31+", "Game 31 onwards"]].map(([k, l]) => wbar(l, pr[k], `${pr[k].games} games`)).join("")}</div>
-        <h2 class="cat">EVERY CHAMPION <small>click a heading to sort</small></h2>
+        <h2 class="cat">EVERY CHAMPION <small>click a heading to sort, a champion for their page</small></h2>
         <div class="card wrap"><table class="t sortable" id="champ-table">${head}<tbody>${rows}</tbody></table>
           ${d.champions.length > 15 ? `<button type="button" class="more" data-more="champ-table">Show all ${d.champions.length} champions</button>` : ""}</div>
         <div class="grid2">
@@ -1161,7 +1235,7 @@
       const cov = d.coverage.details < d.coverage.games
         ? `<p class="note">Placements, partners and augments come from extra game details: ${n(d.coverage.details, 0)} of ${n(d.coverage.games, 0)} Arena games so far, filling in.</p>` : "";
       const tableRow = (label, r) => `<tr><td>${label}</td><td>${r.games}</td><td>${pct(r.winRate)}</td><td>${place(r.avgPlace)}</td><td>${r.firsts}</td><td>${n(r.kda, 2)}</td></tr>`;
-      return `<p class="note">${esc(nick(d.riotId))} · Arena · ${n(o.games, 0)} games since ${date(d.first)}</p>${cov}
+      return `<p class="note">${esc(nick(d.riotId))} · Arena · ${n(o.games, 0)} games since ${date(d.first)} · <a href="#${esc(who)}/games">every game</a></p>${cov}
         <h2 class="cat">ARENA</h2>
         <div class="tiles">${tile("Games", n(o.games, 0))}${tile("Top half", pct(o.top4), "what Riot counts as a win")}
           ${tile("1st places", n(p.firsts, 0), p.games ? `${pct(p.firstRate)} of games` : "")}${tile("Average placement", place(p.average))}
@@ -1223,6 +1297,142 @@
           <div><h2 class="cat">TOP CHAMPIONS</h2><div class="bars">${d.champions.map(c => wbar(ch(c), c, `${c.games} game${c.games === 1 ? "" : "s"}`)).join("")}</div></div>
           <div><h2 class="cat">MODES</h2><div class="bars">${d.queues.slice(0, 6).map(q => wbar(esc(q.queue), q, `${q.games} game${q.games === 1 ? "" : "s"}`)).join("")}</div></div>
         </div>`;
+    }
+
+    // ---- Games: every game, filtered, with what stood out against their usual ------------------
+    let gf = { champ: "", role: "", result: "", with: "" }, gShown = 25;
+    const gq = () => new URLSearchParams(Object.entries({ queue, ...gf, limit: gShown }).filter(([, v]) => v !== "" && v != null)).toString();
+    const ago = t => { const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 14 ? `${Math.floor(d)} days ago` : date(t); };
+    const fmtTag = (v, f) => f === "%" ? pct(v) : f === "s" ? signed(v) : f === "1" ? n(v, 1) : f === "2" ? n(v, 2) : n(v, 0);
+    function gameCard(g, opts = {}) {
+      const tags = (g.moments || []).map(m => `<span class="gt ${m.good ? "up" : "down"}">${esc(m.label)}</span>`)
+        .concat((g.standout || []).map(s => `<span class="gt ${s.good ? "up" : "down"}" title="Their usual in this role: ${fmtTag(s.usual, s.fmt)}">${s.best ? "Best ever: " : s.worst ? "Worst ever: " : ""}${esc(s.label)} ${fmtTag(s.value, s.fmt)} <em>usual ${fmtTag(s.usual, s.fmt)}</em></span>`));
+      const arena = g.placement != null;
+      const res = arena ? `${g.placement}${["", "st", "nd", "rd"][g.placement] || "th"}` : g.win ? "Win" : "Loss";
+      const mates = (g.mates || []).map(id => { const m = members.find(x => x.id === id); return m ? nick(m.name) : nick(id); });
+      return `<div class="gm ${g.win ? "w" : "l"}">
+        <div class="gm-res"><b>${res}</b><small>${esc(g.mode)}</small><small>${mins(g.duration)} · ${ago(g.at)}</small></div>
+        <div class="gm-ch">${opts.noChampLink ? pic(g.champ) : `<a href="#${esc(opts.member || who)}/champ/${g.champ.key}" title="${esc(g.champ.name)} page">${pic(g.champ)}</a>`}
+          <div><b>${esc(g.champ.name)}</b><small>${g.role ? esc(ROLE[g.role] || g.role) : ""}${g.opp ? ` vs ${esc(g.opp.name)}` : ""}</small></div></div>
+        <div class="gm-kda"><b>${g.kills} / ${g.deaths} / ${g.assists}</b><small>${n((g.kills + g.assists) / Math.max(g.deaths, 1), 2)} KDA${g.kp != null ? ` · ${pct(g.kp)} KP` : ""}</small></div>
+        <div class="gm-num"><span>${n(g.csMin, 1)} CS/min</span><span>${n(g.dmgMin, 0)} dmg/min</span>${g.gold15 != null ? `<span>${signed(g.gold15)} gold vs laner @15</span>` : g.share != null ? `<span>${pct(g.share)} of team damage</span>` : ""}</div>
+        <div class="gm-items ch">${(g.items || []).map(i => ipic({ id: i, name: "" })).join("")}</div>
+        <div class="gm-links"><a href="#replay/${encodeURIComponent(g.id)}">Replay</a><a href="${matchLink(g.id)}">Scoreboard</a></div>
+        ${tags.length || mates.length ? `<div class="gm-tags">${mates.length ? `<span class="gt mate">with ${esc(mates.join(", "))}</span>` : ""}${tags.join("")}</div>` : ""}
+      </div>`;
+    }
+    function gamesHtml(d) {
+      if (d.error) return `<p class="st-empty">${esc(d.error)}</p>`;
+      dd = d.ddragon || dd;
+      const f = d.filters, sel = (k, label, opts) => `<label>${label}<select data-gf="${k}"><option value="">Any</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(gf[k]) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+      const mateName = id => { const m = members.find(x => x.id === id); return m ? nick(m.name) : id; };
+      const r = d.record;
+      return `<p class="note">${esc(nick(d.riotId))} · ${esc(d.queueName)} · every saved game, newest first · tags compare each game with their usual in that role</p>
+        <div class="gfilters">${sel("champ", "Champion", f.champs.map(c => [c.key, `${c.champ.name} (${c.games})`]))}${sel("role", "Role", f.roles.map(x => [x.key, `${x.name} (${x.games})`]))}
+          ${sel("result", "Result", [["win", "Wins"], ["loss", "Losses"]])}${sel("with", "With", [["solo", "No other ACE"]].concat(f.mates.map(m => [m.key, `${mateName(m.key)} (${m.games})`])))}</div>
+        <div class="tiles">${tile("Games", n(d.total, 0))}${tile("Win rate", pct(r.winRate), rec(r))}${tile("KDA", n(r.kda, 2), r.games ? `${n(r.kills)} / ${n(r.deaths)} / ${n(r.assists)}` : "")}
+          ${gf.champ ? tile("This champion", `<a href="#${esc(who)}/champ/${esc(gf.champ)}">Full page →</a>`) : ""}</div>
+        <div class="gms">${d.games.map(g => gameCard(g)).join("") || `<p class="st-empty">No games match.</p>`}</div>
+        ${d.total > d.games.length ? `<button type="button" class="more" id="gmore">Show ${Math.min(25, d.total - d.games.length)} more (${n(d.total - d.games.length, 0)} left)</button>` : ""}`;
+    }
+    function wireGames() {
+      out.querySelectorAll("[data-gf]").forEach(s => s.addEventListener("change", () => { gf[s.dataset.gf] = s.value; gShown = 25; draw(); }));
+      const more = document.getElementById("gmore");
+      if (more) more.addEventListener("click", () => { gShown += 25; const y = scrollY; draw().then(() => scrollTo(0, y)); });
+    }
+
+    // ---- One champion for one player --------------------------------------------------------------
+    const vsUsual = (v, u, d = 1, better = true, unit = "") => v == null || u == null ? "" : `<em class="${(v - u) * (better ? 1 : -1) >= 0 ? "up" : "down"}">${signed(v - u, d)}${unit} vs usual</em>`;
+    const games = k => `${n(k, 0)} game${k === 1 ? "" : "s"}`;
+    function champHtml(d) {
+      if (d.error) return `<p class="note"><a href="#${esc(who)}/champions">← Every champion</a></p><p class="st-empty">${esc(d.error)}</p>`;
+      dd = d.ddragon || dd;
+      const s = d.summary, u = d.usual, clk = v => v == null ? "–" : mins(Math.round(v));
+      const tt = (label, v, sub, extra) => `<div class="tile"><small>${label}</small><strong>${v}</strong>${sub ? `<span>${sub}</span>` : ""}${extra || ""}</div>`;
+      const months = d.months.length > 1 ? (() => { const mx = Math.max(...d.months.map(m => m.games)); return `<div class="card"><div class="months">${d.months.map(m => `<div title="${m.games} games, ${pct(m.winRate)} wins"><i style="height:${100 * m.games / mx}%;background:${m.winRate >= 50 ? "#16a34a" : "#b91c1c"}"></i>${MONTHS[+m.key.slice(5) - 1]}</div>`).join("")}</div><p class="note">Games each month, green when they won half or more</p></div>`; })() : "";
+      const mu = d.matchups.length ? `<div class="card wrap"><table class="t"><thead><tr><th>Against</th><th>Games</th><th>Win rate</th><th>KDA</th><th>Gold vs them @15</th><th>CS vs them @10</th></tr></thead><tbody>
+        ${d.matchups.map(m => `<tr><td>${ch(m.champ)}</td><td>${m.games}</td><td class="${m.games >= 3 ? m.winRate >= 60 ? "best" : m.winRate <= 40 ? "worst" : "" : ""}">${pct(m.winRate)}</td><td>${n(m.kda, 2)}</td><td>${signed(m.gold15)}</td><td>${signed(m.cs10, 1)}</td></tr>`).join("")}</tbody></table></div>` : "";
+      const clan = d.clan.length ? `<div class="card wrap"><table class="t"><thead><tr><th>Who</th><th>Games</th><th>Win rate</th><th>KDA</th><th>CS/min</th><th>Dmg/min</th><th>Gold vs laner @15</th></tr></thead><tbody>
+        <tr class="me"><td>${esc(nick(d.riotId))}</td><td>${s.games}</td><td>${pct(s.winRate)}</td><td>${n(s.kda, 2)}</td><td>${n(s.csMin, 1)}</td><td>${n(s.dmgMin, 0)}</td><td>${signed(s.gold15)}</td></tr>
+        ${d.clan.map(c => `<tr><td><a href="#${esc(c.member)}/champ/${d.champ.key}">${esc(nick(c.riotId))}</a></td><td>${c.games}</td><td>${pct(c.winRate)}</td><td>${n(c.kda, 2)}</td><td>${n(c.csMin, 1)}</td><td>${n(c.dmgMin, 0)}</td><td>${signed(c.gold15)}</td></tr>`).join("")}</tbody></table></div>` : "";
+      const mateName = id => id === "solo" ? "No other ACE" : (members.find(x => x.id === id) || { name: id }).name;
+      return `<p class="note"><a href="#${esc(who)}/champions">← Every champion</a> · ${esc(d.queueName)} · first played ${date(d.first)}, last ${ago(d.last)}</p>
+        <div class="champ-hero">${pic(d.champ)}<div><h2>${esc(nick(d.riotId))} on ${esc(d.champ.name)}</h2><p>${n(s.games, 0)} games, ${pct(d.share)} of their ${esc(d.queueName)} games</p></div></div>
+        <div class="tiles">${tt("Win rate", pct(s.winRate), rec(s), vsUsual(s.winRate, u.winRate, 0, true, "%"))}${tt("KDA", n(s.kda, 2), `${n(s.kills)} / ${n(s.deaths)} / ${n(s.assists)}`, vsUsual(s.kda, u.kda, 2))}
+          ${tt("CS/min", n(s.csMin, 1), "", vsUsual(s.csMin, u.csMin, 1))}${tt("Damage/min", n(s.dmgMin, 0), "", vsUsual(s.dmgMin, u.dmgMin, 0))}
+          ${tt("Kill participation", pct(s.kp), "", vsUsual(s.kp, u.kp, 0, true, "%"))}${s.gold15 != null ? tt("Gold vs laner @15", signed(s.gold15), "", vsUsual(s.gold15, u.gold15, 0)) : ""}
+          ${s.cs10 != null ? tt("CS vs laner @10", signed(s.cs10, 1)) : ""}${s.deaths10 != null ? tt("Deaths before 10 min", n(s.deaths10, 2), "", vsUsual(s.deaths10, u.deaths10, 2, false)) : ""}
+          ${s.item1 != null ? tt("First legendary", clk(s.item1)) : ""}${s.lvl6 != null ? tt("Level 6", clk(s.lvl6)) : ""}
+          ${s.closing.games ? tt("Closing out leads", pct(s.closing.winRate), `${s.closing.games} games 1k+ gold up at 15`) : ""}${s.comebacks.games ? tt("Comebacks", pct(s.comebacks.winRate), `${s.comebacks.games} games 1k+ gold down at 15`) : ""}</div>
+        ${d.rolling.length > 1 ? sect("WIN RATE OVER TIME", "rolling, last 10 games on this champion", `<div class="card">${graph(d.rolling.map(p => p.winRate))}</div>`) : ""}
+        ${months}
+        <div class="grid2">
+          <div>${sect("GETTING BETTER?", "win rate by how many games they'd had on it", `<div class="bars">${d.practice.map(p => wbar(p.label, p, games(p.games))).join("")}</div>`)}</div>
+          <div>${sect("ROLES", "", `<div class="bars">${d.roles.map(r => wbar(esc(r.name), r, games(r.games))).join("") || `<p class="st-empty">–</p>`}</div>`)}</div>
+        </div>
+        ${sect("MATCHUPS", "the enemy laner, worst and best in red and green (3+ games)", mu)}
+        <div class="grid2">
+          <div>${sect("FIRST TWO ITEMS", "finished items, in the order they were bought", `<div class="bars">${d.builds.map(b => wbar(`<span class="ch">${b.items.map(ipic).join("")}</span>`, b, games(b.games))).join("") || `<p class="st-empty">Not enough games with a saved timeline yet.</p>`}</div>`)}</div>
+          <div>${sect("KEYSTONES", "", `<div class="bars">${d.keystones.map(k => wbar(`<span class="ch">${rpic(k.rune)}${esc(k.rune.name)}</span>`, k, games(k.games))).join("")}</div>`)}</div>
+        </div>
+        ${d.items.length ? sect("ITEMS", "finished items in their first three, and how those games went", `<div class="bars">${d.items.map(i => wbar(`<span class="ch">${ipic(i.item)}${esc(i.item.name)}</span>`, i, games(i.games))).join("")}</div>`) : ""}
+        ${sect("WHO WITH", "games with each ACE member on the team", `<div class="bars">${d.mates.map(m => wbar(esc(nick(mateName(m.key))), m, games(m.games))).join("")}</div>`)}
+        ${sect("THE REST OF ACE ON " + esc(d.champ.name.toUpperCase()), "", clan || `<p class="st-empty">Nobody else in ACE has played it here.</p>`)}
+        ${sect("BEST GAMES", "", `<div class="gms">${d.best.map(g => gameCard(g, { noChampLink: true })).join("")}</div>`)}
+        ${sect("WORST GAMES", "", `<div class="gms">${d.worst.map(g => gameCard(g, { noChampLink: true })).join("")}</div>`)}
+        ${sect("LATEST GAMES", `<a href="#${esc(who)}/games" data-champ-games="${d.champ.key}">every game on ${esc(d.champ.name)} →</a>`, `<div class="gms">${d.recent.map(g => gameCard(g, { noChampLink: true })).join("")}</div>`)}`;
+    }
+
+    // ---- Two players side by side -----------------------------------------------------------------
+    let cmp = ["", ""];
+    const CMP = [["Win rate", "winRate", 1, pct], ["KDA", "kda", 1, v => n(v, 2)], ["Kills", "kills", 1, n], ["Deaths", "deaths", -1, n], ["Assists", "assists", 1, n],
+      ["CS/min", "csMin", 1, v => n(v, 1)], ["Damage/min", "dmgMin", 1, v => n(v, 0)], ["Gold/min", "goldMin", 1, v => n(v, 0)], ["Vision/min", "visionMin", 1, v => n(v, 2)],
+      ["Kill participation", "kp", 1, pct], ["Share of team damage", "share", 1, pct], ["Gold vs laner @15", "gold15", 1, signed], ["CS vs laner @10", "cs10", 1, v => signed(v, 1)],
+      ["Deaths before 10 min", "deaths10", -1, v => n(v, 2)], ["Solo kills", "soloKills", 1, v => n(v, 2)], ["Control wards", "controlWards", 1, v => n(v, 2)],
+      ["Time spent dead", "deadShare", -1, v => v == null ? "–" : `${n(v, 1)}%`], ["First legendary", "item1", -1, v => v == null ? "–" : mins(Math.round(v))],
+      ["Level 6", "lvl6", -1, v => v == null ? "–" : mins(Math.round(v))], ["Average game", "length", 0, v => v == null ? "–" : `${n(v, 1)} min`]];
+    function compareHtml(d) {
+      const opt = sel => members.map(m => `<option value="${esc(m.id)}" ${m.id === sel ? "selected" : ""}>${esc(nick(m.name))}</option>`).join("");
+      const pick = `<div class="gfilters cmp-pick"><label>Player<select data-cmp="0">${opt(cmp[0])}</select></label><span class="vsx">vs</span><label>Player<select data-cmp="1">${opt(cmp[1])}</select></label></div>`;
+      if (!d) return pick + `<p class="st-empty">Pick two different players.</p>`;
+      if (d.error) return pick + `<p class="st-empty">${esc(d.error)}</p>`;
+      dd = d.ddragon || dd;
+      const A = d.a, B = d.b, an = esc(nick(A.riotId)), bn = esc(nick(B.riotId));
+      let aw = 0, bw = 0;
+      const rows = CMP.map(([label, k, dir, f]) => {
+        const x = k.includes(".") ? null : A[k], y = B[k];
+        const better = x == null || y == null || !dir || x === y ? 0 : (x - y) * dir > 0 ? 1 : -1;
+        if (better > 0) aw++; else if (better < 0) bw++;
+        const mx = Math.max(Math.abs(x || 0), Math.abs(y || 0)) || 1;
+        return `<div class="cmp-row"><span class="v ${better > 0 ? "up" : ""}">${f(x)}</span><div class="cmp-bar l"><i style="width:${100 * Math.abs(x || 0) / mx}%" class="${better > 0 ? "up" : ""}"></i></div>
+          <span class="lab">${label}</span><div class="cmp-bar"><i style="width:${100 * Math.abs(y || 0) / mx}%" class="${better < 0 ? "up" : ""}"></i></div><span class="v ${better < 0 ? "up" : ""}">${f(y)}</span></div>`;
+      }).join("");
+      const T = d.together, V = d.against;
+      const gl = (xs, mode) => xs.length ? `<div class="card wrap"><table class="t"><thead><tr><th>When</th><th>Mode</th><th>${an}</th><th>${bn}</th><th></th></tr></thead><tbody>${xs.map(g => `<tr><td>${ago(g.at)}</td><td>${esc(g.mode)}</td>
+        <td class="${mode === "vs" ? (g.a.win ? "best" : "worst") : ""}"><span class="ch">${pic(g.a.champ)}${esc(g.a.kda)}</span></td><td class="${mode === "vs" ? (g.b.win ? "best" : "worst") : ""}"><span class="ch">${pic(g.b.champ)}${esc(g.b.kda)}</span></td>
+        <td>${mode === "vs" ? "" : g.a.win ? "Win" : "Loss"} <a href="#replay/${encodeURIComponent(g.id)}">Replay</a></td></tr>`).join("")}</tbody></table></div>` : "";
+      const withVs = (S, W, name) => W ? `<div class="card"><small class="duo-head">${name} with them vs usual</small>${[["Win rate", "winRate", pct, 0], ["KDA", "kda", v => n(v, 2), 2], ["Damage/min", "dmgMin", v => n(v, 0), 0], ["Deaths", "deaths", n, 1]]
+        .map(([l, k, f, dp]) => `<div class="cmp-mini"><span>${l}</span><b>${f(W[k])}</b>${vsUsual(W[k], S[k], dp, k !== "deaths", k === "winRate" ? "%" : "")}</div>`).join("")}</div>` : "";
+      const champs = cs => `<div class="bars">${cs.map(c => wbar(ch(c.champ), c, games(c.games))).join("")}</div>`;
+      return pick + `<p class="note">${esc(d.queueName)} · ${n(A.games, 0)} games vs ${n(B.games, 0)} games</p>
+        <div class="cmp-head"><a href="#${esc(A.member)}/overview">${an}</a><span>${aw} – ${bw}</span><a href="#${esc(B.member)}/overview">${bn}</a></div>
+        <p class="note">How many of the ${CMP.filter(c => c[2]).length} numbers below each one is better at</p>
+        <div class="card">${rows}</div>
+        <div class="grid2">
+          <div>${sect("TOGETHER", "on the same team", T.games ? `<div class="tiles">${tile("Games", n(T.games, 0))}${tile("Win rate", pct(T.winRate), rec(T))}</div>
+            ${T.pairs.length ? `<div class="bars" style="margin-top:8px">${T.pairs.map(p => wbar(`${esc(p.a)} + ${esc(p.b)}`, p, games(p.games))).join("")}</div>` : ""}` : `<p class="st-empty">No games together here.</p>`)}</div>
+          <div>${sect("AGAINST EACH OTHER", "on opposite teams", V.games ? `<div class="tiles">${tile(an, n(V.aWins, 0), "wins")}${tile(bn, n(V.games - V.aWins, 0), "wins")}</div>` : `<p class="st-empty">Never on opposite teams here.</p>`)}</div>
+        </div>
+        ${T.games ? `<div class="grid2">${withVs(A, T.aWith, an)}${withVs(B, T.bWith, bn)}</div>` : ""}
+        ${T.recent.length ? sect("LATEST GAMES TOGETHER", "", gl(T.recent)) : ""}${V.recent.length ? sect("LATEST GAMES AGAINST EACH OTHER", "", gl(V.recent, "vs")) : ""}
+        <div class="grid2"><div>${sect(`${an.toUpperCase()}'S ROLES`, "", `<div class="bars">${A.roles.map(r => wbar(esc(r.name), r, games(r.games))).join("")}</div>`)}</div>
+          <div>${sect(`${bn.toUpperCase()}'S ROLES`, "", `<div class="bars">${B.roles.map(r => wbar(esc(r.name), r, games(r.games))).join("")}</div>`)}</div></div>
+        <div class="grid2"><div>${sect(`${an.toUpperCase()}'S TOP CHAMPS`, "", champs(A.champs))}</div><div>${sect(`${bn.toUpperCase()}'S TOP CHAMPS`, "", champs(B.champs))}</div></div>
+        ${d.bothPlay.length ? sect("CHAMPIONS THEY BOTH PLAY", "2+ games each", `<div class="card wrap"><table class="t"><thead><tr><th>Champion</th><th>${an} games</th><th>${an} win rate</th><th>${bn} games</th><th>${bn} win rate</th></tr></thead><tbody>
+          ${d.bothPlay.map(c => `<tr><td>${ch(c.champ)}</td><td>${c.a.games}</td><td class="${c.a.winRate > c.b.winRate ? "best" : ""}">${pct(c.a.winRate)}</td><td>${c.b.games}</td><td class="${c.b.winRate > c.a.winRate ? "best" : ""}">${pct(c.b.winRate)}</td></tr>`).join("")}</tbody></table></div>`) : ""}`;
+    }
+    function wireCompare() {
+      out.querySelectorAll("[data-cmp]").forEach(s => s.addEventListener("change", () => { cmp[+s.dataset.cmp] = s.value; go("compare"); }));
     }
 
     // ---- Start ------------------------------------------------------------------------------------
