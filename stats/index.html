@@ -22,8 +22,8 @@
   .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
     color: #e8e8e8; text-decoration: none; }
   .nav .logo span { color: #a78bfa; }
-  .nav .links { display: flex; gap: 18px; }
-  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
+  .nav .links { display: flex; gap: 4px 18px; flex-wrap: wrap; justify-content: flex-end; }
+  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; white-space: nowrap; }
   .nav .links a:hover { color: #e8e8e8; }
   .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; }
   .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
@@ -38,7 +38,7 @@
   .filters button:hover { color: #e8e8e8; }
   .filters button.active { background: #7c3aed; border-color: #7c3aed; color: #e8e8e8; }
   .filters.small button { padding: 4px 12px; font-size: 0.85rem; }
-  .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 18px 0 20px; border-bottom: 1px solid #2e2f3e; }
+  .tabs { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 18px 0 20px; border-bottom: 1px solid #2e2f3e; }
   .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: #9ca3af; font: inherit; font-weight: 600;
     padding: 8px 12px; cursor: pointer; margin-bottom: -1px; }
   .tabs button:hover { color: #e8e8e8; }
@@ -247,7 +247,13 @@
     main > h1 { font-size: 1.8rem; letter-spacing: 3px; gap: 10px; }
     .bline, .bars.wide .bline { grid-template-columns: 90px 1fr 70px; }
     .duo-row { grid-template-columns: 80px 1fr 1fr; }
-    .nav .links { gap: 10px; }
+    .nav { padding: 14px 16px; gap: 12px; }
+    .nav .links { gap: 4px 12px; }
+    .nav .links a { font-size: 0.78rem; letter-spacing: 0.5px; }
+    /* 14 tabs would stack six rows deep on a phone: one row that scrolls sideways instead */
+    .tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs button { white-space: nowrap; flex: none; }
   }
 </style>
 </head>
@@ -342,7 +348,6 @@
       document.querySelectorAll("#who button").forEach(b => b.addEventListener("click", () => {
         const w = b.dataset.who;
         if (w === "compare") return go("compare");
-        if (w !== who) gf = { champ: "", role: "", result: "", with: "" };
         go(w, ["clan", "compare", "replay"].includes(who) ? "overview" : tab === "champ" ? "champions" : tab);
       }));
       document.querySelectorAll("#queues button").forEach(b => b.addEventListener("click", () => { queue = b.dataset.q; draw(); }));
@@ -374,8 +379,13 @@
       tab = TABS.some(([k]) => k === t) ? t : "overview";
     }
 
+    let drawnWho = null;
     async function draw() {
       const mine = ++token;
+      if (who !== drawnWho) {                               // a different player: their filters and year don't carry over
+        if (drawnWho !== null) { gf = { champ: "", role: "", result: "", with: "" }; year = null; }
+        drawnWho = who;
+      }
       document.querySelectorAll("#who button").forEach(b => b.classList.toggle("active", b.dataset.who === who));
       document.querySelectorAll("#queues button").forEach(b => b.classList.toggle("active", b.dataset.q === queue));
       const tabs = document.getElementById("tabs");
@@ -383,6 +393,8 @@
       document.getElementById("queues").hidden = who === "replay" || (tab === "yearinlol" && who !== "clan");
       tabs.innerHTML = TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === tab || (k === "champions" && tab === "champ") ? "active" : ""}">${label}</button>`).join("");
       tabs.querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(who, b.dataset.tab)));
+      const on = tabs.querySelector("button.active");     // on a phone the tab row scrolls: keep the open tab in sight
+      if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
       out.innerHTML = `<p class="st-empty">Loading…</p>`;
       try {
         let html;
@@ -409,7 +421,7 @@
       out.querySelectorAll("[data-year]").forEach(b => b.addEventListener("click", () => { year = +b.dataset.year; draw(); }));
       out.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => go(b.dataset.goto, "overview")));
       out.querySelectorAll("[data-goto-tab]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go(b.dataset.gotoTab, "insights"); }));
-      out.querySelectorAll("[data-champ-games]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); gf = { champ: b.dataset.champGames, role: "", result: "", with: "" }; gShown = 25; go(who, "games"); }));
+      out.querySelectorAll("[data-champ-games]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); gf = { champ: b.dataset.champGames, role: "", result: "", with: "" }; go(who, "games"); }));
       out.querySelectorAll("[data-more]").forEach(b => b.addEventListener("click", () => {
         const t = document.getElementById(b.dataset.more);
         b.dataset.label ??= b.textContent;               // "Show all 42 champions", so it can come back after "Show fewer"
@@ -485,7 +497,7 @@
 
     function overview(d) {
       const o = d.overall, f = d.form;
-      const streak = f.current > 0 ? `${f.current} win${f.current > 1 ? "s" : ""} in a row` : `${-f.current} loss${f.current < -1 ? "es" : ""} in a row`;
+      const streak = !f.current ? "–" : f.current > 0 ? `${f.current} win${f.current > 1 ? "s" : ""} in a row` : `${-f.current} loss${f.current < -1 ? "es" : ""} in a row`;
       const len = d.length, lenLabel = { early: "Under 25 min", mid: "25 to 35 min", late: "Over 35 min" };
       const lb = ["early", "late"].filter(k => len[k].games >= 5).map(k => [k, len[k].winRate]);
       const scales = lb.length === 2 ? (lb[0][1] > lb[1][1] + 5 ? "Wins early, falls off late." : lb[1][1] > lb[0][1] + 5 ? "Gets better the longer it goes." : "Same story early or late.") : "";
@@ -599,7 +611,7 @@
           ${tile("Taken*", n(m.takenPerMin, 0), "per minute")}${tile("Self-mitigated*", n(m.mitigatedPerMin, 0), "per minute")}
           ${tile("Team damage share", pct(m.share))}${tile("Team damage taken*", pct(m.takenShare))}${tile("Share of team deaths", pct(m.deathShare))}</div>
         ${sp ? `<div class="card" style="margin-top:8px"><small class="duo-head">Damage to champions by type*</small>
-          <div class="split"><span style="width:${sp.phys}%;background:#b45309">${pct(sp.phys)} physical</span><span style="width:${sp.magic}%;background:#2563eb">${pct(sp.magic)} magic</span><span style="width:${sp.true}%;background:#6b7280">${pct(sp.true)}</span></div></div>` : ""}
+          <div class="split"><span style="width:${sp.phys}%;background:#b45309">${pct(sp.phys)} physical</span><span style="width:${sp.magic}%;background:#2563eb">${pct(sp.magic)} magic</span><span style="width:${sp.true}%;background:#6b7280">${pct(sp.true)} true</span></div></div>` : ""}
         <h2 class="cat">GOLD EFFICIENCY</h2>
         <div class="tiles">${tile("Damage per 1,000 gold*", n(m.per1000Gold, 0))}${tile("Gold per minute", n(d.overall.goldPerMin, 0))}</div>
         <h2 class="cat">FIGHTS</h2>
@@ -1300,8 +1312,10 @@
     }
 
     // ---- Games: every game, filtered, with what stood out against their usual ------------------
-    let gf = { champ: "", role: "", result: "", with: "" }, gShown = 25;
-    const gq = () => new URLSearchParams(Object.entries({ queue, ...gf, limit: gShown }).filter(([, v]) => v !== "" && v != null)).toString();
+    let gf = { champ: "", role: "", result: "", with: "" }, gLoaded = 0, gTotal = 0;
+    const GPAGE = 25;
+    const gq = (offset = 0) => new URLSearchParams(Object.entries({ queue, ...gf, offset, limit: GPAGE }).filter(([, v]) => v !== "" && v != null)).toString();
+    const moreLabel = () => `Show ${Math.min(GPAGE, gTotal - gLoaded)} more (${n(gTotal - gLoaded, 0)} left)`;
     const ago = t => { const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 14 ? `${Math.floor(d)} days ago` : date(t); };
     const fmtTag = (v, f) => f === "%" ? pct(v) : f === "s" ? signed(v) : f === "1" ? n(v, 1) : f === "2" ? n(v, 2) : n(v, 0);
     function gameCard(g, opts = {}) {
@@ -1327,29 +1341,49 @@
       const f = d.filters, sel = (k, label, opts) => `<label>${label}<select data-gf="${k}"><option value="">Any</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(gf[k]) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
       const mateName = id => { const m = members.find(x => x.id === id); return m ? nick(m.name) : id; };
       const r = d.record;
+      gLoaded = d.games.length; gTotal = d.total;
       return `<p class="note">${esc(nick(d.riotId))} · ${esc(d.queueName)} · every saved game, newest first · tags compare each game with their usual in that role</p>
         <div class="gfilters">${sel("champ", "Champion", f.champs.map(c => [c.key, `${c.champ.name} (${c.games})`]))}${sel("role", "Role", f.roles.map(x => [x.key, `${x.name} (${x.games})`]))}
           ${sel("result", "Result", [["win", "Wins"], ["loss", "Losses"]])}${sel("with", "With", [["solo", "No other ACE"]].concat(f.mates.map(m => [m.key, `${mateName(m.key)} (${m.games})`])))}</div>
         <div class="tiles">${tile("Games", n(d.total, 0))}${tile("Win rate", pct(r.winRate), rec(r))}${tile("KDA", n(r.kda, 2), r.games ? `${n(r.kills)} / ${n(r.deaths)} / ${n(r.assists)}` : "")}
           ${gf.champ ? tile("This champion", `<a href="#${esc(who)}/champ/${esc(gf.champ)}">Full page →</a>`) : ""}</div>
         <div class="gms">${d.games.map(g => gameCard(g)).join("") || `<p class="st-empty">No games match.</p>`}</div>
-        ${d.total > d.games.length ? `<button type="button" class="more" id="gmore">Show ${Math.min(25, d.total - d.games.length)} more (${n(d.total - d.games.length, 0)} left)</button>` : ""}`;
+        ${gTotal > gLoaded ? `<button type="button" class="more" id="gmore">${moreLabel()}</button>` : ""}`;
     }
     function wireGames() {
-      out.querySelectorAll("[data-gf]").forEach(s => s.addEventListener("change", () => { gf[s.dataset.gf] = s.value; gShown = 25; draw(); }));
+      out.querySelectorAll("[data-gf]").forEach(s => s.addEventListener("change", () => { gf[s.dataset.gf] = s.value; draw(); }));
       const more = document.getElementById("gmore");
-      if (more) more.addEventListener("click", () => { gShown += 25; const y = scrollY; draw().then(() => scrollTo(0, y)); });
+      if (more) more.addEventListener("click", async () => {
+        // Fetch the next page and add it under the list: no reload, the page stays where it is
+        const mine = token, list = out.querySelector(".gms");
+        more.disabled = true; more.textContent = "Loading…";
+        try {
+          const d = await get(`/v1/members/${encodeURIComponent(who)}/games?${gq(gLoaded)}`);
+          if (mine !== token || !list) return;
+          if (d.error) throw new Error(d.error);
+          list.insertAdjacentHTML("beforeend", d.games.map(g => gameCard(g)).join(""));
+          gLoaded += d.games.length; gTotal = d.total;
+          if (!d.games.length || gLoaded >= gTotal) more.remove();
+          else { more.disabled = false; more.textContent = moreLabel(); }
+        } catch (e) {
+          if (mine === token) { more.disabled = false; more.textContent = "Couldn't load more. Try again"; }
+        }
+      });
     }
 
     // ---- One champion for one player --------------------------------------------------------------
-    const vsUsual = (v, u, d = 1, better = true, unit = "") => v == null || u == null ? "" : `<em class="${(v - u) * (better ? 1 : -1) >= 0 ? "up" : "down"}">${signed(v - u, d)}${unit} vs usual</em>`;
+    const vsUsual = (v, u, d = 1, better = true, unit = "") => {
+      if (v == null || u == null) return "";
+      const diff = +(v - u).toFixed(d);                    // same as usual (after rounding) stays grey, not green
+      return `<em class="${!diff ? "" : diff * (better ? 1 : -1) > 0 ? "up" : "down"}" style="${diff ? "" : "color:#6b7280"}">${signed(v - u, d)}${unit} vs usual</em>`;
+    };
     const games = k => `${n(k, 0)} game${k === 1 ? "" : "s"}`;
     function champHtml(d) {
       if (d.error) return `<p class="note"><a href="#${esc(who)}/champions">← Every champion</a></p><p class="st-empty">${esc(d.error)}</p>`;
       dd = d.ddragon || dd;
       const s = d.summary, u = d.usual, clk = v => v == null ? "–" : mins(Math.round(v));
       const tt = (label, v, sub, extra) => `<div class="tile"><small>${label}</small><strong>${v}</strong>${sub ? `<span>${sub}</span>` : ""}${extra || ""}</div>`;
-      const months = d.months.length > 1 ? (() => { const mx = Math.max(...d.months.map(m => m.games)); return `<div class="card"><div class="months">${d.months.map(m => `<div title="${m.games} games, ${pct(m.winRate)} wins"><i style="height:${100 * m.games / mx}%;background:${m.winRate >= 50 ? "#16a34a" : "#b91c1c"}"></i>${MONTHS[+m.key.slice(5) - 1]}</div>`).join("")}</div><p class="note">Games each month, green when they won half or more</p></div>`; })() : "";
+      const months = d.months.length > 1 ? (() => { const mx = Math.max(...d.months.map(m => m.games)); const yrs = new Set(d.months.map(m => m.key.slice(0, 4))).size > 1; return `<div class="card"><div class="months">${d.months.map(m => `<div title="${MONTHS[+m.key.slice(5) - 1]} ${m.key.slice(0, 4)}: ${m.games} games, ${pct(m.winRate)} wins"><i style="height:${100 * m.games / mx}%;background:${m.winRate >= 50 ? "#16a34a" : "#b91c1c"}"></i>${MONTHS[+m.key.slice(5) - 1]}${yrs && (m === d.months[0] || m.key.endsWith("-01")) ? ` ’${m.key.slice(2, 4)}` : ""}</div>`).join("")}</div><p class="note">Games each month, green when they won half or more</p></div>`; })() : "";
       const mu = d.matchups.length ? `<div class="card wrap"><table class="t"><thead><tr><th>Against</th><th>Games</th><th>Win rate</th><th>KDA</th><th>Gold vs them @15</th><th>CS vs them @10</th></tr></thead><tbody>
         ${d.matchups.map(m => `<tr><td>${ch(m.champ)}</td><td>${m.games}</td><td class="${m.games >= 3 ? m.winRate >= 60 ? "best" : m.winRate <= 40 ? "worst" : "" : ""}">${pct(m.winRate)}</td><td>${n(m.kda, 2)}</td><td>${signed(m.gold15)}</td><td>${signed(m.cs10, 1)}</td></tr>`).join("")}</tbody></table></div>` : "";
       const clan = d.clan.length ? `<div class="card wrap"><table class="t"><thead><tr><th>Who</th><th>Games</th><th>Win rate</th><th>KDA</th><th>CS/min</th><th>Dmg/min</th><th>Gold vs laner @15</th></tr></thead><tbody>
@@ -1423,7 +1457,7 @@
             ${T.pairs.length ? `<div class="bars" style="margin-top:8px">${T.pairs.map(p => wbar(`${esc(p.a)} + ${esc(p.b)}`, p, games(p.games))).join("")}</div>` : ""}` : `<p class="st-empty">No games together here.</p>`)}</div>
           <div>${sect("AGAINST EACH OTHER", "on opposite teams", V.games ? `<div class="tiles">${tile(an, n(V.aWins, 0), "wins")}${tile(bn, n(V.games - V.aWins, 0), "wins")}</div>` : `<p class="st-empty">Never on opposite teams here.</p>`)}</div>
         </div>
-        ${T.games ? `<div class="grid2">${withVs(A, T.aWith, an)}${withVs(B, T.bWith, bn)}</div>` : ""}
+        ${T.games ? `<div class="grid2" style="margin-top:10px">${withVs(A, T.aWith, an)}${withVs(B, T.bWith, bn)}</div>` : ""}
         ${T.recent.length ? sect("LATEST GAMES TOGETHER", "", gl(T.recent)) : ""}${V.recent.length ? sect("LATEST GAMES AGAINST EACH OTHER", "", gl(V.recent, "vs")) : ""}
         <div class="grid2"><div>${sect(`${an.toUpperCase()}'S ROLES`, "", `<div class="bars">${A.roles.map(r => wbar(esc(r.name), r, games(r.games))).join("")}</div>`)}</div>
           <div>${sect(`${bn.toUpperCase()}'S ROLES`, "", `<div class="bars">${B.roles.map(r => wbar(esc(r.name), r, games(r.games))).join("")}</div>`)}</div></div>
