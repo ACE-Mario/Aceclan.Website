@@ -1391,7 +1391,10 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });
-    if (!res.ok) throw new Error(res.status === 429 ? "Too many submissions. Try again later." : "Couldn't send it. Try again in a minute.");
+    if (!res.ok) throw new Error(
+      res.status === 429 ? "Too many submissions. Try again later."
+      : res.status === 400 ? "Something's missing. Check the form and try again."
+      : "Couldn't send it. Try again in a minute.");
   }
   const TIERS = { S: "#ff7f7f", A: "#ffbf7f", B: "#ffdf7f", C: "#bfff7f", D: "#7fbfff" };
 
@@ -1593,6 +1596,16 @@
     e.preventDefault();
     const data = new FormData(applyForm);
     const games = data.getAll("games");
+    const discord = data.get("discord").trim();
+    const riot = data.get("riot").trim();
+    if (!discord) {
+      applyStatus.textContent = "Put your Discord username in.";
+      return;
+    }
+    if (!/^[^#]*\S[^#]*#\s*\S+$/.test(riot)) {
+      applyStatus.textContent = "Riot ID should look like Name#TAG.";
+      return;
+    }
     if (!games.length) {
       applyStatus.textContent = "Pick at least one game.";
       return;
@@ -1601,8 +1614,8 @@
     applyStatus.textContent = "Sending...";
     try {
       await sendToRelay("/apply", {
-        discord: data.get("discord"),
-        riot: data.get("riot"),
+        discord,
+        riot,
         games,
         rank: data.get("rank"),
         mains: data.get("mains"),
