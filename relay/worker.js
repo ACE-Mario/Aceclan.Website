@@ -6,8 +6,10 @@
 
 const ALLOWED_ORIGINS = ["https://aceclan.lol", "https://www.aceclan.lol", "http://127.0.0.1:8765"];
 const TIERS = ["S", "A", "B", "C", "D"];
+const GAMES = ["Valorant", "League"];
 const LIMIT = 5;               // max submissions per visitor...
 const WINDOW_MS = 60 * 60 * 1000; // ...per hour
+const DAILY_LIMIT = 60;        // max form posts to Discord per day, from everyone together
 const recent = new Map();
 
 function cors(origin) {
@@ -36,19 +38,49 @@ function tooMany(ip) {
   return hits.length > LIMIT;
 }
 
+// The in-memory limit above only covers one Cloudflare instance, and Cloudflare runs many,
+// so form posts are also counted in KV (STATS) per visitor per hour and for everyone per day.
+// Only allowed posts write to KV, so a spammer can't use up the KV write quota.
+async function tooManyShared(env, ip) {
+  if (!env.STATS) return false;
+  try {
+    const hour = Math.floor(Date.now() / WINDOW_MS);
+    const day = new Date().toISOString().slice(0, 10);
+    const ipKey = `rl:${ip}:${hour}`, dayKey = `rl-day:${day}`;
+    const [ipCount, dayCount] = (await Promise.all([env.STATS.get(ipKey), env.STATS.get(dayKey)]))
+      .map(v => parseInt(v, 10) || 0);
+    if (ipCount >= LIMIT || dayCount >= DAILY_LIMIT) return true;
+    await Promise.all([
+      env.STATS.put(ipKey, String(ipCount + 1), { expirationTtl: 2 * 60 * 60 }),
+      env.STATS.put(dayKey, String(dayCount + 1), { expirationTtl: 2 * 24 * 60 * 60 }),
+    ]);
+  } catch {}                                       // KV trouble shouldn't block the forms
+  return false;
+}
+
 // Trim, cap length, and never allow an empty Discord field.
 const webhookSet = url => typeof url === "string" && url.startsWith("https://");
-const clean = (value, max) => String(value ?? "").trim().slice(0, max) || "-";
+const clean = (value, max) => {
+  let s = String(value ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim();
+  if (s.length > max) {                           // cut to max without splitting an emoji in half
+    let out = "";
+    for (const ch of s) { if (out.length + ch.length > max) break; out += ch; }
+    s = out;
+  }
+  return s || "-";
+};
+// Strings only (no objects that turn into "[object Object]"), each one short.
+const names = list => (Array.isArray(list) ? list : [])
+  .filter(n => typeof n === "string" && n.trim()).slice(0, 20).map(n => clean(n, 40));
 
 function tierListEmbed(body) {
   const tiers = body.tiers && typeof body.tiers === "object" ? body.tiers : {};
   const fields = TIERS.map(t => ({
     name: t,
-    value: clean((Array.isArray(tiers[t]) ? tiers[t] : []).slice(0, 20).join(", "), 1000),
+    value: clean(names(tiers[t]).join(", "), 1000),
   }));
-  if (Array.isArray(body.unranked) && body.unranked.length) {
-    fields.push({ name: "Not ranked", value: clean(body.unranked.slice(0, 20).join(", "), 1000) });
-  }
+  const unranked = names(body.unranked);
+  if (unranked.length) fields.push({ name: "Not ranked", value: clean(unranked.join(", "), 1000) });
   if (fields.every(f => f.value === "-")) return null;
   return {
     username: "ACE Tier Lists",
@@ -57,7 +89,10 @@ function tierListEmbed(body) {
 }
 
 function applicationEmbed(body) {
-  if (!String(body.discord ?? "").trim() || !String(body.riot ?? "").includes("#")) return null;
+  const games = (Array.isArray(body.games) ? body.games : [body.games]).filter(g => GAMES.includes(g));
+  if (typeof body.discord !== "string" || !body.discord.trim()) return null;
+  if (typeof body.riot !== "string" || !/^[^#]*\S[^#]*#\s*\S+\s*$/.test(body.riot)) return null;
+  if (!games.length) return null;
   const field = (name, value, max, inline = true) => ({ name, value: clean(value, max), inline });
   return {
     username: "ACE Applications",
@@ -67,7 +102,7 @@ function applicationEmbed(body) {
       fields: [
         field("Discord", body.discord, 40),
         field("Riot ID", body.riot, 40),
-        field("Games", Array.isArray(body.games) ? body.games.join(", ") : body.games, 40),
+        field("Games", [...new Set(games)].join(", "), 40),
         field("Rank", body.rank, 60),
         field("Mains", body.mains, 100),
         field("Why do you want to join?", body.why, 800, false),
@@ -104,9 +139,8 @@ export default {
     }[path];
     if (!route) return reply(origin, 404, "Unknown form");
 
-    if (tooMany(request.headers.get("CF-Connecting-IP") || "unknown")) {
-      return reply(origin, 429, "Too many submissions, try again later");
-    }
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (tooMany(ip)) return reply(origin, 429, "Too many submissions, try again later");
 
     let body;
     try {
@@ -119,6 +153,7 @@ export default {
     const [webhook, build] = route;
     const payload = build(body);
     if (!payload) return reply(origin, 400, "Missing details");
+    if (await tooManyShared(env, ip)) return reply(origin, 429, "Too many submissions, try again later");
 
     const res = await fetch(webhook, {
       method: "POST",
