@@ -929,7 +929,7 @@
   .pf-icon img { width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--glow, #7c3aed); }
   .pf-icon span { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); background: #1a1d29;
     border: 1px solid #2e2f3e; border-radius: 999px; padding: 0 8px; font-size: 0.75rem; color: #9ca3af; white-space: nowrap; }
-  .pf-head h2 { margin: 0; font-size: 1.6rem; color: #e8e8e8; letter-spacing: 1px; }
+  .pf-head h2 { margin: 0; font-size: 1.6rem; color: #e8e8e8; letter-spacing: 1px; text-align: left; overflow-wrap: anywhere; }
   .pf-head .tagline { color: #6b7280; }
   .pf-queues { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
   .pf-queue { background: #151823; border: 1px solid #2e2f3e; border-left: 3px solid var(--qc, #2e2f3e);
@@ -1035,10 +1035,11 @@
   .mx-runes { display: grid; grid-template-columns: 1fr; gap: 2px; }
   .mx-runes img { width: 20px; height: 20px; border-radius: 4px; display: block; background: #0d0f14; }
   .mx-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mx-name button { background: none; border: none; padding: 0; font: inherit; color: #a78bfa; font-weight: 700; cursor: pointer; }
+  .mx-name button { background: none; border: none; padding: 0; font: inherit; color: #a78bfa; font-weight: 700; cursor: pointer;
+    display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
   .mx-name button:hover { text-decoration: underline; }
   .mx-row:not(.ace) .mx-name button { color: inherit; font-weight: 600; }
-  .mx-name small { display: block; color: #6b7280; font-size: 0.75rem; }
+  .mx-name small { display: block; color: #6b7280; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; }
   .mx-kda b { color: #e8e8e8; }
   .mx-kda, .mx-cs { color: #9ca3af; text-align: center; line-height: 1.3; }
   .mx-cs small, .mx-kda small { display: block; font-size: 0.72rem; }
@@ -2065,7 +2066,7 @@
 
     // Full scoreboard of one game.
     async function openMatch(id) {
-      const back = current;
+      const back = current, backHash = location.hash.startsWith("#someone/") ? location.hash : location.pathname + location.search;
       overlay.hidden = false;
       overlay.scrollTop = 0;
       history.replaceState(null, "", "#match/" + encodeURIComponent(id));
@@ -2086,14 +2087,15 @@
       const mins = Math.max(m.duration / 60, 1);
       const maxDmg = Math.max(...m.players.map(x => x.damage || 0), 1);
       const ours = back && m.players.find(x => x.ace === back.riotId);
+      const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
       const team = t => {
         const ps = m.players.filter(x => x.team === t.teamId);
         const kills = ps.reduce((a, x) => a + x.kills, 0), gold = ps.reduce((a, x) => a + (x.gold || 0), 0);
         const o = t.objectives || {};
-        const res = m.remake ? "remake" : t.win ? "win" : "loss";
+        const res = m.remake || t.unknown ? "remake" : t.win ? "win" : "loss";
         return `<div class="mx-team ${res}">
-          <div class="mx-team-head"><span><b>${m.remake ? "Remake" : t.win ? "Victory" : "Defeat"}</b> · ${t.teamId === 100 ? "Blue" : "Red"} side</span>
-            <span>${kills} kills · ${short(gold)} gold · ${o.tower ?? 0} towers · ${o.dragon ?? 0} dragons · ${o.baron ?? 0} barons${o.horde ? ` · ${o.horde} grubs` : ""}</span>
+          <div class="mx-team-head"><span>${t.unknown ? "" : `<b>${m.remake ? "Remake" : t.win ? "Victory" : "Defeat"}</b> · `}${t.teamId === 100 ? "Blue side" : t.teamId === 200 ? "Red side" : `Team ${esc(t.teamId)}`}</span>
+            <span>${n(kills, "kill")} · ${short(gold)} gold${t.unknown ? "" : ` · ${n(o.tower ?? 0, "tower")} · ${n(o.dragon ?? 0, "dragon")} · ${n(o.baron ?? 0, "baron")}`}${o.horde ? ` · ${n(o.horde, "grub")}` : ""}</span>
             ${t.bans.length ? `<span>Bans <span class="mx-bans">${t.bans.map(c => champImg(c) ? `<img src="${champImg(c)}" alt="${esc(c.name)}" title="${esc(c.name)}">` : "").join("")}</span></span>` : ""}</div>
           ${ps.map(x => `<div class="mx-row${x.ace ? " ace" : ""}">
             ${champPic(x.champ, x.level, `${x.champ.name}, level ${x.level}`)}
@@ -2111,11 +2113,12 @@
         ${back ? `<button type="button" class="pf-back">← Back to ${esc(back.riotId.split("#")[0])}</button>` : ""}
         <div class="mx-head"><h2>${esc(m.queue)}</h2>
           <span>${Math.floor(m.duration / 60)}:${String(m.duration % 60).padStart(2, "0")} · ${when}${ours && !m.remake ? ` · ${esc(ours.name)} ${m.teams.find(t => t.teamId === ours.team)?.win ? "won" : "lost"}` : ""}</span></div>
-        ${m.teams.sort((a, b) => (ours && b.teamId === ours.team) - (ours && a.teamId === ours.team)).map(team).join("")}
+        ${m.teams.concat([...new Set(m.players.map(x => x.team))].filter(id => !m.teams.some(t => t.teamId === id))
+            .map(id => ({ teamId: id, win: null, unknown: true, bans: [], objectives: {} }))).sort((a, b) => (ours && b.teamId === ours.team) - (ours && a.teamId === ours.team)).map(team).join("")}
         <p class="pf-foot">ACE players are highlighted. Tap any name to see their profile.</p>`;
       body.querySelector(".pf-back")?.addEventListener("click", () => {
         current = back;
-        history.replaceState(null, "", "#player/" + encodeURIComponent(back.riotId));
+        history.replaceState(null, "", back.outsider ? backHash : "#player/" + encodeURIComponent(back.riotId));
         drawProfile();
       });
       body.querySelectorAll(".mx-name button").forEach(b => b.addEventListener("click", () => {
@@ -2291,7 +2294,7 @@
       if (!since) box.querySelector("input[type=date]").value = "";
       const query = since ? `since=${Math.floor(since)}` : `games=${n}`;
       const out = box.querySelector(".out");
-      const hm = s => `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
+      const hm = s => { const t = Math.round(s / 60); return `${Math.floor(t / 60)} h ${t % 60} min`; };
       out.innerHTML = "Counting…";
       while (ask === timeAsk && current === d && !box.hidden) {
         let r;
