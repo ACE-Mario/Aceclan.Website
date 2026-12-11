@@ -130,7 +130,7 @@
     const fix = (n, d = 1) => Number.isFinite(n) ? n.toFixed(d) : "-";
     const k = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(Math.round(n));
     const hours = s => s >= 3600 ? `${fix(s / 3600, 1)}h` : `${Math.round(s / 60)}m`;
-    const ago = t => { const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} days ago` : new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); };
+    const ago = t => { if (!t) return "-"; const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} days ago` : new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); };
     const hero = id => HEROES[id] || [`Hero ${id}`, "", "#4b5563"];
     const heroImg = (id, cls = "hicon") => { const h = hero(id); return h[1] ? `<img class="${cls}" src="${IMG}${h[1]}" alt="${esc(h[0])}" title="${esc(h[0])}" loading="lazy" style="background:${h[2]}33">` : `<span class="${cls}" title="${esc(h[0])}"></span>`; };
     const rankName = r => r && (r.tier ?? r.rank) ? `${RANKS[r.tier ?? r.rank] || "Rank " + (r.tier ?? r.rank)} ${r.subrank || ""}`.trim() : "Unranked";
@@ -193,8 +193,8 @@
       const list = [...members].sort((x, y) => fn(y) - fn(x));
       out.innerHTML = `
         <div class="tiles">
-          <div class="tile"><b>${a.matches}</b><span>games played by ACE</span></div>
-          <div class="tile"><b class="${a.wr >= 50 ? "good" : "bad"}">${a.wr}%</b><span>clan win rate</span></div>
+          <div class="tile"><b>${a.matches}</b><span>member games (a game two of us played counts twice)</span></div>
+          <div class="tile"><b class="${!a.matches ? "" : a.wr >= 50 ? "good" : "bad"}">${a.matches ? a.wr + "%" : "-"}</b><span>win rate across member games</span></div>
           <div class="tile"><b>${hours(a.time)}</b><span>time in the Cursed Apple</span></div>
           <div class="tile"><b>${ch[0] ? esc(hero(ch[0].id)[0]) : "-"}</b><span>most played hero</span></div>
         </div>
@@ -236,9 +236,9 @@
           ${rankHtml(m.rank)}</div>
         <div class="tiles">
           <div class="tile"><b>${t.matches}</b><span>games · ${hours(t.time)} played</span></div>
-          <div class="tile"><b class="${t.wr >= 50 ? "good" : "bad"}">${t.matches ? t.wr + "%" : "-"}</b><span>${t.wins} wins, ${t.matches - t.wins} losses</span></div>
-          <div class="tile"><b>${t.matches ? fix(t.kda, 2) : "-"}</b><span>KDA · ${t.matches ? `${fix(t.kills / t.matches)} / ${fix(t.deaths / t.matches)} / ${fix(t.assists / t.matches)}` : ""}</span></div>
-          <div class="tile"><b>${t.matches ? k(t.spm) : "-"}</b><span>souls per minute · ${k(t.dpm)} dmg/min</span></div>
+          <div class="tile"><b class="${!t.matches ? "" : t.wr >= 50 ? "good" : "bad"}">${t.matches ? t.wr + "%" : "-"}</b><span>${t.wins} wins, ${t.matches - t.wins} losses</span></div>
+          <div class="tile"><b>${t.matches ? fix(t.kda, 2) : "-"}</b><span>KDA${t.matches ? ` · ${fix(t.kills / t.matches)} / ${fix(t.deaths / t.matches)} / ${fix(t.assists / t.matches)}` : ""}</span></div>
+          <div class="tile"><b>${t.matches ? k(t.spm) : "-"}</b><span>souls per minute${t.matches ? ` · ${k(t.dpm)} dmg/min` : ""}</span></div>
         </div>
         <h2>HEROES</h2>${heroTable(m.heroes, false)}
         <h2>PLAYED WITH ACE <small>games on the same team as another ACE member</small></h2><div id="mates"><p class="msg">Loading…</p></div>
@@ -249,7 +249,7 @@
         const el = document.getElementById("mates"), gl = document.getElementById("games"); if (!el || !gl) return;
         el.innerHTML = mates == null ? `<p class="msg">Couldn't load this right now.</p>` : mates.length ? `<div class="mates">${mates.map(r => `<div class="mate">
           <b><a href="#player/${esc(r.member)}">${esc(short(byId.get(r.member)?.name || r.member))}</a></b>
-          <span>${r.games} games together · <span class="${pct(r.wins, r.games) >= 50 ? "good" : "bad"}">${pct(r.wins, r.games)}% won</span></span></div>`).join("")}</div>`
+          <span>${r.games} ${r.games === 1 ? "game" : "games"} together · <span class="${pct(r.wins, r.games) >= 50 ? "good" : "bad"}">${pct(r.wins, r.games)}% won</span></span></div>`).join("")}</div>`
           : `<p class="msg">No games with another ACE member yet.</p>`;
         if (games == null) { gl.innerHTML = `<p class="msg">Couldn't load matches right now.</p>`; return; }
         let shown = 0;
