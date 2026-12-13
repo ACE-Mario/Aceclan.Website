@@ -2,7 +2,7 @@
   "_help": "Game switches for aceclan.lol. Change \"on\" to true or false and save: the header's Games menu, the home page and that game's pages follow (live about a minute after it's pushed). Order here = order in the menu. \"pages\" = a game's extra pages (menu links + tabs on its pages).",
   "games": [
     { "id": "league",         "on": true,  "name": "League",         "full": "League of Legends", "color": "#c89b3c", "path": "stats/",
-      "pages": [ { "name": "Stats", "path": "stats/" }, { "name": "Duos", "path": "combos/" }, { "name": "Played with", "path": "played-with/" } ] },
+      "pages": [ { "name": "Stats", "path": "stats/" }, { "name": "Duos", "path": "combos/" }, { "name": "Played with", "path": "played-with/" }, { "name": "The web", "path": "web/" } ] },
     { "id": "valorant",       "on": true,  "name": "Valorant",                                    "color": "#ff4655", "path": "#ladder" },
     { "id": "deadlock",       "on": true,  "name": "Deadlock",                                    "color": "#d4a24c", "path": "deadlock/" },
     { "id": "clash-royale",   "on": false, "name": "Clash Royale",                                "color": "#4a90e2", "path": "clash-royale/" },
