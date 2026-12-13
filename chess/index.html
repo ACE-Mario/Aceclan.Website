@@ -20,13 +20,6 @@
   }
   h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
   a { color: var(--accent-soft); }
-  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1100px; margin: 0 auto; }
-  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
-    color: var(--text); text-decoration: none; }
-  .nav .logo span { color: #a78bfa; }
-  .nav .links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
-  .nav .links a { color: var(--mid); text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
-  .nav .links a:hover, .nav .links a.on { color: var(--text); }
   main { max-width: 1000px; margin: 0 auto 80px; padding: 10px 16px 0; }
   .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
     font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 6px; }
@@ -129,14 +122,12 @@
     .grid2 { grid-template-columns: 1fr; }
     .game { grid-template-columns: 6px 1fr 1fr; }
     .game .opt { display: none; }
-    .nav .links { gap: 10px; }
     .seg { margin-left: 0; }
   }
 </style>
 </head>
 <body>
-<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
-  <div class="links"><a href="../stats/">League</a><a href="../deadlock/">Deadlock</a><a class="on" href="./">Chess</a><a href="../">← Back to the site</a></div></div>
+<header id="ace-nav" data-page="chess"></header>
 
 <main>
   <h1 class="section-title">CHESS</h1>
@@ -523,5 +514,6 @@
     load().catch(e => { console.error(e); out.innerHTML = `<p class="msg">Couldn't reach Chess.com right now. Try again later.</p>`; });
   })();
 </script>
+<script src="/nav.js" defer></script>
 </body>
 </html>

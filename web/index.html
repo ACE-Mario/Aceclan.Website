@@ -16,13 +16,6 @@
   }
   h1, h2, h3 { font-family: var(--display); }
   a { color: var(--accent-3); }
-  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1280px; margin: 0 auto; }
-  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
-    color: #e8e8e8; text-decoration: none; }
-  .nav .logo span { color: #a78bfa; }
-  .nav .links { display: flex; gap: 18px; }
-  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; white-space: nowrap; }
-  .nav .links a:hover, .nav .links a.on { color: #e8e8e8; }
   main { max-width: 1280px; margin: 0 auto 60px; padding: 0 16px; }
   .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
     font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 4px; }
@@ -102,7 +95,6 @@
   @media (max-width: 640px) {
     .section-title { font-size: 1.8rem; letter-spacing: 3px; gap: 10px; }
     .tiles { grid-template-columns: repeat(2, 1fr); }
-    .nav .links { gap: 10px; } .nav .links a { font-size: 0.78rem; }
     .stage { height: 64vh; }
     .bar input { width: 130px; }
     .help, .legend { display: none; }
@@ -111,8 +103,7 @@
 </style>
 </head>
 <body>
-<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
-  <div class="links"><a href="../stats/">Stats</a><a href="../played-with/">Played with</a><a class="on" href="./">Web</a><a href="../">← Back</a></div></div>
+<header id="ace-nav" data-page="web"></header>
 
 <main>
   <h1 class="section-title">THE ACE WEB</h1>
@@ -579,5 +570,6 @@
     load().then(start);
   })();
 </script>
+<script src="/nav.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,13 @@
+{
+  "_help": "Game switches for aceclan.lol. Change \"on\" to true or false and save: the header's Games menu, the home page and that game's pages follow (live about a minute after it's pushed). Order here = order in the menu. \"pages\" = a game's extra pages (menu links + tabs on its pages).",
+  "games": [
+    { "id": "league",         "on": true,  "name": "League",         "full": "League of Legends", "color": "#c89b3c", "path": "stats/",
+      "pages": [ { "name": "Stats", "path": "stats/" }, { "name": "Duos", "path": "combos/" }, { "name": "Played with", "path": "played-with/" }, { "name": "The web", "path": "web/" } ] },
+    { "id": "valorant",       "on": true,  "name": "Valorant",                                    "color": "#ff4655", "path": "valorant/" },
+    { "id": "deadlock",       "on": true,  "name": "Deadlock",                                    "color": "#d4a24c", "path": "deadlock/" },
+    { "id": "clash-royale",   "on": false, "name": "Clash Royale",                                "color": "#4a90e2", "path": "clash-royale/" },
+    { "id": "clash-of-clans", "on": false, "name": "Clash of Clans",                              "color": "#f59e0b", "path": "clash-of-clans/" },
+    { "id": "chess",          "on": false, "name": "Chess",          "full": "Chess.com",         "color": "#7cb35b", "path": "chess/" },
+    { "id": "cs2",            "on": false, "name": "CS2",            "full": "Counter-Strike 2",  "color": "#de9b35", "path": "cs2/" }
+  ]
+}
