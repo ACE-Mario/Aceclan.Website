@@ -1,0 +1,53 @@
+# aceclan.lol: overview for Claude
+
+Read this first. It says what every page and file does and where its data comes from, so you can answer "what
+does X do" or find the code to change without reading every page. `README.md` has run-locally steps.
+
+**Keep it current:** any PR that adds, moves or removes a page or file, or changes which API a page uses, updates
+this file in the same PR.
+
+## What the site is
+
+The main ACE Clan site: League (and some Valorant) profiles and stats for the clan. Static GitHub Pages, no build
+step. Each page is ONE self-contained `index.html` with its CSS and JS inside it (the home and stats pages are big:
+~130-155 KB each, so search them with grep rather than reading them whole). The PC's auto deploy pulls `main`, and
+GitHub Pages serves it, so merges go live by themselves.
+
+Data comes from the **RIOT API** on the clan PC (`riot.aceclan.lol`, or `http://localhost:5080` when the page is
+opened on localhost; the `RIOT` constant in each page). That program (Flask `server.py`, `clan_api` = `/v1`,
+`clan_stats.py`, `stats_more.py`, `stats_games.py`) lives on the PC in `G:\AceClan\riot.aceclan.lol`, local git only,
+not in this repo. When it's offline pages say so; the home page falls back to typed-in ranks.
+
+## Pages
+
+| Path | URL | What it is | Data it reads |
+| --- | --- | --- | --- |
+| `index.html` | aceclan.lol | Home and public landing page: hero + live game banner, player cards (`const players = [` list, ~line 1237), Ladder (League solo/duo + Valorant), Recent games feed, By the numbers totals, player profiles (`#player/<id>`), game scoreboards (`#match/<id>`), tier list maker, Apply form, visitor counter | `/players`, `/player/<id>`, `/live`, `/v1/stats`, `/v1/deadlock`; forms + visit count via the relay |
+| `stats/` | /stats | Clan stats: records, leaderboards, tabs (`TABS` ~line 286: Overview, Games, What wins games, Champions, Builds & runes, Laning & leads, Jungle & support, Fighting, Objectives & vision, Teamwork & comms, Form & habits, Ranked/challenges/mastery, Highlights, #yearinlol), replays (`#replay/<match>`), games list (`#<member>/games`), champion pages (`#<member>/champ/<key>`), compare (`#compare/<a>/<b>`), Arena view | `/v1/members`, `/v1/members/<id>/stats`, `/v1/stats`, `/v1/matches/...`, `/v1/compare/...`; when the PC is off, the relay's hourly copy (`/snapshot/<group>`) with an "as of" note |
+| `combos/` | /combos | Duos & squads win rates | `/combos` |
+| `played-with/` | /played-with | Any player's games with or against ACE | `/v1/played-with`, `/v1/played-with/regulars` |
+| `web/` | /web | The ACE web: 3D canvas map of everyone ACE played with (orbits, crews, strongest links, Grow replay); `web/sample.json` = made-up data, only via `?sample` or the offline button | `/v1/played-with/web` (route in played_with.py) |
+| `deadlock/` | /deadlock | Deadlock ranks, heroes, games together, recent matches (Steam ids in the API's `data\deadlock.json`) | `/v1/deadlock` |
+| `chess/` | /chess | Chess.com stats: squad board per time control, rating history chart (12 months / all time), ACE head-to-head, player pages (`#player/<slug>`: openings, how games end, vs ACE, recent games), look up any username (`#u/<name>`). Browser calls api.chess.com directly (no key, no PC part); game months cached in localStorage | players with `chesscom` from `/v1/players`, fallback `chess/players.json`; api.chess.com |
+| `download/` | /download | Unlisted downloads (keep `noindex`): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json` (deprecated app), Hypixel mod (reads hypixel.aceclan.lol/mod/latest.json) | static files |
+| `downloads/` | /downloads | Redirect to /download | |
+| `relay/worker.js` | not served | Cloudflare Worker "ace-relay": forwards tier lists + applications to Discord webhooks (Worker secrets), visit count + rate limits in KV `STATS`, hourly stats copy (cron `0 * * * *` reads riot `/v1/snapshot`, PC file `clan_snapshot.py`; served at `/snapshot/<group>`). Changes need pasting into Cloudflare by the person | |
+| `CNAME` | | GitHub Pages custom domain | |
+
+## How other things land here
+
+- **ACE Overlay** (League tray app, source on the PC in `G:\AceClan\overlay`, local git only): its `publish.py`
+  copies `ACE-Overlay.exe` + `overlay.json` into `download/`; the overlay's update check reads `overlay.json`.
+  Ask before pushing this repo after an overlay build.
+- **Hypixel mod**: the jar lives on hypixel.aceclan.lol; this site's download page only reads its `latest.json`.
+- Player list changes: edit `players` in `index.html` (the PC also has `G:\AceClan\tools\site_editor.py` for it).
+
+## Rules to keep
+
+- The home page is the answer when strangers ask in game "can we join aceclan": KEEP the "Recruiting" tag and
+  Apply form, in a joking tone (ACE is a friends' joke clan, never a serious recruitment pitch or esports team).
+- Keep Valorant content on the home page.
+- The home page must NOT link to games.aceclan.lol or hypixel.aceclan.lol.
+- Never send real test form submissions (they post to Discord). Test the Worker in Node with mocks, and test pages
+  with Playwright `page.route` mocks for `riot.aceclan.lol` and the relay (the cloud can't reach the PC).
+- Riot's `totalTimeCCDealt` is broken; CC stats use `timeCCingOthers`.

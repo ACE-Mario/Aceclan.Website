@@ -9,10 +9,12 @@ self-contained `index.html` (its CSS and JS inside it).
 | `stats/` | /stats | Clan records and per-player stats, #yearinlol, game replays (`#replay/<match>`), every game with filters (`#<member>/games`), champion pages (`#<member>/champ/<champion key>`), two players side by side (`#compare/<member>/<member>`) |
 | `combos/` | /combos | Duos & squads win rates |
 | `played-with/` | /played-with | Anyone's games with or against ACE |
+| `web/` | /web | The ACE web: 3D map of everyone ACE has played with (orbits, crews, strongest links, a Grow replay), from the RIOT API's `/v1/played-with/web`. `web/sample.json` is made-up data shown only when someone picks it while live stats are offline (or with `?sample`) |
 | `deadlock/` | /deadlock | Deadlock stats (ranks, heroes, games with other ACE members, recent matches), from the RIOT API's `/v1/deadlock` (it reads deadlock-api.com). Who's on it: `data\deadlock.json` in the RIOT API on the clan PC |
+| `chess/` | /chess | Chess.com stats (ratings, rating history chart, openings, how games end, ACE head-to-head, recent games, look up any username). The browser calls Chess.com's public API directly (no key, no PC part). Who's on it: players with a `chesscom` username in Jerry's Players tab, read from the RIOT API's `/v1/players`; falls back to `chess/players.json` when the PC is off. Game months are cached in localStorage |
 | `download/` | /download | Unlisted downloads page (noindex): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json`, and the Hypixel mod (read from hypixel.aceclan.lol/mod/latest.json) |
 | `downloads/` | /downloads | Redirect to /download (common typo) |
-| `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord and keeps the visit count. Changes here need redeploying in Cloudflare |
+| `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord, keeps the visit count, and keeps an hourly copy of the main stats (cron `0 * * * *`, from riot.aceclan.lol/v1/snapshot) that /stats shows when the clan PC is off. Changes here need redeploying in Cloudflare |
 
 Live data comes from the RIOT API on the clan PC (`riot.aceclan.lol`, or `localhost:5080` when the page is
 opened on localhost). When it's offline the pages say so and the home page keeps the typed-in ranks.
