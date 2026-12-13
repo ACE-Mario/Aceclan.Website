@@ -308,7 +308,7 @@
         </div>
         <h2>HEROES</h2>${heroTable(m.heroes, false)}
         <h2>PLAYED WITH ACE <small>games on the same team as another ACE member</small></h2><div id="mates"><p class="msg">Loading…</p></div>
-        <h2>BUILDS YOU WIN WITH <small>every item you've bought on a hero, against your usual win rate on it</small></h2>
+        <h2>BUILDS YOU WIN WITH <small>every item you've bought on a hero, against your usual win rate on it in the same games</small></h2>
         <div id="builds"><p class="msg">Loading…</p></div>
         <h2>RECENT MATCHES <small>click one for the full scoreboard, items and souls graph</small></h2><div id="games"><p class="msg">Loading…</p></div>`;
       loadBuilds(m);
@@ -348,7 +348,8 @@
         const el = document.getElementById("builds"); if (!el) return;
         mergeHeroes(j.heroInfo);
         const heroes = (j.heroes || []).filter(h => h.games && h.items.length);
-        if (!heroes.length) { el.innerHTML = `<p class="msg">No item data yet.</p>`; return; }
+        const wait = j.pending ? `Reading ${j.pending} more of your matches in the background, so check back in a few minutes.` : "";
+        if (!heroes.length) { el.innerHTML = `<p class="msg">${wait || "No item data yet."}</p>`; return; }
         const info = j.itemInfo || {};
         let pick = heroes[0].hero;
         const draw = () => {
@@ -372,7 +373,7 @@
                 <div><h4>You win more with</h4>${up.length ? up.map(row).join("") : `<p class="dim">Nothing stands out yet.</p>`}</div>
                 <div><h4>You lose more with</h4>${down.length ? down.map(row).join("") : `<p class="dim">Nothing stands out yet.</p>`}</div>
               </div>
-              <p class="dim" style="font-size:.78rem;margin-top:8px">Items bought in at least ${minG} games. Late-game items look better partly because long games are often won games.</p>
+              <p class="dim" style="font-size:.78rem;margin-top:8px">From your last ${j.matches} matches${wait ? ` (${wait.charAt(0).toLowerCase() + wait.slice(1, -1)})` : ""}. Items bought in at least ${minG} games. Late-game items look better partly because long games are often won games.</p>
             </div>`;
           el.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { pick = +b.dataset.h; draw(); });
         };
