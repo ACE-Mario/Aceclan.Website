@@ -17,7 +17,7 @@
   const DEFAULT = [
     { id: "league", name: "League", full: "League of Legends", on: true, color: "#c89b3c", path: "stats/",
       pages: [{ name: "Stats", path: "stats/" }, { name: "Duos", path: "combos/" }, { name: "Played with", path: "played-with/" }, { name: "The web", path: "web/" }] },
-    { id: "valorant", name: "Valorant", on: true, color: "#ff4655", path: "#ladder" },
+    { id: "valorant", name: "Valorant", on: true, color: "#ff4655", path: "valorant/" },
     { id: "deadlock", name: "Deadlock", on: true, color: "#d4a24c", path: "deadlock/" },
   ];
   const KEY = "ace-games";
@@ -117,7 +117,7 @@
       + (off.length ? " { display: none !important; }\n" : "")
       // Per-game bits on the home page's player cards.
       + (off.includes("league") ? "html.off-league .player-card .lol-rank, html.off-league .player-card .mastery:not(.dl-heroes) { display: none !important; }\n" : "")
-      + (off.includes("valorant") ? "html.off-valorant .player-card .val-rank, html.off-valorant .player-card .rank:has(.agent) { display: none !important; }\n" : "")
+      + (off.includes("valorant") ? "html.off-valorant .player-card .val-rank, html.off-valorant .player-card .rank:has(.agent), html.off-valorant .player-card .val-link { display: none !important; }\n" : "")
       + (off.includes("deadlock") ? "html.off-deadlock .player-card .dl-rank, html.off-deadlock .player-card .dl-heroes, html.off-deadlock .player-card .dl-link { display: none !important; }\n" : "");
 
     // Lists of game names on a page, e.g. the home hero line.

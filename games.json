@@ -3,7 +3,7 @@
   "games": [
     { "id": "league",         "on": true,  "name": "League",         "full": "League of Legends", "color": "#c89b3c", "path": "stats/",
       "pages": [ { "name": "Stats", "path": "stats/" }, { "name": "Duos", "path": "combos/" }, { "name": "Played with", "path": "played-with/" }, { "name": "The web", "path": "web/" } ] },
-    { "id": "valorant",       "on": true,  "name": "Valorant",                                    "color": "#ff4655", "path": "#ladder" },
+    { "id": "valorant",       "on": true,  "name": "Valorant",                                    "color": "#ff4655", "path": "valorant/" },
     { "id": "deadlock",       "on": true,  "name": "Deadlock",                                    "color": "#d4a24c", "path": "deadlock/" },
     { "id": "clash-royale",   "on": false, "name": "Clash Royale",                                "color": "#4a90e2", "path": "clash-royale/" },
     { "id": "clash-of-clans", "on": false, "name": "Clash of Clans",                              "color": "#f59e0b", "path": "clash-of-clans/" },
