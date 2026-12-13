@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACE Chess stats</title>
+<meta name="description" content="Chess.com stats for the ACE Clan: ratings, rating history, openings, games and head-to-head.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --accent: #7cb35b; --accent-soft: #a9d68c; --card: #151823; --line: #2e2f3e; --dim: #6b7280; --mid: #9ca3af; --text: #e8e8e8;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263; }
+  body {
+    background: radial-gradient(ellipse at 50% -20%, rgba(124, 179, 91, 0.18), transparent 60%), #0d0f14;
+    background-attachment: fixed; color: var(--text); font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
+  a { color: var(--accent-soft); }
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1100px; margin: 0 auto; }
+  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
+    color: var(--text); text-decoration: none; }
+  .nav .logo span { color: #a78bfa; }
+  .nav .links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
+  .nav .links a { color: var(--mid); text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
+  .nav .links a:hover, .nav .links a.on { color: var(--text); }
+  main { max-width: 1000px; margin: 0 auto 80px; padding: 10px 16px 0; }
+  .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
+    font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 6px; }
+  .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
+    background: linear-gradient(90deg, transparent, var(--accent)); }
+  .section-title::after { transform: scaleX(-1); }
+  .sub { color: var(--mid); text-align: center; margin-bottom: 14px; }
+  .msg { color: var(--mid); text-align: center; padding: 18px; }
+  h2 { font-size: 1.3rem; letter-spacing: 2px; margin: 30px 0 10px; color: var(--text); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h2 small { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.8rem; color: var(--dim); letter-spacing: 0; font-weight: 400; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile b { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.7rem; line-height: 1.1; }
+  .tile span { color: var(--mid); font-size: 0.85rem; }
+  .good { color: #86efac; } .bad { color: #fca5a5; } .dim { color: var(--dim); }
+  .seg { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+  .seg button, .back { background: #1a1d29; border: 1px solid var(--line); border-radius: 6px; color: var(--mid); font: inherit;
+    font-size: 0.8rem; padding: 3px 10px; cursor: pointer; letter-spacing: 0; }
+  .seg button.on, .seg button:hover, .back:hover { color: var(--text); border-color: var(--accent); }
+  .lookup { display: flex; gap: 6px; justify-content: center; margin-bottom: 18px; flex-wrap: wrap; }
+  .lookup input { background: #1a1d29; border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: inherit; padding: 5px 12px; width: 240px; }
+  .lookup input:focus { outline: none; border-color: var(--accent); }
+  .lookup button { background: #1a1d29; border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: inherit; padding: 5px 14px; cursor: pointer; }
+  .lookup button:hover { border-color: var(--accent); }
+  .board { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: grid; grid-template-columns: 28px 48px minmax(140px, 1.4fr) 110px 120px 70px minmax(150px, 1fr); gap: 10px;
+    align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+    color: inherit; text-decoration: none; }
+  .row:hover { border-color: var(--accent); }
+  .row .pos { font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; color: var(--dim); text-align: center; }
+  .av { width: 48px; height: 48px; border-radius: 8px; background: #0d0f14; object-fit: cover; display: block; }
+  .av.ph { display: grid; place-items: center; font-family: 'Rajdhani', sans-serif; font-size: 1.5rem; color: var(--accent-soft); border: 1px solid var(--line); }
+  .row .nm b { display: block; font-size: 1.05rem; }
+  .row .nm span { color: var(--dim); font-size: 0.8rem; }
+  .stat b { display: block; font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; line-height: 1.1; }
+  .stat span { color: var(--dim); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
+  .others { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.8rem; color: var(--mid); }
+  .others i { font-style: normal; color: var(--dim); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .wdl { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 2px; margin-top: 3px; background: #0d0f14; }
+  .wdl i { display: block; } .wdl .w { background: #16a34a; } .wdl .d { background: #6b7280; } .wdl .l { background: #dc2626; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; color: var(--dim); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px;
+    padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 6px 8px; border-bottom: 1px solid #1d2030; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  .scroll { overflow-x: auto; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid2 h3 { font-size: 1rem; letter-spacing: 2px; color: var(--mid); margin-bottom: 4px; }
+  .h2h td.cell { text-align: center; font-variant-numeric: tabular-nums; }
+  .h2h td.self { background: #0d0f14; }
+  .h2h th.rot { text-align: center; }
+  .games { display: flex; flex-direction: column; gap: 6px; }
+  .game { display: grid; grid-template-columns: 6px 1.5fr 1.4fr 0.8fr 0.7fr 0.6fr; gap: 12px; align-items: center; background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px 6px 0; overflow: hidden; font-size: 0.9rem; color: inherit; text-decoration: none; }
+  .game:hover { border-color: var(--accent); }
+  .game .edge { align-self: stretch; background: #4b5563; }
+  .game.W .edge { background: #16a34a; } .game.L .edge { background: #dc2626; }
+  .game .when { font-size: 0.8rem; color: var(--mid); line-height: 1.3; }
+  .game .when b { display: block; color: var(--text); font-size: 0.9rem; }
+  .game .k { color: var(--dim); font-size: 0.75rem; display: block; line-height: 1.1; }
+  .game .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 4px;
+    padding: 0 6px; background: rgba(124, 179, 91, 0.18); color: var(--accent-soft); }
+  .who { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 14px 0; }
+  .who .av { width: 72px; height: 72px; border-radius: 10px; }
+  .who h2 { margin: 0; font-size: 2rem; }
+  .mates { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .mate { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  .mate b { display: block; } .mate span { color: var(--mid); font-size: 0.85rem; }
+  .more { display: block; margin: 12px auto 0; background: #1a1d29; border: 1px solid var(--line); border-radius: 6px; color: var(--text);
+    font: inherit; padding: 6px 18px; cursor: pointer; }
+  .note { color: var(--dim); font-size: 0.82rem; margin-top: 26px; text-align: center; }
+  .progress { color: var(--dim); font-size: 0.8rem; }
+  /* Rating chart */
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: 280px; overflow: visible; }
+  .chart .grid line { stroke: #22253a; stroke-width: 1; }
+  .chart .axis text { fill: var(--dim); font-size: 11px; }
+  .chart .series path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .series.faded path { opacity: 0.15; }
+  .chart .xhair { stroke: #4b5563; stroke-width: 1; }
+  .chart .tip { position: absolute; pointer-events: none; background: #0d0f14; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+    font-size: 0.8rem; white-space: nowrap; z-index: 2; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  .chart .tip b { display: block; color: var(--mid); font-weight: 600; margin-bottom: 2px; }
+  .chart .tip div { display: flex; justify-content: space-between; gap: 16px; }
+  .legend { display: flex; gap: 6px 14px; flex-wrap: wrap; margin-top: 8px; font-size: 0.85rem; }
+  .legend button { background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; padding: 0; }
+  .legend button.off { color: var(--dim); text-decoration: line-through; }
+  .legend button.off .dot { opacity: 0.3; }
+  details.tbl { margin-top: 8px; font-size: 0.85rem; color: var(--mid); }
+  details.tbl summary { cursor: pointer; }
+  @media (max-width: 760px) {
+    .section-title { font-size: 1.9rem; letter-spacing: 3px; gap: 10px; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .row { grid-template-columns: 48px 1fr 1fr; }
+    .row .pos, .row .opt { display: none; }
+    .row .others { grid-column: 1 / -1; }
+    .grid2 { grid-template-columns: 1fr; }
+    .game { grid-template-columns: 6px 1fr 1fr; }
+    .game .opt { display: none; }
+    .nav .links { gap: 10px; }
+    .seg { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
+  <div class="links"><a href="../stats/">League</a><a href="../deadlock/">Deadlock</a><a class="on" href="./">Chess</a><a href="../">← Back to the site</a></div></div>
+
+<main>
+  <h1 class="section-title">CHESS</h1>
+  <p class="sub" id="sub">How the clan is doing on Chess.com.</p>
+  <form class="lookup" id="lookup"><input id="lookupName" placeholder="Any Chess.com username" autocomplete="off" spellcheck="false" maxlength="40"><button>Look up</button></form>
+  <div id="out"><p class="msg">Loading…</p></div>
+  <p class="note">Data from Chess.com's free public API, read straight from your browser. Ratings and records update within a few minutes of a game;
+    rating history, openings and head-to-head come from each player's game archives (last 12 months unless you pick All time).</p>
+</main>
+
+<script>
+  // Chess.com stats for ACE members. No PC part: the browser calls https://api.chess.com/pub directly (CORS is open, no key).
+  // Who's on it: the players list from Jerry's Players tab (any entry with a Chess.com username), falling back to chess/players.json.
+  (() => {
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
+    const CC = "https://api.chess.com/pub";
+    // Where the players list can come from, first one that answers with Chess.com usernames wins.
+    const PLAYER_SOURCES = [RIOT + "/v1/players", "players.json"];
+    const TCS = { rapid: "Rapid", blitz: "Blitz", bullet: "Bullet", daily: "Daily" };
+    const TC_STAT = { rapid: "chess_rapid", blitz: "chess_blitz", bullet: "chess_bullet", daily: "chess_daily" };
+    const TC_COLOR = { rapid: "var(--s1)", blitz: "var(--s2)", bullet: "var(--s3)", daily: "var(--s4)" };
+    const SERIES = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)", "var(--s7)", "var(--s8)"];
+    const DRAWS = new Set(["agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"]);
+    const HOW = { checkmated: "checkmate", resigned: "resignation", timeout: "time", abandoned: "abandoned", agreed: "agreement",
+      repetition: "repetition", stalemate: "stalemate", insufficient: "insufficient material", "50move": "50-move rule", timevsinsufficient: "time vs insufficient material" };
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const short = n => String(n).replace(/^ACE /i, "");
+    const slug = n => short(n).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
+    const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+    const ago = t => { if (!t) return "-"; const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} days ago` : date(t); };
+    const date = t => new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    const ctrl = tc => { if (!tc) return ""; if (tc.includes("/")) return `${Math.round(tc.split("/")[1] / 86400)}d/move`;
+      const [b, inc] = tc.split("+"); return `${Math.round(b / 60) || (b + "s")}${inc ? "+" + inc : ""}`; };
+
+    // ---- fetching: max 2 at once (Chess.com rate-limits parallel calls), retry 429s, cache in localStorage ----
+    let active = 0; const waiting = [];
+    const slot = () => new Promise(r => { if (active < 2) { active++; r(); } else waiting.push(r); });
+    const release = () => { const n = waiting.shift(); if (n) n(); else active--; };
+    async function cc(path) {
+      await slot();
+      try {
+        for (let i = 0; ; i++) {
+          const r = await fetch(CC + path);
+          if (r.status === 429 && i < 3) { await new Promise(s => setTimeout(s, 1500 * (i + 1))); continue; }
+          if (r.status === 404) return null;
+          if (!r.ok) throw new Error(`${r.status}`);
+          return await r.json();
+        }
+      } finally { release(); }
+    }
+    const store = {
+      get(key, ttl) { try { const c = JSON.parse(localStorage.getItem("cc:" + key)); if (c && (ttl == null || Date.now() - c.t < ttl)) return c.d; } catch {} },
+      set(key, d) { try { localStorage.setItem("cc:" + key, JSON.stringify({ t: Date.now(), d })); } catch {} },
+    };
+    async function cached(key, ttl, fn) { const c = store.get(key, ttl); if (c !== undefined) return c; const d = await fn(); store.set(key, d); return d; }
+
+    const profileOf = u => cached("p:" + u, 10 * 60e3, () => cc(`/player/${encodeURIComponent(u)}`));
+    const statsOf = u => cached("s:" + u, 5 * 60e3, () => cc(`/player/${encodeURIComponent(u)}/stats`));
+
+    // Opening name from the game's ECO link, e.g. ".../openings/Sicilian-Defense-Najdorf-Variation-6.Bg5" -> "Sicilian Defense Najdorf Variation".
+    const FAMILY_END = new Set(["Opening", "Defense", "Defence", "Game", "Gambit", "Attack", "System", "Countergambit"]);
+    function opening(eco) {
+      const seg = decodeURIComponent(String(eco || "").split("/openings/")[1] || "").split("-");
+      const words = []; for (const w of seg) { if (!w || /^\d/.test(w)) break; words.push(w); }
+      if (!words.length) return ["Unknown", "Unknown"];
+      let end = words.findIndex(w => FAMILY_END.has(w));
+      const family = words.slice(0, end >= 0 ? end + 1 : Math.min(3, words.length)).join(" ");
+      return [family, words.join(" ")];
+    }
+
+    // One month of games -> small records (the full PGNs are far too big to keep).
+    function compact(games, u) {
+      const out = [];
+      for (const g of games || []) {
+        if (!g.white || !g.black) continue;
+        const s = String(g.white.username).toLowerCase() === u ? "w" : String(g.black.username).toLowerCase() === u ? "b" : null;
+        if (!s) continue;
+        const me = s === "w" ? g.white : g.black, op = s === "w" ? g.black : g.white;
+        const res = me.result === "win" ? "W" : DRAWS.has(me.result) ? "D" : "L";
+        const [fam, full] = opening(g.eco);
+        out.push({ t: g.end_time, c: g.rules === "chess" ? g.time_class : g.rules, tc: g.time_control, rt: g.rated ? 1 : 0, s,
+          my: me.rating, o: op.username, or: op.rating, res, how: res === "W" ? op.result : me.result, f: fam, op: full,
+          url: g.url, acc: g.accuracies ? g.accuracies[s === "w" ? "white" : "black"] : null });
+      }
+      return out;
+    }
+    const monthKey = d => `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    async function gamesOf(u, allTime, onProgress) {
+      const arch = await cached("a:" + u, 30 * 60e3, () => cc(`/player/${encodeURIComponent(u)}/games/archives`));
+      let months = (arch?.archives || []).map(x => x.split("/games/")[1]).filter(Boolean);
+      if (!allTime) { const from = new Date(); from.setUTCMonth(from.getUTCMonth() - 11); const k = monthKey(from); months = months.filter(m => m >= k); }
+      const now = new Date(), cur = monthKey(now); now.setUTCDate(0); const prev = monthKey(now);
+      let done = 0;
+      const lists = await Promise.all(months.map(async m => {
+        // Old months never change; this month and last month can still get games (daily games finish late).
+        const ttl = m === cur ? 10 * 60e3 : m === prev ? 6 * 3600e3 : null;
+        const d = await cached(`m:${u}:${m}`, ttl, async () => compact((await cc(`/player/${encodeURIComponent(u)}/games/${m}`))?.games, u));
+        onProgress?.(++done, months.length);
+        return d || [];
+      }));
+      return lists.flat().sort((a, b) => a.t - b.t);
+    }
+
+    // ---- players ----
+    function readPlayers(j) {
+      const list = Array.isArray(j) ? j : j?.players || j?.members || [];
+      return list.map(p => ({ name: p.name || p.displayName || p.riotId?.split("#")[0] || "",
+        chesscom: String(p.chesscom ?? p.chess ?? p.accounts?.chesscom ?? p.games?.chesscom ?? p.ids?.chesscom ?? "").trim().toLowerCase() }))
+        .filter(p => p.chesscom && /^[a-z0-9_-]{3,25}$/.test(p.chesscom))
+        .map(p => ({ ...p, name: p.name || p.chesscom }));
+    }
+    async function loadPlayers() {
+      for (const src of PLAYER_SOURCES) {
+        try { const r = await fetch(src, { cache: "no-cache" }); if (!r.ok) continue; const l = readPlayers(await r.json()); if (l.length) return l; } catch {}
+      }
+      return [];
+    }
+
+    const out = document.getElementById("out");
+    let members = [], byUser = new Map(), tc = "rapid", allTime = false, clanGames = null, clanLoading = null;
+
+    const avatar = (p, cls = "av") => p?.avatar ? `<img class="${cls}" src="${esc(p.avatar)}" alt="" loading="lazy">` : `<span class="${cls} ph">${esc(String(p?.username || "?")[0].toUpperCase())}</span>`;
+    const rec = s => s?.record ? { w: s.record.win || 0, l: s.record.loss || 0, d: s.record.draw || 0 } : { w: 0, l: 0, d: 0 };
+    const recTotal = r => r.w + r.l + r.d;
+    const wdlBar = r => { const n = recTotal(r) || 1; return `<div class="wdl" title="${r.w} won, ${r.d} drawn, ${r.l} lost">${r.w ? `<i class="w" style="flex:${r.w / n}"></i>` : ""}${r.d ? `<i class="d" style="flex:${r.d / n}"></i>` : ""}${r.l ? `<i class="l" style="flex:${r.l / n}"></i>` : ""}</div>`; };
+    const memberColor = m => SERIES[m.i] || "#4b5563";
+
+    async function load() {
+      members = (await loadPlayers()).map((p, i) => ({ ...p, i, slug: slug(p.name) }));
+      byUser = new Map(members.map(m => [m.chesscom, m]));
+      await Promise.all(members.map(async m => {
+        const [p, s] = await Promise.all([profileOf(m.chesscom).catch(() => null), statsOf(m.chesscom).catch(() => null)]);
+        m.profile = p; m.stats = s;
+      }));
+      route();
+    }
+
+    function tcSeg(onPick) {
+      return `<span class="seg">${Object.entries(TCS).map(([k, l]) => `<button data-tc="${k}" class="${k === tc ? "on" : ""}">${l}</button>`).join("")}</span>`;
+    }
+    function wireTc(root, rerender) { root.querySelectorAll("[data-tc]").forEach(b => b.onclick = () => { tc = b.dataset.tc; rerender(); }); }
+    function windowSeg() {
+      return `<span class="seg"><button data-win="12" class="${!allTime ? "on" : ""}">Last 12 months</button><button data-win="all" class="${allTime ? "on" : ""}">All time</button></span>`;
+    }
+    function wireWindow(root, rerender) { root.querySelectorAll("[data-win]").forEach(b => b.onclick = () => { const a = b.dataset.win === "all"; if (a !== allTime) { allTime = a; clanGames = null; clanLoading = null; rerender(); } }); }
+
+    // ---- line chart (one y-axis, 2px lines, crosshair tooltip, legend toggles) ----
+    function lineChart(el, series, { yLabel = "Rating" } = {}) {
+      const hidden = new Set();
+      const draw = () => {
+        const shown = series.filter(s => s.points.length);
+        if (!shown.length) { el.innerHTML = `<p class="msg">No rated games in this time control yet.</p>`; return; }
+        const W = Math.max(320, el.clientWidth || 900), H = 280, L = 44, R = 12, T = 10, B = 26;
+        const vis = shown.filter(s => !hidden.has(s.id));
+        const all = (vis.length ? vis : shown).flatMap(s => s.points);
+        const x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])) || x0 + 1;
+        let y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+        const step = (y1 - y0) > 600 ? 200 : (y1 - y0) > 250 ? 100 : 50;
+        y0 = Math.floor((y0 - 10) / step) * step; y1 = Math.ceil((y1 + 10) / step) * step;
+        const X = t => L + (t - x0) / Math.max(1, x1 - x0) * (W - L - R), Y = v => T + (1 - (v - y0) / Math.max(1, y1 - y0)) * (H - T - B);
+        const yt = []; for (let v = y0; v <= y1; v += step) yt.push(v);
+        const xt = []; const span = x1 - x0; const n = Math.min(6, Math.max(2, Math.floor((W - L) / 120)));
+        for (let i = 0; i <= n; i++) xt.push(x0 + span * i / n);
+        const fmtX = t => new Date(t * 1000).toLocaleDateString(undefined, span > 400 * 86400 ? { month: "short", year: "2-digit" } : { day: "numeric", month: "short" });
+        const path = pts => pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+        el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px" role="img" aria-label="${esc(yLabel)} over time">
+          <g class="grid">${yt.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/>`).join("")}</g>
+          <g class="axis">${yt.map(v => `<text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("")}
+            ${xt.map(t => `<text x="${X(t)}" y="${H - 6}" text-anchor="middle">${fmtX(t)}</text>`).join("")}</g>
+          ${shown.map(s => `<g class="series${hidden.has(s.id) ? " faded" : ""}"><path d="${path(s.points)}" style="stroke:${s.color}"/></g>`).join("")}
+          <line class="xhair" y1="${T}" y2="${H - B}" visibility="hidden"/><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg>
+          <div class="tip" hidden></div></div>
+          ${shown.length > 1 ? `<div class="legend">${shown.map(s => `<button data-id="${esc(s.id)}" class="${hidden.has(s.id) ? "off" : ""}"><span class="dot" style="background:${s.color}"></span>${esc(s.label)}</button>`).join("")}</div>` : ""}
+          <details class="tbl"><summary>Show as a table</summary><div class="scroll"><table><thead><tr><th></th><th>Start</th><th>Now</th><th>Peak</th><th>Low</th><th>Games</th></tr></thead><tbody>
+            ${shown.map(s => { const v = s.points.map(p => p[1]); return `<tr><td><span class="dot" style="background:${s.color}"></span>${esc(s.label)}</td><td>${v[0]}</td><td>${v[v.length - 1]}</td><td>${Math.max(...v)}</td><td>${Math.min(...v)}</td><td>${v.length}</td></tr>`; }).join("")}
+          </tbody></table></div></details>`;
+        el.querySelectorAll(".legend button").forEach(b => b.onclick = () => { const id = b.dataset.id; hidden.has(id) ? hidden.delete(id) : hidden.add(id); draw(); });
+        const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xhair");
+        const at = (pts, t) => { let lo = 0, hi = pts.length - 1, best = null; while (lo <= hi) { const m = (lo + hi) >> 1; if (pts[m][0] <= t) { best = pts[m]; lo = m + 1; } else hi = m - 1; } return best; };
+        svg.onmousemove = e => {
+          const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+          if (px < L || px > W - R) { tip.hidden = true; xh.setAttribute("visibility", "hidden"); return; }
+          const t = x0 + (px - L) / (W - L - R) * (x1 - x0);
+          const rows = (vis.length ? vis : shown).map(s => [s, at(s.points, t)]).filter(([, p]) => p).sort((a, b) => b[1][1] - a[1][1]);
+          if (!rows.length) { tip.hidden = true; xh.setAttribute("visibility", "hidden"); return; }
+          xh.setAttribute("x1", px); xh.setAttribute("x2", px); xh.removeAttribute("visibility");
+          tip.innerHTML = `<b>${date(t)}</b>${rows.map(([s, p]) => `<div><span><span class="dot" style="background:${s.color}"></span>${esc(s.label)}</span><span>${p[1]}</span></div>`).join("")}`;
+          tip.hidden = false;
+          const left = (e.clientX - r.left) + 14, w = tip.offsetWidth;
+          tip.style.left = Math.min(left, r.width - w - 4) + "px"; tip.style.top = Math.max(0, e.clientY - r.top - 20) + "px";
+        };
+        svg.onmouseleave = () => { tip.hidden = true; xh.setAttribute("visibility", "hidden"); };
+      };
+      draw();
+    }
+    // Rating after each rated game of one time control -> chart points.
+    const ratingPoints = (games, c) => games.filter(g => g.c === c && g.rt && g.my).map(g => [g.t, g.my]);
+
+    // ---- clan view ----
+    async function loadClanGames(onProgress) {
+      if (clanGames) return clanGames;
+      if (!clanLoading) {
+        let done = 0, total = 0; const prog = new Map();
+        clanLoading = Promise.all(members.map(m => gamesOf(m.chesscom, allTime, (a, b) => { prog.set(m.chesscom, [a, b]);
+          done = [...prog.values()].reduce((s, x) => s + x[0], 0); total = [...prog.values()].reduce((s, x) => s + x[1], 0); onProgress?.(done, total); })
+          .catch(() => []))).then(lists => { clanGames = new Map(members.map((m, i) => [m.chesscom, lists[i]])); return clanGames; });
+      }
+      return clanLoading;
+    }
+    // Games between two members, from the first one's archive (each game is in both archives).
+    function h2h(games) {
+      const t = new Map();
+      for (const [u, list] of games) for (const g of list) {
+        const o = String(g.o).toLowerCase(); if (!byUser.has(o) || o === u) continue;
+        const k = u + "|" + o; const r = t.get(k) || { w: 0, d: 0, l: 0, last: null };
+        r[g.res.toLowerCase()]++; if (!r.last || g.t > r.last.t) r.last = g; t.set(k, r);
+      }
+      return t;
+    }
+
+    function renderBoard() {
+      document.title = "ACE Chess stats";
+      if (!members.length) {
+        out.innerHTML = `<p class="msg">No Chess.com accounts added yet. Add a Chess.com username to a player in Jerry's Players tab and they'll show up here.<br>
+          Meanwhile you can look up anyone with the box above.</p>`;
+        return;
+      }
+      const has = members.filter(m => m.stats);
+      const rating = m => m.stats?.[TC_STAT[tc]]?.last?.rating;
+      const list = [...members].sort((a, b) => (rating(b) ?? -1) - (rating(a) ?? -1));
+      const totalGames = has.reduce((s, m) => s + Object.values(TC_STAT).reduce((x, k) => x + recTotal(rec(m.stats[k])), 0), 0);
+      const top = k => has.map(m => [m, m.stats[TC_STAT[k]]?.last?.rating]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0];
+      const tact = has.map(m => [m, m.stats.tactics?.highest?.rating]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0];
+      const topTile = (k) => { const t = top(k); return `<div class="tile"><b>${t ? t[1] : "-"}</b><span>top ${TCS[k].toLowerCase()}${t ? ` · ${esc(short(t[0].name))}` : ""}</span></div>`; };
+      out.innerHTML = `
+        <div class="tiles">
+          <div class="tile"><b>${totalGames.toLocaleString()}</b><span>games played by the squad (all time)</span></div>
+          ${topTile("rapid")}${topTile("blitz")}
+          <div class="tile"><b>${tact ? tact[1] : "-"}</b><span>best puzzle rating${tact ? ` · ${esc(short(tact[0].name))}` : ""}</span></div>
+        </div>
+        <h2>THE SQUAD <small>click someone for their openings and games</small>${tcSeg()}</h2>
+        <div class="board">${list.map((m, i) => {
+          const s = m.stats?.[TC_STAT[tc]], r = rec(s), n = recTotal(r);
+          return `<a class="row" href="#player/${esc(m.slug)}">
+            <span class="pos">${i + 1}</span>${avatar(m.profile)}
+            <div class="nm"><b>${esc(short(m.name))}</b><span>${esc(m.profile?.username || m.chesscom)}${m.profile?.last_online ? ` · online ${ago(m.profile.last_online)}` : ""}</span></div>
+            <div class="stat"><b>${s?.last?.rating ?? "-"}</b><span>${TCS[tc]}${s?.best?.rating ? ` · best ${s.best.rating}` : ""}</span></div>
+            <div class="stat opt"><b>${n ? `${r.w}-${r.d}-${r.l}` : "-"}</b><span>W-D-L</span>${n ? wdlBar(r) : ""}</div>
+            <div class="stat"><b class="${!n ? "" : pct(r.w + r.d / 2, n) >= 50 ? "good" : "bad"}">${n ? pct(r.w + r.d / 2, n) + "%" : "-"}</b><span>Score</span></div>
+            <div class="others">${Object.entries(TCS).filter(([k]) => k !== tc).map(([k, l]) => `<span><i>${l}</i> ${m.stats?.[TC_STAT[k]]?.last?.rating ?? "-"}</span>`).join("")}
+              ${m.stats ? "" : `<span class="bad">couldn't load</span>`}</div>
+          </a>`; }).join("")}</div>
+        <h2>RATINGS OVER TIME <small id="clanProg" class="progress"></small>${windowSeg()}</h2>
+        <div class="card" id="clanChart"><p class="msg">Loading games…</p></div>
+        <h2>HEAD TO HEAD <small>ACE vs ACE, read across: wins-draws-losses for the row player</small></h2>
+        <div id="h2h"><p class="msg">Loading games…</p></div>`;
+      wireTc(out, renderBoard); wireWindow(out, renderBoard);
+      const prog = document.getElementById("clanProg");
+      loadClanGames((a, b) => { if (prog && document.contains(prog)) prog.textContent = a < b ? `loading games ${a}/${b} months` : ""; }).then(games => {
+        const el = document.getElementById("clanChart"); if (!el) return;
+        if (prog) prog.textContent = "";
+        lineChart(el, members.map(m => ({ id: m.chesscom, label: short(m.name), color: memberColor(m), points: ratingPoints(games.get(m.chesscom) || [], tc) })));
+        renderH2H(games);
+      });
+    }
+
+    function renderH2H(games) {
+      const el = document.getElementById("h2h"); if (!el) return;
+      const t = h2h(games);
+      const played = members.filter(a => members.some(b => t.has(a.chesscom + "|" + b.chesscom)));
+      if (!played.length) { el.innerHTML = `<p class="msg">No ACE vs ACE games ${allTime ? "" : "in the last 12 months "}yet. Challenge each other!</p>`; return; }
+      const recent = [...t.entries()].filter(([k]) => k.split("|")[0] < k.split("|")[1]).map(([k, r]) => r.last).sort((a, b) => b.t - a.t);
+      el.innerHTML = `<div class="card scroll"><table class="h2h"><thead><tr><th></th>${played.map(m => `<th class="rot">${esc(short(m.name))}</th>`).join("")}</tr></thead><tbody>
+        ${played.map(a => `<tr><th>${esc(short(a.name))}</th>${played.map(b => {
+          if (a === b) return `<td class="self"></td>`;
+          const r = t.get(a.chesscom + "|" + b.chesscom); if (!r) return `<td class="cell dim">-</td>`;
+          const n = r.w + r.d + r.l, sc = pct(r.w + r.d / 2, n);
+          return `<td class="cell ${sc > 50 ? "good" : sc < 50 ? "bad" : ""}" title="${esc(short(a.name))} vs ${esc(short(b.name))}: ${n} games, last ${date(r.last.t)}">${r.w}-${r.d}-${r.l}</td>`;
+        }).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
+
+    // ---- player view ----
+    function gameRow(g) {
+      const res = g.res === "W" ? "Win" : g.res === "D" ? "Draw" : "Loss";
+      const ace = byUser.get(String(g.o).toLowerCase());
+      return `<a class="game ${g.res}" href="${esc(g.url)}" target="_blank" rel="noopener"><span class="edge"></span>
+        <div class="when"><b>${res}${g.how && HOW[g.how] ? ` by ${HOW[g.how]}` : ""}</b>${ago(g.t)} · ${esc(TCS[g.c] || g.c)} ${esc(ctrl(g.tc))}${g.rt ? "" : ` <span class="tag">casual</span>`}</div>
+        <div class="ell"><span class="k">vs · played ${g.s === "w" ? "white" : "black"}</span>${ace ? `<span class="tag">ACE</span> ` : ""}${esc(g.o)} <span class="dim">${g.or ?? ""}</span></div>
+        <div class="ell opt"><span class="k">Opening</span>${esc(g.f)}</div>
+        <div><span class="k">Rating</span>${g.my ?? "-"}</div>
+        <div class="opt"><span class="k">Accuracy</span>${g.acc != null ? Math.round(g.acc) + "%" : "-"}</div></a>`;
+    }
+    function openingTable(games, side) {
+      const map = new Map();
+      for (const g of games) if (g.s === side) { const r = map.get(g.f) || { w: 0, d: 0, l: 0, n: 0 }; r[g.res.toLowerCase()]++; r.n++; map.set(g.f, r); }
+      const rows = [...map.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 8);
+      if (!rows.length) return `<p class="msg">No games.</p>`;
+      return `<table><thead><tr><th>Opening</th><th>Games</th><th>Score</th><th style="width:30%">W / D / L</th></tr></thead><tbody>
+        ${rows.map(([f, r]) => { const sc = pct(r.w + r.d / 2, r.n); return `<tr><td class="ell" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(f)}</td><td>${r.n}</td>
+          <td class="${sc >= 55 ? "good" : sc <= 45 ? "bad" : ""}">${sc}%</td><td>${wdlBar(r)}</td></tr>`; }).join("")}</tbody></table>`;
+    }
+    function endings(games) {
+      const w = {}, l = {};
+      for (const g of games) { if (g.res === "W") w[g.how] = (w[g.how] || 0) + 1; else if (g.res === "L") l[g.how] = (l[g.how] || 0) + 1; }
+      const list = (o, tot) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<tr><td>${esc(HOW[k] || k)}</td><td>${n}</td><td class="dim">${pct(n, tot)}%</td></tr>`).join("") || `<tr><td class="dim">None</td></tr>`;
+      const nw = Object.values(w).reduce((a, b) => a + b, 0), nl = Object.values(l).reduce((a, b) => a + b, 0);
+      return `<div class="grid2"><div class="card"><h3>WINS BY</h3><table><tbody>${list(w, nw)}</tbody></table></div>
+        <div class="card"><h3>LOSSES BY</h3><table><tbody>${list(l, nl)}</tbody></table></div></div>`;
+    }
+
+    async function renderPlayer(u, m) {
+      const name = m ? short(m.name) : u;
+      document.title = `${name} · ACE Chess stats`;
+      out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button><div id="pl"><p class="msg">Loading…</p></div>`;
+      const [p, s] = m?.stats ? [m.profile, m.stats] : await Promise.all([profileOf(u).catch(() => null), statsOf(u).catch(() => null)]);
+      const pl = document.getElementById("pl"); if (!pl || location.hash !== hashFor(u, m)) return;
+      if (!p) { pl.innerHTML = `<p class="msg">Couldn't find "${esc(u)}" on Chess.com${s === null ? "" : " right now"}.</p>`; return; }
+      const country = (p.country || "").split("/").pop();
+      pl.innerHTML = `
+        <div class="who">${avatar(p)}
+          <div><h2>${p.title ? `<span class="tag">${esc(p.title)}</span> ` : ""}${esc(name)}</h2>
+            <span class="dim"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.username)}</a> on Chess.com${country && country.length === 2 ? ` · ${esc(country)}` : ""}
+            · joined ${p.joined ? date(p.joined) : "-"} · online ${ago(p.last_online)}${m ? "" : ` · <span class="tag">not in ACE</span>`}</span></div></div>
+        <div class="tiles">${Object.entries(TCS).map(([k, l]) => { const x = s?.[TC_STAT[k]], r = rec(x), n = recTotal(r);
+          return `<div class="tile"><b>${x?.last?.rating ?? "-"}</b><span>${l}${x?.best?.rating ? ` · best ${x.best.rating}` : ""}<br>${n ? `${r.w}-${r.d}-${r.l} · ${pct(r.w + r.d / 2, n)}% score` : "no games"}</span>${n ? wdlBar(r) : ""}</div>`; }).join("")}</div>
+        <div class="tiles" style="margin-top:10px">
+          <div class="tile"><b>${s?.tactics?.highest?.rating ?? "-"}</b><span>best puzzle rating</span></div>
+          <div class="tile"><b>${s?.puzzle_rush?.best?.score ?? "-"}</b><span>best Puzzle Rush</span></div>
+          <div class="tile"><b>${s?.chess960_daily?.last?.rating ?? "-"}</b><span>Daily 960</span></div>
+          <div class="tile"><b>${s?.fide || "-"}</b><span>FIDE (as entered on Chess.com)</span></div>
+        </div>
+        <h2>RATING OVER TIME <small id="plProg" class="progress"></small>${windowSeg()}</h2><div class="card" id="plChart"><p class="msg">Loading games…</p></div>
+        <div id="plRest"></div>`;
+      wireWindow(pl, () => { clanGames = null; clanLoading = null; renderPlayer(u, m); });
+      const prog = document.getElementById("plProg");
+      const games = await gamesOf(u, allTime, (a, b) => { if (prog && document.contains(prog)) prog.textContent = a < b ? `loading ${a}/${b} months` : ""; }).catch(() => null);
+      const ch = document.getElementById("plChart"), rest = document.getElementById("plRest"); if (!ch || !rest) return;
+      if (prog) prog.textContent = "";
+      if (!games) { ch.innerHTML = `<p class="msg">Couldn't load games right now.</p>`; return; }
+      lineChart(ch, Object.keys(TCS).map(k => ({ id: k, label: TCS[k], color: TC_COLOR[k], points: ratingPoints(games, k) })));
+      const draw = () => {
+        const g = games.filter(x => x.c === tc), acc = g.filter(x => x.acc != null);
+        const vsAce = new Map();
+        for (const x of games) { const o = byUser.get(String(x.o).toLowerCase()); if (!o || o.chesscom === u) continue;
+          const r = vsAce.get(o) || { w: 0, d: 0, l: 0 }; r[x.res.toLowerCase()]++; vsAce.set(o, r); }
+        rest.innerHTML = `
+          <h2>OPENINGS <small>${g.length} ${TCS[tc].toLowerCase()} games${acc.length ? ` · average accuracy ${Math.round(acc.reduce((a, x) => a + x.acc, 0) / acc.length)}% over ${acc.length} reviewed` : ""}</small>${tcSeg()}</h2>
+          <div class="grid2"><div class="card scroll"><h3>AS WHITE</h3>${openingTable(g, "w")}</div><div class="card scroll"><h3>AS BLACK</h3>${openingTable(g, "b")}</div></div>
+          <h2>HOW GAMES END <small>${TCS[tc].toLowerCase()}</small></h2>${endings(g)}
+          <h2>VS ACE <small>all time controls, ${allTime ? "all time" : "last 12 months"}</small></h2>
+          ${vsAce.size ? `<div class="mates">${[...vsAce.entries()].sort((a, b) => (b[1].w + b[1].d + b[1].l) - (a[1].w + a[1].d + a[1].l)).map(([o, r]) => { const n = r.w + r.d + r.l, sc = pct(r.w + r.d / 2, n);
+            return `<div class="mate"><b><a href="#player/${esc(o.slug)}">${esc(short(o.name))}</a></b><span>${n} ${n === 1 ? "game" : "games"} · ${r.w}-${r.d}-${r.l} · <span class="${sc > 50 ? "good" : sc < 50 ? "bad" : ""}">${sc}% score</span></span></div>`; }).join("")}</div>`
+            : `<p class="msg">No games against another ACE member.</p>`}
+          <h2>RECENT GAMES <small>all time controls, newest first; click one to open it on Chess.com</small></h2><div id="games"></div>`;
+        wireTc(rest, draw);
+        const list = [...games].reverse(), gl = document.getElementById("games");
+        if (!list.length) { gl.innerHTML = `<p class="msg">No games found.</p>`; return; }
+        let shown = 0;
+        gl.innerHTML = `<div class="games"></div><button class="more">Show more</button>`;
+        const more = () => { const next = list.slice(shown, shown + 20); shown += next.length;
+          gl.querySelector(".games").insertAdjacentHTML("beforeend", next.map(gameRow).join("")); gl.querySelector(".more").hidden = shown >= list.length; };
+        gl.querySelector(".more").onclick = more; more();
+      };
+      draw();
+    }
+
+    const hashFor = (u, m) => m ? `#player/${m.slug}` : `#u/${encodeURIComponent(u)}`;
+    function route() {
+      const h = location.hash;
+      const ps = (h.match(/^#player\/(.+)$/) || [])[1], us = (h.match(/^#u\/(.+)$/) || [])[1];
+      if (ps) { const m = members.find(x => x.slug === decodeURIComponent(ps)); if (m) { renderPlayer(m.chesscom, m); window.scrollTo(0, 0); return; } }
+      if (us) { const u = decodeURIComponent(us).toLowerCase(); const m = byUser.get(u); if (m) { location.replace(hashFor(u, m)); return; } renderPlayer(u, null); window.scrollTo(0, 0); return; }
+      renderBoard(); window.scrollTo(0, 0);
+    }
+    addEventListener("hashchange", route);
+    let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (!location.hash || location.hash === "#") renderBoard(); }, 300); });
+    document.getElementById("lookup").onsubmit = e => {
+      e.preventDefault();
+      const u = document.getElementById("lookupName").value.trim().toLowerCase();
+      if (/^[a-z0-9_-]{3,25}$/.test(u)) location.hash = `#u/${encodeURIComponent(u)}`;
+    };
+    load().catch(e => { console.error(e); out.innerHTML = `<p class="msg">Couldn't reach Chess.com right now. Try again later.</p>`; });
+  })();
+</script>
+</body>
+</html>
