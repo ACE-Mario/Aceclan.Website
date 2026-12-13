@@ -481,7 +481,7 @@
       const when = M.start ? new Date(M.start * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
       const order = M.winner === 1 ? [1, 0] : [0, 1];
       const cols = `<tr><th>Player</th><th class="n">K / D / A</th><th class="n">Souls</th><th class="n opt">Last hits</th><th class="n">Hero dmg</th>
-        <th class="n opt">Objective dmg</th><th class="n opt">Healing</th><th class="n opt">Dmg taken</th><th class="n opt">Accuracy</th><th class="n opt">Lvl</th><th>Final build</th></tr>`;
+        <th class="n opt" title="Objective damage">Obj dmg</th><th class="n opt">Healing</th><th class="n opt">Dmg taken</th><th class="n opt" title="Accuracy">Acc</th><th class="n opt" title="Level">Lvl</th><th>Final build</th></tr>`;
       const prow = p => {
         const nm = p.member ? `<a href="#player/${esc(p.member)}" onclick="event.stopPropagation()">${esc(short(byId.get(p.member)?.name || p.member))}</a><span class="acetag">ACE</span>`
           : esc(p.name || "Hidden player");
