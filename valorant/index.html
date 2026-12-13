@@ -218,7 +218,8 @@
         <polyline points="${pts}" fill="none" stroke="${tierColor(rr.at(-1).tier)}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
     }
 
-    const rankScore = m => m.rank?.tier ? m.rank.elo ?? m.rank.tier * 100 : m.overlayRank ? m.overlayRank.tier * 100 : -1;
+    // HenrikDev's elo is (tier - 3) x 100 + RR; overlay ranks have no RR, so they sort mid-division.
+    const rankScore = m => m.rank?.tier ? m.rank.elo ?? (m.rank.tier - 3) * 100 + (m.rank.rr || 0) : m.overlayRank ? (m.overlayRank.tier - 3) * 100 + 50 : -1000;
     const SORTS = { rank: ["Rank", rankScore], games: ["Games", m => m.totals.games], wr: ["Win rate", m => m.totals.winRate ?? -1],
       acs: ["ACS", m => m.totals.acs ?? -1], kd: ["K/D", m => m.totals.games ? m.totals.kd : -1], hs: ["Headshot %", m => m.totals.hsPct ?? -1] };
 
