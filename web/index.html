@@ -148,8 +148,37 @@
       return (await fetch("sample.json")).json();
     }
 
+    // A member's other accounts: drawn as that member, not as an outsider. Keys are lower-case Riot IDs.
+    const ALTS = { "ace studyladder#due": "ACE Dan#RES" };
+    function mergeAlts(d) {
+      const byRid = new Map(d.nodes.map(n => [n.riotId.toLowerCase(), n]));
+      const into = new Map();                                    // alt node id -> main node
+      for (const [alt, main] of Object.entries(ALTS)) {
+        const a = byRid.get(alt), m = byRid.get(main.toLowerCase());
+        if (!a || !m || a === m) continue;
+        into.set(a.id, m);
+        m.games += a.games;
+        m.first = Math.min(m.first, a.first); m.last = Math.max(m.last, a.last);
+        m.alts = [...(m.alts || []), a.riotId];
+      }
+      if (!into.size) return d;
+      const re = id => into.has(id) ? into.get(id).id : id, joined = new Map();
+      for (const L of d.links) {
+        const s = re(L.s), t = re(L.t);
+        if (s === t) continue;
+        const k = s < t ? `${s}-${t}` : `${t}-${s}`, J = joined.get(k);
+        if (!J) { joined.set(k, { ...L, s: Math.min(s, t), t: Math.max(s, t) }); continue; }
+        J.w = [...J.w, ...L.w].sort((x, y) => x - y); J.x = [...J.x, ...L.x].sort((x, y) => x - y); J.wins += L.wins;
+      }
+      d.nodes.forEach(n => { if (n.bridge != null) n.bridge = re(n.bridge); });
+      d.nodes = d.nodes.filter(n => !into.has(n.id));
+      d.links = [...joined.values()];
+      return d;
+    }
+
     function start(d) {
       if (!d) return;
+      d = mergeAlts(d);
       if (!d.nodes.length) { app.innerHTML = `<p class="msg">No saved games yet.</p>`; return; }
       const byId = new Map(d.nodes.map(n => [n.id, n]));
       const links = d.links.filter(L => byId.has(L.s) && byId.has(L.t));
@@ -519,6 +548,7 @@
           stats = `<span>Games saved</span><b>${n.games}</b>
             <span>People met (2+ games)</span><b>${ls.filter(o => !o.o.ace).length}</b>
             <span>In their orbit</span><b>${outsiders.filter(o => o.orbit === n && shown(o)).length}</b>
+            ${n.alts ? `<span>Also plays as</span><b>${n.alts.map(r => esc(r.split("#")[0])).join(", ")}</b>` : ""}
             <span>First game tracked</span><b>${dateOf(n.first)}</b>
             ${bridge ? `<span>First queued with</span><b>${esc(nick(bridge.riotId))}</b>` : ""}`;
         } else {
