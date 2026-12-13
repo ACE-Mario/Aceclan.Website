@@ -16,13 +16,6 @@
   }
   h1, h2, h3 { font-family: var(--display); }
   a { color: #f5c77e; }
-  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1100px; margin: 0 auto; }
-  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
-    color: #e8e8e8; text-decoration: none; }
-  .nav .logo span { color: #a78bfa; }
-  .nav .links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
-  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
-  .nav .links a:hover, .nav .links a.on { color: #e8e8e8; }
   main { max-width: 1000px; margin: 0 auto 80px; padding: 10px 16px 0; }
   .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
     font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 6px; }
@@ -171,13 +164,11 @@
     .dgrid, .bcols { grid-template-columns: 1fr; }
     .sb .opt { display: none; }
     .graph { overflow-x: auto; } .graph svg { min-width: 620px; }
-    .nav .links { gap: 10px; }
   }
 </style>
 </head>
 <body>
-<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
-  <div class="links"><a href="../stats/">League</a><a class="on" href="./">Deadlock</a><a href="../valorant/">Valorant</a><a href="../">← Back to the site</a></div></div>
+<header id="ace-nav" data-page="deadlock"></header>
 
 <main>
   <h1 class="section-title">DEADLOCK</h1>
@@ -560,5 +551,6 @@
     load().catch(e => { console.error(e); out.innerHTML = `<p class="msg">Live stats are offline right now. Try again later.</p>`; });
   })();
 </script>
+<script src="/nav.js" defer></script>
 </body>
 </html>
