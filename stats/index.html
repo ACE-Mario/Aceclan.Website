@@ -98,6 +98,37 @@
   .cmp-bar i { background: #4b5563; height: 100%; } .cmp-bar i.up { background: #16a34a; }
   .cmp-mini { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; font-size: 0.86rem; }
   .cmp-mini span { color: #9ca3af; width: 90px; } .cmp-mini em { font-size: 0.78rem; }
+  /* Challenges board */
+  .tier { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; padding: 0 7px; border-radius: 9px;
+    color: var(--tc); border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent); background: color-mix(in srgb, var(--tc) 12%, transparent); line-height: 1.6; font-family: 'Segoe UI', Arial, sans-serif; }
+  .ch-ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .ch-card { position: relative; display: flex; flex-direction: column; gap: 4px; background: #151823; border: 1px solid #2e2f3e; border-top: 3px solid var(--tc);
+    border-radius: 8px; padding: 10px 12px 12px; color: inherit; text-decoration: none; }
+  .ch-card:hover { border-color: #7c3aed; border-top-color: var(--tc); }
+  .ch-card strong { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.3rem; }
+  .ch-rank { position: absolute; top: 8px; right: 12px; color: #6b7280; font-weight: 700; }
+  .ch-title { display: block; font-style: normal; color: #c4b5fd; font-size: 0.8rem; }
+  .ch-lvl { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+  .ch-lvl b { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.2rem; } .ch-lvl small { color: #6b7280; font-size: 0.76rem; }
+  .ch-meter { height: 6px; border-radius: 3px; background: #1c1f2b; overflow: hidden; } .ch-meter i { display: block; height: 100%; background: var(--tc); }
+  .ch-titles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .ch-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .ch-srv { border-left: 3px solid var(--tc); }
+  .ch-pos { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.6rem; font-weight: 700; color: var(--tc); min-width: 64px; text-align: center; }
+  .ch-long { margin-bottom: 10px; }
+  .ch-long-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .ch-long-head h3 { font-size: 1.25rem; letter-spacing: 1px; } .ch-long-head p { color: #9ca3af; font-size: 0.85rem; }
+  .ch-goal { text-align: right; white-space: nowrap; } .ch-goal small { display: block; color: #6b7280; font-size: 0.78rem; }
+  .ch-row { display: grid; grid-template-columns: 110px 1fr 110px 200px; gap: 10px; align-items: center; font-size: 0.86rem; padding: 3px 0; }
+  .ch-row .lab { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ch-row .cnt { color: #9ca3af; text-align: right; font-size: 0.8rem; }
+  .ch-row .more { margin: 0; font-size: 0.78rem; white-space: nowrap; } .ch-row .more.on { color: #e8e8e8; border-color: #7c3aed; }
+  .ch-need { padding: 4px 0 10px; } .ch-need .note { text-align: left; }
+  .ch-pics { display: flex; flex-wrap: wrap; gap: 4px; } .ch-pics .champ-pic { width: 34px; height: 34px; }
+  .ch-pics .champ-pic i { display: block; font-style: normal; font-size: 0.7rem; color: #6b7280; text-align: center; line-height: 34px; }
+  .gfilters input { background: #151823; color: #e8e8e8; border: 1px solid #2e2f3e; border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 0.9rem; min-width: 200px; }
+  i.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  table.t.filtered tr.extra:not([hidden]) { display: table-row; }
+  @media (max-width: 700px) { .ch-row { grid-template-columns: 80px 1fr 90px; } .ch-row .more { grid-column: 1 / -1; justify-self: start; } .ch-long-head { flex-direction: column; } .ch-goal { text-align: left; } }
   @media (max-width: 800px) {
     .gm { grid-template-columns: 80px 1fr auto; }
     .gm-num, .gm-items { grid-column: 2 / -1; }
@@ -344,11 +375,11 @@
     // ---- Picking who and what -------------------------------------------------------------------
     function drawPicker() {
       document.getElementById("who").innerHTML = [`<button data-who="clan">Whole clan</button>`]
-        .concat(members.map(m => `<button data-who="${esc(m.id)}">${esc(nick(m.name))}</button>`), [`<button data-who="compare">Compare</button>`]).join("");
+        .concat(members.map(m => `<button data-who="${esc(m.id)}">${esc(nick(m.name))}</button>`), [`<button data-who="compare">Compare</button>`, `<button data-who="challenges">Challenges</button>`]).join("");
       document.querySelectorAll("#who button").forEach(b => b.addEventListener("click", () => {
         const w = b.dataset.who;
-        if (w === "compare") return go("compare");
-        go(w, ["clan", "compare", "replay"].includes(who) ? "overview" : tab === "champ" ? "champions" : tab);
+        if (w === "compare" || w === "challenges") return go(w);
+        go(w, ["clan", "compare", "replay", "challenges"].includes(who) ? "overview" : tab === "champ" ? "champions" : tab);
       }));
       document.querySelectorAll("#queues button").forEach(b => b.addEventListener("click", () => { queue = b.dataset.q; draw(); }));
     }
@@ -359,7 +390,7 @@
         if (!cmp[0] || !members.some(m => m.id === cmp[0])) cmp[0] = members[0]?.id || "";
         if (!cmp[1] || cmp[1] === cmp[0] || !members.some(m => m.id === cmp[1])) cmp[1] = (members.find(m => m.id !== cmp[0]) || {}).id || "";
       }
-      const hash = who === "clan" ? "clan" : who === "compare" ? `compare/${cmp[0]}/${cmp[1]}` : tab === "champ" ? `${who}/champ/${champKey}` : `${who}/${tab}`;
+      const hash = who === "clan" || who === "challenges" ? who : who === "compare" ? `compare/${cmp[0]}/${cmp[1]}` : tab === "champ" ? `${who}/champ/${champKey}` : `${who}/${tab}`;
       if (location.hash.slice(1) !== hash) history.pushState(null, "", "#" + hash);
       return draw();
     }
@@ -367,6 +398,7 @@
     function readHash() {
       const [w, t, x] = decodeURIComponent(location.hash.slice(1)).split("/");
       if (w === "replay" && t) { who = "replay"; tab = t; return; }
+      if (w === "challenges") { who = "challenges"; tab = "overview"; return; }
       if (w === "compare") {
         who = "compare"; tab = "overview";
         cmp = [members.some(m => m.id === t) ? t : members[0]?.id || "", members.some(m => m.id === x) ? x : ""];
@@ -389,8 +421,8 @@
       document.querySelectorAll("#who button").forEach(b => b.classList.toggle("active", b.dataset.who === who));
       document.querySelectorAll("#queues button").forEach(b => b.classList.toggle("active", b.dataset.q === queue));
       const tabs = document.getElementById("tabs");
-      tabs.hidden = who === "clan" || who === "replay" || who === "compare" || (queue === "arena" && !["yearinlol", "games"].includes(tab));
-      document.getElementById("queues").hidden = who === "replay" || (tab === "yearinlol" && who !== "clan");
+      tabs.hidden = who === "clan" || who === "replay" || who === "compare" || who === "challenges" || (queue === "arena" && !["yearinlol", "games"].includes(tab));
+      document.getElementById("queues").hidden = who === "replay" || who === "challenges" || (tab === "yearinlol" && who !== "clan");
       tabs.innerHTML = TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === tab || (k === "champions" && tab === "champ") ? "active" : ""}">${label}</button>`).join("");
       tabs.querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(who, b.dataset.tab)));
       const on = tabs.querySelector("button.active");     // on a phone the tab row scrolls: keep the open tab in sight
@@ -400,6 +432,7 @@
         let html;
         if (who === "replay") html = replayHtml(await get(`/v1/matches/${encodeURIComponent(tab)}/replay`));
         else if (who === "clan") html = clanHtml(await get(`/v1/stats?queue=${queue}`));
+        else if (who === "challenges") html = await get("/v1/challenges").then(challengesHtml, e => { if (e.message === "404") return `<p class="st-empty">The Challenges board is waiting for an update on the clan PC. Check back soon.</p>`; throw e; });
         else if (who === "compare") html = compareHtml(cmp[0] && cmp[1] && cmp[0] !== cmp[1] ? await get(`/v1/compare/${encodeURIComponent(cmp[0])}/${encodeURIComponent(cmp[1])}?queue=${queue}`) : null);
         else if (tab === "games") html = gamesHtml(await get(`/v1/members/${encodeURIComponent(who)}/games?${gq()}`));
         else if (tab === "champ") html = champHtml(await get(`/v1/members/${encodeURIComponent(who)}/champions/${champKey}?queue=${queue}`));
@@ -410,8 +443,9 @@
         wire();
         if (who === "replay") wireReplay();
         else if (who === "compare") wireCompare();
+        else if (who === "challenges") wireChallenges();
         else if (tab === "games") wireGames();
-        if (who !== "clan" && who !== "replay" && who !== "compare" && !["yearinlol", "games", "champ"].includes(tab)) liveBanner(who, mine);
+        if (who !== "clan" && who !== "replay" && who !== "compare" && who !== "challenges" && !["yearinlol", "games", "champ"].includes(tab)) liveBanner(who, mine);
       } catch (e) {
         if (mine === token) out.innerHTML = `<p class="st-empty">Live stats are offline right now. Try again later.</p>`;
       }
@@ -419,6 +453,7 @@
 
     function wire() {
       out.querySelectorAll("[data-year]").forEach(b => b.addEventListener("click", () => { year = +b.dataset.year; draw(); }));
+      out.querySelectorAll("[data-goto-board]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go("challenges"); }));
       out.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => go(b.dataset.goto, "overview")));
       out.querySelectorAll("[data-goto-tab]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go(b.dataset.gotoTab, "insights"); }));
       out.querySelectorAll("[data-champ-games]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); gf = { champ: b.dataset.champGames, role: "", result: "", with: "" }; go(who, "games"); }));
@@ -1119,7 +1154,7 @@
           ...(x.league || []).map(e => tile(e.queue === "RANKED_SOLO_5x5" ? "Solo/Duo right now" : "Flex right now", `${lv(e.tier)} ${e.rank || ""} ${e.lp} LP`,
             [e.hotStreak ? "🔥 on a hot streak" : "", e.veteran ? "veteran (100+ games in this tier)" : "", e.freshBlood ? "fresh blood (just got here)" : "", e.inactive ? "inactive" : ""].filter(Boolean).join(" · ") || `${e.wins}W ${e.losses}L`))])
           || `<p class="st-empty">No ranked data yet.</p>`)}
-        ${c ? `${sect("CHALLENGES", "", tiles([tile("Challenge level", lv(c.level), `${n(c.points, 0)} of ${n(c.max, 0)} points`), tile("Top", c.percentile != null ? `${n(100 * c.percentile, 1)}%` : "–", "of all players"),
+        ${c ? `${sect("CHALLENGES", `<a href="#challenges" data-goto-board>see everyone on the Challenges board</a>`, tiles([tile("Challenge level", lv(c.level), `${n(c.points, 0)} of ${n(c.max, 0)} points`), tile("Top", c.percentile != null ? `${n(100 * c.percentile, 1)}%` : "–", "of all players"),
             ...Object.entries(c.categories).map(([k, v]) => tile(CAT[k] || k, lv(v.level), `${n(v.points, 0)} points${v.percentile != null ? ` · top ${n(100 * v.percentile, 1)}%` : ""}`))]))}
           <div class="grid2"><div>${sect("RAREST", "the challenges fewest players have reached", `<div class="card wrap"><table class="t"><tbody>${c.rarest.map(i => `<tr><td title="${esc(i.desc || "")}">${esc(i.name)}</td><td>${lv(i.level)}</td><td>top ${n(100 * i.percentile, 2)}%</td></tr>`).join("")}</tbody></table></div>`)}</div>
             <div>${sect("ALMOST THERE", "closest to the next tier", c.closest.length ? `<div class="bars">${c.closest.map(i => nbar(`<span title="${esc(i.desc || "")}">${esc(i.name)}</span>`, i.progress, 100, `${n(i.value, 0)} / ${n(i.nextAt, 0)} for ${lv(i.next)}`)).join("")}</div>` : `<p class="st-empty">Nothing close.</p>`)}</div></div>`
@@ -1161,6 +1196,97 @@
           ${race.total ? `<tr><td><b>Total challenge points</b></td>${cols.map(c => { const v = race.total[c.member], b = Math.max(...Object.values(race.total).filter(x => x != null)); return `<td class="${v === b ? "best" : ""}">${n(v, 0)}</td>`; }).join("")}</tr>` : ""}
           ${race.challenges.map(r => { const b = Math.max(...Object.values(r.values)); return `<tr><td title="${esc(r.desc || "")}">${esc(r.name)}</td>${cols.map(c => { const v = r.values[c.member]; return `<td class="${v === b ? "best" : ""}">${v != null ? n(v, 0) : "–"}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>`) : ""}
 `;
+    }
+
+    // ---- Riot Challenges board (#challenges): levels, titles, server ranks, the long champion grinds ---------
+    const TIER_COL = { IRON: "#8b8f98", BRONZE: "#c2803f", SILVER: "#a8b4c4", GOLD: "#e8b923", PLATINUM: "#2fc4b2", DIAMOND: "#6aa8ff",
+                       MASTER: "#c084fc", GRANDMASTER: "#f87171", CHALLENGER: "#fde68a" };
+    const tierName = t => t && t !== "NONE" ? t.charAt(0) + t.slice(1).toLowerCase() : "No tier";
+    const tierTag = t => `<span class="tier" style="--tc:${TIER_COL[t] || "#4b5563"}">${tierName(t)}</span>`;
+    const CHAL_CAT = { COLLECTION: "Collection", EXPERTISE: "Expertise", IMAGINATION: "Imagination", TEAMWORK: "Teamwork", VETERANCY: "Veterancy" };
+    let chal = null;
+
+    function challengesHtml(d) {
+      if (d.error) return `<p class="st-empty">${esc(d.error)}</p>`;
+      dd = d.ddragon || dd;
+      chal = d;
+      const ms = d.members || [];
+      if (!ms.length) return `<p class="st-empty">Challenge data is being fetched from Riot. Check back in a bit.</p>`;
+      const nm = id => esc(nick((ms.find(m => m.member === id) || {}).riotId || id));
+      const champ = k => { const c = (d.champList || {})[k] || []; return { id: c[0], name: c[1] || `Champion ${k}` }; };
+      const ladder = `<div class="ch-ladder">${ms.map((m, i) => `<a class="ch-card" href="#${esc(m.member)}/progress" data-goto-progress="${esc(m.member)}" style="--tc:${TIER_COL[m.level] || "#4b5563"}">
+          <span class="ch-rank">#${i + 1}</span>
+          <div><strong>${nm(m.member)}</strong>${m.title ? `<em class="ch-title" title="The title they have on">${esc(m.title.name || "a title")}</em>` : ""}</div>
+          <div class="ch-lvl">${tierTag(m.level)}<b>${n(m.points, 0)}</b><small>of ${n(m.max, 0)} points${m.percentile != null ? ` · top ${n(100 * m.percentile, 1)}%` : ""}</small></div>
+          <div class="ch-meter"><i style="width:${m.max ? Math.min(100, 100 * m.points / m.max) : 0}%"></i></div></a>`).join("")}</div>`;
+      const cats = Object.keys(CHAL_CAT).filter(k => ms.some(m => m.categories[k]));
+      const catTable = cats.length ? `<div class="card wrap"><table class="t"><thead><tr><th>Category</th>${ms.map(m => `<th>${nm(m.member)}</th>`).join("")}</tr></thead><tbody>
+          ${cats.map(k => { const best = Math.max(...ms.map(m => (m.categories[k] || {}).points || 0));
+            return `<tr><td>${CHAL_CAT[k]}</td>${ms.map(m => { const c = m.categories[k]; return c ? `<td class="${c.points === best ? "best" : ""}">${tierTag(c.level)} ${n(c.points, 0)}</td>` : "<td>–</td>"; }).join("")}</tr>`; }).join("")}</tbody></table></div>` : "";
+      const titles = ms.some(m => m.titles.length || m.title) ? `<div class="ch-titles">${ms.map(m => `<div class="card"><small class="duo-head">${nm(m.member)} · ${m.titles.length} title${m.titles.length === 1 ? "" : "s"}</small>
+          <div class="ch-chips">${m.titles.length ? m.titles.map(t => `<span class="gt${m.title && m.title.name === t ? " mate" : ""}" ${m.title && m.title.name === t ? `title="Wearing this one"` : ""}>${esc(t)}</span>`).join("") : `<span class="gt"><em>none yet</em></span>`}</div></div>`).join("")}</div>
+          ${d.titleNames ? "" : `<p class="note">Title names haven't loaded yet, so only titles from challenge tiers we know about show up.</p>`}` : "";
+      const ranks = (d.serverRanks || []).length ? `<div class="rec-grid">${d.serverRanks.map(r => `<div class="rec ch-srv" style="--tc:${TIER_COL[r.level] || "#4b5563"}">
+          <div class="ch-pos">#${n(r.position, 0)}</div><div><small title="${esc(r.desc || "")}">${esc(r.name)}</small><strong>${tierTag(r.level)}</strong>
+          <div class="who">${nm(r.member)} <span>· ${n(r.value, 0)}${r.playersInLevel ? ` · of ${n(r.playersInLevel, 0)} at this tier` : ""}</span></div></div></div>`).join("")}</div>`
+        : `<p class="st-empty">Nobody is on a server leaderboard yet. Those start at Master in a challenge.</p>`;
+      const MODE = { arena: "Arena", aram: "ARAM", sr: "Summoner's Rift", any: "any mode" };
+      const OUT = { first: "1st places", win: "wins", play: "games played" };
+      const long = (d.long || []).map((c, ci) => {
+        const top = c.top.at, title = c.titles[c.top.tier];
+        return `<div class="card ch-long"><div class="ch-long-head"><div><h3>${esc(c.name)}</h3><p>${esc(c.desc || "")}</p></div>
+            <div class="ch-goal">${tierTag(c.top.tier)}<small>at ${n(top, 0)}${title ? ` · title "${esc(title)}"` : ""}</small></div></div>
+          ${c.people.map((p, pi) => {
+            const s = p.saved, done = p.value >= top;
+            return `<div class="ch-row"><span class="lab">${nm(p.member)}</span>
+              <div class="bar neutral"><i style="width:${Math.min(100, 100 * p.value / top)}%;background:${TIER_COL[p.level] || "#5b21b6"}"></i><b>${n(p.value, 0)} / ${n(top, 0)}</b></div>
+              <span class="cnt">${done ? "done ✓" : p.next ? `${n(p.nextAt - p.value, 0)} to ${tierName(p.next)}` : ""}</span>
+              ${s && !done ? `<button class="more ch-need-btn" data-need="${ci}-${pi}">Champions left (${n(s.need.length, 0)})</button>` : "<span></span>"}</div>
+              ${s && !done ? `<div class="ch-need" id="need-${ci}-${pi}" hidden>
+                <p class="note">Riot counts <b>${n(p.value, 0)}</b>. Our saved games show ${n(s.have, 0)} champions with ${OUT[c.rule.outcome] || "games"} in ${MODE[c.rule.mode]}${s.have < p.value ? `, so ${n(p.value - s.have, 0)} of Riot's count came from games before we started saving (some champions below may already be done)` : ""}. ${n(s.need.length, 0)} champions without one in our games:</p>
+                <div class="ch-pics">${s.need.map(k => { const ch = champ(k); return `<span class="champ-pic" title="${esc(ch.name)}">${champImg(ch) ? `<img src="${champImg(ch)}" alt="" loading="lazy">` : `<i>${esc(ch.name.slice(0, 2))}</i>`}</span>`; }).join("")}</div></div>` : ""}`;
+          }).join("")}
+          ${c.rule.checkable ? "" : `<p class="note">${c.rule.outcome === "grade" ? "Riot doesn't share game grades" : "Riot doesn't say which champions count for this one"}, so there's no champion list, only Riot's count.</p>`}</div>`;
+      }).join("");
+      const closest = (d.closest || []).length ? `<div class="bars wide">${d.closest.sort((a, b) => b.progress - a.progress).slice(0, 15).map(i => nbar(`${nm(i.member)} · <span title="${esc(i.desc || "")}">${esc(i.name)}</span>`, i.progress, 100, `${n(i.value, 0)} / ${n(i.nextAt, 0)} for ${tierName(i.next)}`)).join("")}</div>` : "";
+      const race = d.race || [];
+      const raceCats = [...new Set(race.map(r => r.category).filter(Boolean))];
+      const raceTable = race.length ? `<div class="gfilters"><label>Find a challenge<input id="ch-find" type="search" placeholder="e.g. pentakill"></label>
+          ${raceCats.length ? `<label>Category<select id="ch-cat"><option value="">All</option>${raceCats.map(k => `<option value="${esc(k)}">${esc(CHAL_CAT[k] || k)}</option>`).join("")}</select></label>` : ""}</div>
+        <div class="card wrap"><table class="t" id="ch-race"><thead><tr><th>Challenge</th>${ms.map(m => `<th>${nm(m.member)}</th>`).join("")}</tr></thead><tbody>
+          ${race.map((r, i) => { const vals = Object.values(r.values).map(v => v.value).filter(v => v != null), best = vals.length > 1 ? Math.max(...vals) : null;
+            return `<tr class="${i >= 25 ? "extra" : ""}" data-name="${esc(r.name.toLowerCase())} ${esc((r.desc || "").toLowerCase())}" data-cat="${esc(r.category || "")}"><td title="${esc(r.desc || "")}">${esc(r.name)}</td>
+              ${ms.map(m => { const v = r.values[m.member]; return v ? `<td class="${v.value === best ? "best" : ""}" title="${tierName(v.level)}${v.percentile != null ? ` · top ${n(100 * v.percentile, 1)}% of players` : ""}"><i class="dot" style="background:${TIER_COL[v.level] || "#374151"}"></i>${n(v.value, 0)}</td>` : "<td>–</td>"; }).join("")}</tr>`; }).join("")}</tbody></table></div>
+        ${race.length > 25 ? `<button class="more" data-more="ch-race">Show all ${race.length} challenges</button>` : ""}` : "";
+      const checked = Math.min(...ms.map(m => m.checked || Infinity));
+      return `<p class="note">Riot's challenge levels for all of us${isFinite(checked) ? `, checked every 6 hours (oldest ${date(checked)})` : ""}. Tap someone to see their own challenges.</p>
+        ${sect("LADDER", "total challenge points", ladder)}
+        ${sect("CATEGORIES", "the five crystals, greener is the clan's best", catTable)}
+        ${sect("TITLES", "every title unlocked, the highlighted one is on right now", titles)}
+        ${sect("ON THE SERVER LEADERBOARD", "challenges where one of us has a rank on the whole server", ranks)}
+        ${long ? sect("THE LONG ONES", "challenges that need lots of different champions", long) : ""}
+        ${sect("ALMOST THERE", "closest to their next tier", closest)}
+        ${sect("HEAD TO HEAD", "every challenge any of us has a tier in, best value in green", raceTable)}`;
+    }
+
+    function wireChallenges() {
+      out.querySelectorAll("[data-goto-progress]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); go(a.dataset.gotoProgress, "progress"); }));
+      out.querySelectorAll("[data-need]").forEach(b => b.addEventListener("click", () => {
+        const box = document.getElementById("need-" + b.dataset.need);
+        box.hidden = !box.hidden;
+        b.classList.toggle("on", !box.hidden);
+      }));
+      const find = document.getElementById("ch-find"), cat = document.getElementById("ch-cat"), table = document.getElementById("ch-race");
+      if (!find || !table) return;
+      const filter = () => {
+        const q = find.value.trim().toLowerCase(), c = cat ? cat.value : "", any = q || c;
+        table.classList.toggle("filtered", !!any);
+        table.querySelectorAll("tbody tr").forEach(r => { r.hidden = !!any && !((!q || r.dataset.name.includes(q)) && (!c || r.dataset.cat === c)); });
+        const more = out.querySelector('[data-more="ch-race"]');
+        if (more) more.hidden = !!any;
+      };
+      find.addEventListener("input", filter);
+      if (cat) cat.addEventListener("change", filter);
     }
 
     // ---- Game replay: the minimap, minute by minute ----------------------------------------------------
