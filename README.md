@@ -15,6 +15,7 @@ self-contained `index.html` (its CSS and JS inside it).
 | `clash-royale/` | /clash-royale | Clash Royale stats (trophies and trophy graph, current deck, best decks, cards, modes, clan war, 2v2s with and battles against other ACE members, collection, saved battles), from the RIOT API's `/v1/clashroyale` (it reads Supercell's official API and saves battles every 15 minutes, since Supercell only shows the last 25). `clashroyale/` redirects here |
 | `download/` | /download | Unlisted downloads page (noindex): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json`, and the Hypixel mod (read from hypixel.aceclan.lol/mod/latest.json) |
 | `downloads/` | /downloads | Redirect to /download (common typo) |
+| `shared/ace.css`, `shared/fonts/` | not a page | Shared look, same "matte game night" tokens and fonts as games.aceclan.lol and hypixel.aceclan.lol (Manrope body, Rajdhani headings, `--bg`, `--surface-1/2/3`, `--text`, `--muted`, `--accent` ...). Every page loads it before its own `<style>`; use the tokens instead of hex colours. No gloss gradients or neon glows |
 | `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord, keeps the visit count, and keeps an hourly copy of the main stats (cron `0 * * * *`, from riot.aceclan.lol/v1/snapshot) that /stats shows when the clan PC is off. Changes here need redeploying in Cloudflare |
 
 Live data comes from the RIOT API on the clan PC (`riot.aceclan.lol`, or `localhost:5080` when the page is
