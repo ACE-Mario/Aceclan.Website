@@ -10,6 +10,7 @@ self-contained `index.html` (its CSS and JS inside it).
 | `combos/` | /combos | Duos & squads win rates |
 | `played-with/` | /played-with | Anyone's games with or against ACE |
 | `deadlock/` | /deadlock | Deadlock stats (ranks, heroes, games with other ACE members, recent matches), from the RIOT API's `/v1/deadlock` (it reads deadlock-api.com). Who's on it: `data\deadlock.json` in the RIOT API on the clan PC |
+| `chess/` | /chess | Chess.com stats (ratings, rating history chart, openings, how games end, ACE head-to-head, recent games, look up any username). The browser calls Chess.com's public API directly (no key, no PC part). Who's on it: players with a `chesscom` username in Jerry's Players tab, read from the RIOT API's `/v1/players`; falls back to `chess/players.json` when the PC is off. Game months are cached in localStorage |
 | `download/` | /download | Unlisted downloads page (noindex): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json`, and the Hypixel mod (read from hypixel.aceclan.lol/mod/latest.json) |
 | `downloads/` | /downloads | Redirect to /download (common typo) |
 | `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord and keeps the visit count. Changes here need redeploying in Cloudflare |
