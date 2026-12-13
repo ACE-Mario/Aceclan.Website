@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACE Clash of Clans stats</title>
+<meta name="description" content="Clash of Clans stats for the ACE Clan: town halls, wars, Clan War League, raid weekends and donations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(ellipse at 50% -20%, rgba(201, 140, 60, 0.20), transparent 60%), #0d0f14;
+    background-attachment: fixed; color: #e8e8e8; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
+  a { color: #f5c77e; }
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1100px; margin: 0 auto; }
+  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
+    color: #e8e8e8; text-decoration: none; }
+  .nav .logo span { color: #a78bfa; }
+  .nav .links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
+  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
+  .nav .links a:hover, .nav .links a.on { color: #e8e8e8; }
+  main { max-width: 1000px; margin: 0 auto 80px; padding: 10px 16px 0; }
+  .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
+    font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 6px; }
+  .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
+    background: linear-gradient(90deg, transparent, #d4a24c); }
+  .section-title::after { transform: scaleX(-1); }
+  .sub { color: #9ca3af; text-align: center; margin-bottom: 22px; }
+  .msg { color: #9ca3af; text-align: center; padding: 18px; }
+  h2 { font-size: 1.3rem; letter-spacing: 2px; margin: 30px 0 10px; color: #e8e8e8; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h2 small, h3 small { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.8rem; color: #6b7280; letter-spacing: 0; font-weight: 400; }
+  h3 { font-size: 1.05rem; letter-spacing: 1px; margin: 16px 0 8px; color: #d1d5db; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tile { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 12px 14px; }
+  .tile b { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.7rem; line-height: 1.1; }
+  .tile span { color: #9ca3af; font-size: 0.85rem; }
+  .good { color: #86efac; } .bad { color: #fca5a5; } .dim { color: #6b7280; } .gold { color: #f5c77e; }
+  .sortby { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+  .sortby button, .back, .tabs button { background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #9ca3af; font: inherit;
+    font-size: 0.8rem; padding: 3px 10px; cursor: pointer; letter-spacing: 0; }
+  .sortby button.on, .sortby button:hover, .back:hover, .tabs button:hover, .tabs button.on { color: #e8e8e8; border-color: #d4a24c; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 26px 0 4px; }
+  .tabs button { font-size: 0.95rem; padding: 6px 14px; font-family: 'Rajdhani', 'Segoe UI', sans-serif; font-weight: 700; letter-spacing: 1px; }
+
+  .clan { display: flex; gap: 18px; align-items: center; background: #151823; border: 1px solid #2e2f3e; border-radius: 12px;
+    padding: 14px 18px; margin-bottom: 12px; flex-wrap: wrap; }
+  .clan img { width: 84px; height: 84px; object-fit: contain; }
+  .clan h2 { margin: 0; font-size: 1.9rem; }
+  .clan .desc { color: #9ca3af; font-size: 0.9rem; }
+  .clan .facts { margin-left: auto; display: grid; grid-template-columns: repeat(2, auto); gap: 2px 18px; font-size: 0.88rem; }
+  .clan .facts span { color: #6b7280; }
+  .live { display: flex; align-items: center; gap: 14px; background: linear-gradient(90deg, rgba(212, 162, 76, 0.16), #151823 60%);
+    border: 1px solid #d4a24c; border-radius: 10px; padding: 10px 16px; margin-bottom: 12px; color: inherit; text-decoration: none; flex-wrap: wrap; }
+  .live .score { font-family: 'Rajdhani', sans-serif; font-size: 1.7rem; font-weight: 700; }
+  .live .dot { width: 9px; height: 9px; border-radius: 50%; background: #f87171; box-shadow: 0 0 8px #f87171; }
+
+  .board { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: grid; grid-template-columns: 28px 52px minmax(140px, 1.3fr) 150px repeat(4, minmax(64px, 0.6fr)); gap: 10px;
+    align-items: center; background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 8px 12px; cursor: pointer;
+    color: inherit; text-decoration: none; }
+  .row:hover { border-color: #d4a24c; }
+  .row .pos { font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; color: #6b7280; text-align: center; }
+  .th { width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center; line-height: 1;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; background: linear-gradient(160deg, #3b3f55, #1d2030); border: 1px solid #4b5068; }
+  .th b { font-size: 1.45rem; display: block; text-align: center; } .th small { font-size: 0.62rem; letter-spacing: 1px; color: #9ca3af; display: block; text-align: center; }
+  .row .nm b { display: block; font-size: 1.05rem; }
+  .row .nm span { color: #6b7280; font-size: 0.8rem; }
+  .league { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; line-height: 1.2; }
+  .league img { width: 36px; height: 36px; object-fit: contain; }
+  .stat b { display: block; font-family: 'Rajdhani', sans-serif; font-size: 1.25rem; line-height: 1.1; }
+  .stat span { color: #6b7280; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
+  .card { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 14px 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; color: #6b7280; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px;
+    padding: 6px 8px; border-bottom: 1px solid #2e2f3e; white-space: nowrap; }
+  td { padding: 6px 8px; border-bottom: 1px solid #1d2030; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tr.ace td { background: rgba(212, 162, 76, 0.07); }
+  td img.badge { width: 24px; height: 24px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
+  .scroll { overflow-x: auto; }
+
+  .wars { display: flex; flex-direction: column; gap: 6px; }
+  .war { display: grid; grid-template-columns: 6px 1.3fr 130px 1fr 1fr 0.8fr; gap: 12px; align-items: center; background: #151823;
+    border: 1px solid #2e2f3e; border-radius: 8px; padding: 6px 12px 6px 0; overflow: hidden; font-size: 0.9rem; color: inherit; text-decoration: none; }
+  a.war:hover { border-color: #d4a24c; }
+  .war .edge { align-self: stretch; background: #4b5563; }
+  .war.win .edge { background: #16a34a; } .war.loss .edge { background: #dc2626; } .war.tie .edge { background: #9ca3af; } .war.on .edge { background: #d4a24c; }
+  .war .vs { display: flex; align-items: center; gap: 8px; line-height: 1.25; }
+  .war .vs img { width: 34px; height: 34px; object-fit: contain; }
+  .war .vs b { display: block; }
+  .war .vs span, .war .when { color: #9ca3af; font-size: 0.8rem; }
+  .war .sc { font-family: 'Rajdhani', sans-serif; font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
+  .k { color: #6b7280; font-size: 0.75rem; display: block; line-height: 1.1; }
+  .tag { display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 4px;
+    padding: 0 6px; background: rgba(212, 162, 76, 0.18); color: #f5c77e; vertical-align: middle; }
+  .tag.grey { background: #262a3a; color: #9ca3af; }
+  .stars { color: #fbbf24; letter-spacing: 1px; white-space: nowrap; } .stars i { color: #3b3f55; font-style: normal; }
+
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .attacker { display: grid; grid-template-columns: 26px 40px 1fr; gap: 8px; align-items: start; padding: 7px 0; border-bottom: 1px solid #1d2030; font-size: 0.88rem; }
+  .attacker:last-child { border-bottom: 0; }
+  .attacker .p { color: #6b7280; font-family: 'Rajdhani', sans-serif; font-size: 1.1rem; text-align: center; }
+  .attacker .th { width: 40px; height: 40px; border-radius: 8px; } .attacker .th b { font-size: 1.1rem; }
+  .attacker .hits { color: #9ca3af; font-size: 0.82rem; }
+  .attacker .hits div { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  .who { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 14px 0; }
+  .who .th { width: 72px; height: 72px; } .who .th b { font-size: 2rem; }
+  .who h2 { margin: 0; font-size: 2rem; }
+  .who .league { margin-left: auto; font-size: 1rem; } .who .league img { width: 60px; height: 60px; }
+  .acc-tabs { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .units { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+  .unit { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 6px 10px; font-size: 0.85rem; }
+  .unit b { display: flex; justify-content: space-between; gap: 6px; font-weight: 600; }
+  .unit b em { font-style: normal; color: #9ca3af; font-weight: 400; white-space: nowrap; }
+  .unit.max { border-color: rgba(212, 162, 76, 0.6); } .unit.max b em { color: #f5c77e; }
+  .bar { height: 5px; background: #0d0f14; border-radius: 3px; margin-top: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #a16207, #f5c77e); }
+  .heroes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .hero { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 10px 12px; }
+  .hero > b { display: flex; justify-content: space-between; font-family: 'Rajdhani', sans-serif; font-size: 1.1rem; }
+  .hero > b em { font-style: normal; color: #f5c77e; }
+  .hero .eq { color: #9ca3af; font-size: 0.8rem; margin-top: 6px; line-height: 1.4; }
+  .chart { width: 100%; height: 160px; display: block; }
+  .note { color: #6b7280; font-size: 0.82rem; margin-top: 26px; text-align: center; }
+  details.raid { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; margin-bottom: 6px; }
+  details.raid summary { display: grid; grid-template-columns: 1.2fr repeat(4, 1fr); gap: 10px; padding: 8px 14px; cursor: pointer; list-style: none; align-items: center; }
+  details.raid summary::-webkit-details-marker { display: none; }
+  details.raid[open] summary { border-bottom: 1px solid #2e2f3e; }
+  details.raid .scroll { padding: 4px 8px 8px; }
+  @media (max-width: 760px) {
+    .section-title { font-size: 1.9rem; letter-spacing: 3px; gap: 10px; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .row { grid-template-columns: 52px 1fr 1fr; }
+    .row .pos, .row .stat.opt { display: none; }
+    .row .stat span { font-size: 0.64rem; letter-spacing: 0; }
+    .war { grid-template-columns: 6px 1fr 100px; }
+    .war .opt { display: none; }
+    .sides { grid-template-columns: 1fr; }
+    .clan .facts { margin-left: 0; }
+    details.raid summary { grid-template-columns: 1fr 1fr 1fr; }
+    details.raid summary .opt { display: none; }
+    .nav .links { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
+  <div class="links"><a href="../stats/">League</a><a href="../deadlock/">Deadlock</a><a class="on" href="./">Clash of Clans</a><a href="../">← Back to the site</a></div></div>
+
+<main>
+  <h1 class="section-title">CLASH OF CLANS</h1>
+  <p class="sub" id="sub">Town halls, wars, Clan War League and raid weekends.</p>
+  <div id="out"><p class="msg">Loading…</p></div>
+  <p class="note">Data from Supercell's official Clash of Clans API through the ACE API. Supercell only shows the current war and the last few
+    raid weekends, so the clan PC saves them as they happen: war attacks and trophy history start from when tracking was switched on.
+    Older wars from the public war log show the score only.</p>
+</main>
+
+<script>
+  // Clash of Clans stats for ACE members, from the RIOT API's /v1/coc (which reads Supercell's API and saves wars over time).
+  (() => {
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const short = n => String(n).replace(/^ACE /i, "");
+    const num = n => n == null ? "-" : Number(n).toLocaleString("en-AU");
+    const k = n => n == null ? "-" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(Math.round(n));
+    const fix = (n, d = 1) => Number.isFinite(n) ? n.toFixed(d) : "-";
+    const day = t => t ? new Date(t * 1000).toLocaleDateString("en-AU", { day: "numeric", month: "short" }) : "-";
+    const ago = t => { if (!t) return "-"; const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} days ago` : day(t); };
+    const left = t => { const s = t - Date.now() / 1000; if (s <= 0) return "ending"; const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : `${m}m`; };
+    const stars = n => `<span class="stars">${"★".repeat(n || 0)}<i>${"★".repeat(3 - (n || 0))}</i></span>`;
+    const ROLE = { leader: "Leader", coLeader: "Co-leader", admin: "Elder", member: "Member" };
+    const thBox = (th, cls = "th") => `<span class="${cls}"><span><small>TH</small><b>${th ?? "?"}</b></span></span>`;
+    const leagueHtml = l => l ? `<div class="league">${l.icon ? `<img src="${esc(l.icon)}" alt="" loading="lazy">` : ""}<span>${esc(l.name)}</span></div>` : `<div class="league dim">Unranked</div>`;
+    const img = (u, cls = "badge") => u ? `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy">` : "";
+    const wr = (w, n) => n ? Math.round(w / n * 100) : null;
+
+    async function get(path, ttl = 2 * 60e3) {
+      const key = "coc:" + path;
+      try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch {}
+      const r = await fetch(RIOT + path);
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { const e = new Error(d.error || r.status); e.setup = d.setup; throw e; }
+      try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
+      return d;
+    }
+
+    const out = document.getElementById("out");
+    let data = null, members = [], byId = new Map(), sortKey = "trophies", tab = "players";
+
+    // A member's main account = their highest town hall (then most trophies).
+    const main = m => [...m.accounts].filter(a => !a.error).sort((a, b) => (b.th - a.th) || (b.trophies - a.trophies))[0];
+
+    async function load() {
+      data = await get("/v1/coc");
+      members = (data.members || []).map(m => ({ ...m, main: main(m) }));
+      byId = new Map(members.map(m => [m.id, m]));
+      if (!members.length) { out.innerHTML = `<p class="msg">No Clash of Clans accounts added yet.</p>`; return; }
+      route();
+    }
+
+    // ---------- whole clan ----------
+    const SORTS = {
+      trophies: ["Trophies", m => m.main?.trophies ?? -1], th: ["Town hall", m => (m.main?.th ?? -1) * 1e4 + (m.main?.trophies ?? 0)],
+      warStars: ["War stars", m => m.main?.warStars ?? -1], avg: ["Avg stars", m => m.war.avgStars ?? -1],
+      donations: ["Donations", m => m.accounts.reduce((s, a) => s + (a.donations || 0), 0)], raid: ["Raid gold", m => m.raidLoot || 0] };
+
+    function clanCard() {
+      const c = data.clan;
+      if (!c) return "";
+      if (c.error) return `<p class="msg">Couldn't load the clan right now.</p>`;
+      const games = (c.warWins || 0) + (c.warLosses || 0) + (c.warTies || 0);
+      return `<div class="clan">${img(c.badge, "")}<div><h2>${esc(c.name)} <small class="dim">${esc(c.tag)}</small></h2>
+          <div class="desc">Level ${c.level} · ${c.members}/50 members${c.description ? ` · ${esc(c.description)}` : ""}</div></div>
+        <div class="facts">
+          <span>War record</span><b>${num(c.warWins)}–${num(c.warLosses)}${c.warTies ? `–${c.warTies}` : ""}${games ? ` <small class="dim">(${wr(c.warWins, games)}%)</small>` : ""}</b>
+          <span>Win streak</span><b>${c.warStreak ?? "-"}</b>
+          <span>War league</span><b>${esc(c.warLeague || "-")}</b>
+          <span>Capital</span><b>Hall ${c.capitalHall ?? "-"}${c.capitalLeague ? ` · ${esc(c.capitalLeague)}` : ""}</b>
+        </div></div>`;
+    }
+
+    function liveBanner() {
+      const ws = data.wars || [], w = ws.find(w => w.state === "inWar") || ws.find(w => w.state === "preparation");
+      if (!w) return "";
+      const prep = w.state === "preparation";
+      return `<a class="live" href="#war/${encodeURIComponent(w.id)}"><span class="dot"></span>
+        <div><b>${w.kind === "cwl" ? "Clan War League" : "War"} ${prep ? "starting soon" : "on now"}</b> <span class="dim">vs</span> ${esc(w.opponent.name)}
+          <div class="dim" style="font-size:.85rem">${prep ? `battle day in ${left(w.start)}` : `${left(w.end)} left · ${w.clan.attacks}/${w.teamSize * w.attacksPerMember} attacks used`}</div></div>
+        <span class="score" style="margin-left:auto">${w.clan.stars}<span class="dim"> ★ </span>${w.opponent.stars}</span></a>`;
+    }
+
+    function renderBoard() {
+      document.title = "ACE Clash of Clans stats";
+      const ended = (data.wars || []).filter(w => w.result);
+      const won = ended.filter(w => w.result === "win").length;
+      const donated = members.reduce((s, m) => s + m.accounts.reduce((t, a) => t + (a.donations || 0), 0), 0);
+      const lastRaid = (data.raids || []).find(r => r.state === "ended");
+      const savedAttacks = members.reduce((s, m) => s + m.war.attacks + m.cwl.attacks, 0);
+      out.innerHTML = `${clanCard()}${liveBanner()}
+        <div class="tiles">
+          <div class="tile"><b class="${!ended.length ? "" : won / ended.length >= 0.5 ? "good" : "bad"}">${ended.length ? wr(won, ended.length) + "%" : "-"}</b><span>wars won (${won} of ${ended.length} we know about)</span></div>
+          <div class="tile"><b>${num(members.reduce((s, m) => s + (m.main?.warStars || 0), 0))}</b><span>war stars between us, all time</span></div>
+          <div class="tile"><b>${num(donated)}</b><span>troops donated this season</span></div>
+          <div class="tile"><b>${lastRaid ? k(lastRaid.loot) : "-"}</b><span>capital gold last raid weekend</span></div>
+        </div>
+        <div class="tabs">${[["players", "THE SQUAD"], ["wars", "WARS"], ["cwl", "CLAN WAR LEAGUE"], ["raids", "RAID WEEKENDS"], ["roster", "WHOLE CLAN"]]
+          .map(([id, l]) => `<button data-tab="${id}" class="${tab === id ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div id="tab"></div>`;
+      out.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; renderBoard(); });
+      const el = document.getElementById("tab");
+      ({ players: tabPlayers, wars: tabWars, cwl: tabCwl, raids: tabRaids, roster: tabRoster })[tab](el, savedAttacks);
+    }
+
+    function tabPlayers(el) {
+      const [, fn] = SORTS[sortKey];
+      const list = [...members].sort((x, y) => fn(y) - fn(x));
+      el.innerHTML = `<h2>ACE MEMBERS <small>click someone for their village and war attacks</small>
+          <span class="sortby">${Object.entries(SORTS).map(([key, [l]]) => `<button data-sort="${key}" class="${key === sortKey ? "on" : ""}">${l}</button>`).join("")}</span></h2>
+        <div class="board">${list.map((m, i) => { const a = m.main || {}; const don = m.accounts.reduce((s, x) => s + (x.donations || 0), 0); return `
+          <a class="row" href="#player/${esc(m.id)}">
+            <span class="pos">${i + 1}</span>${thBox(a.th)}
+            <div class="nm"><b>${esc(short(m.name))}</b><span>${esc(a.name || "")}${a.role ? ` · ${ROLE[a.role] || a.role}` : ""}${m.accounts.length > 1 ? ` · ${m.accounts.length} accounts` : ""}</span></div>
+            ${leagueHtml(a.league)}
+            <div class="stat"><b>${num(a.trophies)}</b><span>Trophies</span></div>
+            <div class="stat"><b>${num(a.warStars)}</b><span>War stars</span></div>
+            <div class="stat opt"><b>${m.war.avgStars != null || m.cwl.avgStars != null ? fix(avgBoth(m), 2) : "-"}</b><span>Avg ★ / hit</span></div>
+            <div class="stat opt"><b>${num(don)}</b><span>Donated</span></div>
+          </a>`; }).join("")}</div>`;
+      el.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sortKey = b.dataset.sort; renderBoard(); });
+    }
+    const avgBoth = m => { const n = m.war.attacks + m.cwl.attacks; return n ? (m.war.stars + m.cwl.stars) / n : NaN; };
+
+    function warRow(w) {
+      const cls = w.result || (w.state === "inWar" || w.state === "preparation" ? "on" : "");
+      const label = w.result ? { win: "Win", loss: "Loss", tie: "Draw" }[w.result] : w.state === "preparation" ? "Prep day" : w.state === "inWar" ? "Battle day" : "";
+      const inner = `<span class="edge"></span>
+        <div class="vs">${img(w.opponent.badge, "")}<div><b>${esc(w.opponent.name || "Unknown clan")}</b>
+          <span>${label}${w.kind === "cwl" ? ` <span class="tag">CWL</span>` : ""}${w.summaryOnly ? ` <span class="tag grey">score only</span>` : ""}</span></div></div>
+        <div class="sc">${w.clan.stars ?? "-"} <span class="dim">★</span> ${w.opponent.stars ?? "-"}</div>
+        <div><span class="k">Destruction</span>${fix(w.clan.destruction)}% <span class="dim">vs ${fix(w.opponent.destruction)}%</span></div>
+        <div class="opt"><span class="k">Size</span>${w.teamSize ? `${w.teamSize} v ${w.teamSize}` : "-"}</div>
+        <div class="when opt">${w.result ? day(w.end) : w.state === "preparation" ? `starts in ${left(w.start)}` : `${left(w.end)} left`}</div>`;
+      return w.id && !w.summaryOnly ? `<a class="war ${cls}" href="#war/${encodeURIComponent(w.id)}">${inner}</a>` : `<div class="war ${cls}">${inner}</div>`;
+    }
+
+    function tabWars(el) {
+      const wars = (data.wars || []).filter(w => w.kind === "war");
+      const c = data.clan;
+      el.innerHTML = `<h2>WARS <small>click a war for every attack</small></h2>
+        ${c && c.warLogPublic === false ? `<p class="msg">The clan's war log is private, so only wars saved while they were on show here. Turn on "Public war log" in clan settings for the full list.</p>` : ""}
+        ${wars.length ? `<div class="wars">${wars.map(warRow).join("")}</div>` : `<p class="msg">No wars saved yet.</p>`}
+        ${perfTable("WHO HITS HARDEST", "regular wars we've saved", "war")}`;
+    }
+
+    function perfTable(title, sub, key) {
+      const rows = members.filter(m => m[key].attacks || m[key].missed).sort((a, b) => (b[key].avgStars ?? -1) - (a[key].avgStars ?? -1));
+      if (!rows.length) return "";
+      return `<h2>${title} <small>${sub}</small></h2><div class="card scroll"><table><thead><tr><th>Player</th><th>Attacks</th><th>Stars</th>
+        <th>Avg ★</th><th>3 stars</th><th>Avg destruction</th><th>Hit up / down</th><th>Missed</th></tr></thead><tbody>
+        ${rows.map(m => { const t = m[key]; return `<tr><td><a href="#player/${esc(m.id)}">${esc(short(m.name))}</a></td><td>${t.attacks}</td><td>${t.stars}</td>
+          <td class="${t.avgStars >= 2.5 ? "good" : t.avgStars < 1.8 ? "bad" : ""}">${fix(t.avgStars, 2)}</td><td>${t.triples}${t.tripleRate != null ? ` <span class="dim">(${t.tripleRate}%)</span>` : ""}</td>
+          <td>${t.avgDestruction != null ? fix(t.avgDestruction) + "%" : "-"}</td><td>${t.hitUp} / ${t.hitDown}</td><td class="${t.missed ? "bad" : "dim"}">${t.missed}</td></tr>`; }).join("")}
+        </tbody></table></div>`;
+    }
+
+    function tabCwl(el) {
+      const seasons = data.cwl || [];
+      if (!seasons.length) { el.innerHTML = `<p class="msg">No Clan War League seasons saved yet. They show up here once a CWL week starts.</p>${perfTable("CWL ATTACKS", "every CWL war we've saved", "cwl")}`; return; }
+      const byId = new Map((data.wars || []).map(w => [w.id, w]));
+      el.innerHTML = seasons.map(s => {
+        const label = new Date(s.season + "-01T00:00:00").toLocaleDateString("en-AU", { month: "long", year: "numeric" });
+        const wars = s.wars.map(id => byId.get(id)).filter(Boolean).sort((a, b) => a.start - b.start);
+        return `<h2>${esc(label.toUpperCase())} <small>${s.state === "ended" ? "finished" : "this season"} · ${wars.length} of ${s.rounds} rounds saved</small></h2>
+          <div class="card scroll"><table><thead><tr><th>#</th><th>Clan</th><th>Stars</th><th>W / L</th><th>Destruction</th></tr></thead><tbody>
+          ${s.standings.map((t, i) => `<tr class="${t.ace ? "ace" : ""}"><td>${i + 1}</td><td>${img(t.badge)}${esc(t.name)}</td><td><b>${t.stars}</b></td>
+            <td>${t.wins} / ${t.losses}${t.ties ? ` / ${t.ties}` : ""}</td><td>${num(t.destruction)}%</td></tr>`).join("")}
+          </tbody></table></div>
+          <p class="dim" style="font-size:.8rem;margin-top:4px">Stars include 10 per war won, like in game. Other clans' wars against each other only count once we've seen them.</p>
+          <h3>OUR ROUNDS</h3><div class="wars">${wars.map(warRow).join("")}</div>`;
+      }).join("") + perfTable("CWL ATTACKS", "every CWL war we've saved", "cwl");
+    }
+
+    function tabRaids(el) {
+      const raids = data.raids || [];
+      if (!raids.length) { el.innerHTML = `<p class="msg">No raid weekends saved yet.</p>`; return; }
+      const totals = new Map();
+      for (const r of raids) for (const x of r.members) {
+        const t = totals.get(x.tag) || { name: x.name, member: x.member, loot: 0, attacks: 0, weekends: 0 };
+        t.loot += x.loot || 0; t.attacks += x.attacks || 0; t.weekends++; totals.set(x.tag, t);
+      }
+      el.innerHTML = `<h2>RAID WEEKENDS <small>click a weekend for who looted what</small></h2>
+        ${raids.map((r, i) => `<details class="raid" ${i === 0 ? "open" : ""}><summary>
+          <div><b>${day(r.start)} – ${day(r.end)}</b> ${r.state === "ongoing" ? `<span class="tag">on now</span>` : ""}</div>
+          <div><span class="k">Capital gold</span><b class="gold">${num(r.loot)}</b></div>
+          <div><span class="k">Attacks</span>${r.attacks}</div>
+          <div class="opt"><span class="k">Districts</span>${r.districts}</div>
+          <div class="opt"><span class="k">Raid medals</span>${r.offensiveReward != null ? num(r.offensiveReward + (r.defensiveReward || 0)) : "-"}</div></summary>
+          <div class="scroll"><table><thead><tr><th>Player</th><th>Gold looted</th><th>Attacks</th></tr></thead><tbody>
+          ${r.members.map(x => `<tr class="${x.member ? "ace" : ""}"><td>${x.member ? `<a href="#player/${esc(x.member)}">${esc(x.name)}</a>` : esc(x.name)}</td>
+            <td>${num(x.loot)}</td><td class="${x.attacks < x.limit && r.state === "ended" ? "bad" : ""}">${x.attacks} / ${x.limit}</td></tr>`).join("")}
+          </tbody></table></div></details>`).join("")}
+        <h2>RAID TOTALS <small>every weekend saved, whole clan</small></h2>
+        <div class="card scroll"><table><thead><tr><th>Player</th><th>Gold looted</th><th>Per weekend</th><th>Attacks</th><th>Weekends</th></tr></thead><tbody>
+        ${[...totals.values()].sort((a, b) => b.loot - a.loot).map(t => `<tr class="${t.member ? "ace" : ""}"><td>${t.member ? `<a href="#player/${esc(t.member)}">${esc(t.name)}</a>` : esc(t.name)}</td>
+          <td>${num(t.loot)}</td><td>${num(Math.round(t.loot / t.weekends))}</td><td>${t.attacks}</td><td>${t.weekends}</td></tr>`).join("")}
+        </tbody></table></div>`;
+    }
+
+    function tabRoster(el) {
+      const r = data.clan?.roster || [];
+      if (!r.length) { el.innerHTML = `<p class="msg">No clan set up yet.</p>`; return; }
+      el.innerHTML = `<h2>EVERYONE IN ${esc((data.clan.name || "the clan").toUpperCase())} <small>ACE members highlighted · donations reset each season</small></h2>
+        <div class="card scroll"><table><thead><tr><th>#</th><th>Name</th><th>Role</th><th>TH</th><th>League</th><th>Trophies</th><th>Donated</th><th>Received</th></tr></thead><tbody>
+        ${r.map((x, i) => `<tr class="${x.member ? "ace" : ""}"><td>${i + 1}</td><td>${x.member ? `<a href="#player/${esc(x.member)}">${esc(x.name)}</a>` : esc(x.name)}</td>
+          <td>${ROLE[x.role] || esc(x.role || "")}</td><td>${x.th ?? "-"}</td><td>${x.league ? `${img(x.league.icon)}${esc(x.league.name)}` : "-"}</td>
+          <td>${num(x.trophies)}</td><td>${num(x.donations)}</td><td>${num(x.received)}</td></tr>`).join("")}
+        </tbody></table></div>`;
+    }
+
+    // ---------- one war ----------
+    async function renderWar(id) {
+      document.title = "War · ACE Clash of Clans stats";
+      out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button><div id="war"><p class="msg">Loading…</p></div>`;
+      let w;
+      try { w = (await get(`/v1/coc/war/${encodeURIComponent(id)}`)).war; } catch { document.getElementById("war").innerHTML = `<p class="msg">Couldn't load that war.</p>`; return; }
+      const el = document.getElementById("war"); if (!el) return;
+      const side = (s, ace) => `<div class="card"><h3>${img(s.badge)}${esc(s.name)} <small>${s.attacks ?? 0} attacks · ${fix(s.destruction)}%</small></h3>
+        ${s.members.map(m => `<div class="attacker"><span class="p">${m.position}</span>${thBox(m.th)}
+          <div><b>${ace && m.member ? `<a href="#player/${esc(m.member)}">${esc(m.name)}</a>` : esc(m.name)}</b>
+            <div class="hits">${m.attacks.length ? m.attacks.map(a => `<div>${stars(a.stars)} ${a.destruction}% <span>on #${a.targetPosition ?? "?"} ${esc(a.targetName || "")} (TH${a.targetTh ?? "?"})</span></div>`).join("")
+              : w.state === "warEnded" ? `<span class="bad">No attacks</span>` : w.state === "preparation" ? "" : `<span>Not attacked yet</span>`}
+              ${w.state === "warEnded" && m.attacks.length && m.attacks.length < w.attacksPerMember ? `<div class="bad">${w.attacksPerMember - m.attacks.length} missed</div>` : ""}
+              ${m.defenses ? `<div class="dim">Defended ${m.defenses}× · best hit on them ${stars(m.bestDefense)}</div>` : ""}</div></div></div>`).join("")}</div>`;
+      el.innerHTML = `<div class="who"><div><h2>${esc(w.clan.name)} <span class="dim">vs</span> ${esc(w.opponent.name)}</h2>
+          <span class="dim">${w.kind === "cwl" ? "Clan War League · " : ""}${w.teamSize} v ${w.teamSize} · ${w.result ? `${{ win: "Won", loss: "Lost", tie: "Draw" }[w.result]} · ${day(w.end)}` : w.state === "preparation" ? `battle day in ${left(w.start)}` : `${left(w.end)} left`}</span></div>
+          <div class="live" style="margin:0 0 0 auto"><span class="score">${w.clan.stars} <span class="dim">★</span> ${w.opponent.stars}</span></div></div>
+        <div class="sides">${side(w.clan, true)}${side(w.opponent, false)}</div>`;
+    }
+
+    // ---------- one member ----------
+    function chart(hist) {
+      const pts = hist.filter(h => h.trophies != null);
+      if (pts.length < 2) return `<p class="msg">Trophy history builds up one day at a time${pts.length ? " (1 day so far)" : ""}.</p>`;
+      const W = 900, H = 160, P = 24, ys = pts.map(p => p.trophies), lo = Math.min(...ys), hi = Math.max(...ys), span = Math.max(1, hi - lo);
+      const x = i => P + i * (W - 2 * P) / (pts.length - 1), y = v => H - P - (v - lo) / span * (H - 2 * P);
+      const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.trophies).toFixed(1)}`).join("");
+      return `<div class="card"><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Trophies over time">
+        <path d="${line} L${x(pts.length - 1)},${H - P} L${P},${H - P}Z" fill="rgba(212,162,76,.12)"/><path d="${line}" fill="none" stroke="#f5c77e" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <text x="${P}" y="14" fill="#6b7280" font-size="12">${num(hi)}</text><text x="${P}" y="${H - 6}" fill="#6b7280" font-size="12">${num(lo)}</text>
+        <text x="${W - P}" y="${H - 6}" fill="#6b7280" font-size="12" text-anchor="end">${esc(pts[0].day)} → ${esc(pts[pts.length - 1].day)}</text></svg></div>`;
+    }
+    const unitGrid = list => list?.length ? `<div class="units">${list.map(u => `<div class="unit ${u.level >= u.max ? "max" : ""}"><b>${esc(u.name)} <em>${u.level}/${u.max}</em></b>
+      <div class="bar"><i style="width:${Math.round(u.level / u.max * 100)}%"></i></div></div>`).join("")}</div>` : `<p class="dim">None yet.</p>`;
+    const maxed = list => { const n = (list || []).reduce((s, u) => s + u.max, 0); return n ? Math.round((list || []).reduce((s, u) => s + u.level, 0) / n * 100) : 0; };
+
+    function accountHtml(a) {
+      if (a.error) return `<p class="msg">Couldn't load ${esc(a.tag)} right now.</p>`;
+      const w = a.war, c = a.cwl, hits = (a.warAttacks || []).slice(0, 40);
+      return `<div class="who">${thBox(a.th)}<div><h2>${esc(a.name)}</h2>
+          <span class="dim">${esc(a.tag)} · XP level ${a.exp}${a.clan ? ` · ${ROLE[a.role] || ""} in ${esc(a.clan.name)}` : " · no clan"}${a.warPreference ? ` · war: ${a.warPreference === "in" ? "opted in" : "opted out"}` : ""}</span></div>
+          ${leagueHtml(a.league)}</div>
+        <div class="tiles">
+          <div class="tile"><b>${num(a.trophies)}</b><span>trophies · best ${num(a.bestTrophies)}</span></div>
+          <div class="tile"><b>${num(a.warStars)}</b><span>war stars all time</span></div>
+          <div class="tile"><b>${num(a.donations)}</b><span>donated this season · got ${num(a.received)}</span></div>
+          <div class="tile"><b>${k(a.capital)}</b><span>capital gold given all time</span></div>
+        </div>
+        <h2>WAR ATTACKS <small>wars saved since tracking started</small></h2>
+        <div class="tiles">
+          <div class="tile"><b>${w.attacks ? fix(w.avgStars, 2) : "-"}</b><span>avg stars in wars (${w.attacks} hits)</span></div>
+          <div class="tile"><b>${w.attacks ? w.tripleRate + "%" : "-"}</b><span>war hits that 3-starred</span></div>
+          <div class="tile"><b>${c.attacks ? fix(c.avgStars, 2) : "-"}</b><span>avg stars in CWL (${c.attacks} hits)</span></div>
+          <div class="tile"><b class="${w.missed + c.missed ? "bad" : ""}">${w.missed + c.missed}</b><span>attacks missed</span></div>
+        </div>
+        ${hits.length ? `<div class="card scroll" style="margin-top:10px"><table><thead><tr><th>War</th><th>When</th><th>Result</th><th>Target</th><th>Time</th></tr></thead><tbody>
+          ${hits.map(h => `<tr><td><a href="#war/${encodeURIComponent(h.war)}">${esc(h.opponent)}</a> ${h.kind === "cwl" ? `<span class="tag">CWL</span>` : ""}</td><td class="dim">${day(h.start)}</td>
+            <td>${h.missed ? `<span class="bad">Missed</span>` : `${stars(h.stars)} ${h.destruction}%`}</td>
+            <td>${h.missed ? "" : `#${h.targetPosition ?? "?"} · TH${h.targetTh ?? "?"} <span class="${h.targetTh > h.th ? "good" : h.targetTh < h.th ? "dim" : ""}">${h.targetTh > h.th ? "hit up" : h.targetTh < h.th ? "hit down" : ""}</span>`}</td>
+            <td class="dim">${h.seconds ? `${Math.floor(h.seconds / 60)}:${String(h.seconds % 60).padStart(2, "0")}` : ""}</td></tr>`).join("")}
+          </tbody></table></div>` : ""}
+        <h2>TROPHIES OVER TIME</h2>${chart(a.history || [])}
+        <h2>HEROES <small>${maxed(a.heroes)}% of max levels</small></h2>
+        ${a.heroes?.length ? `<div class="heroes">${a.heroes.map(h => `<div class="hero"><b>${esc(h.name)} <em>${h.level}/${h.max}</em></b>
+          <div class="bar"><i style="width:${Math.round(h.level / h.max * 100)}%"></i></div>
+          ${h.equipment?.length ? `<div class="eq">Wearing: ${h.equipment.map(e => `${esc(e.name)} <span class="gold">${e.level}</span>`).join(", ")}</div>` : ""}</div>`).join("")}</div>` : `<p class="dim">No heroes yet.</p>`}
+        <h2>EQUIPMENT</h2>${unitGrid(a.equipment)}
+        <h2>TROOPS <small>${maxed(a.troops)}% of max levels</small></h2>${unitGrid(a.troops)}
+        <h2>SPELLS <small>${maxed(a.spells)}%</small></h2>${unitGrid(a.spells)}
+        ${a.sieges?.length ? `<h2>SIEGE MACHINES</h2>${unitGrid(a.sieges)}` : ""}
+        ${a.pets?.length ? `<h2>PETS</h2>${unitGrid(a.pets)}` : ""}
+        ${a.superTroops?.length ? `<h2>SUPER TROOPS <small>unlocked</small></h2>${unitGrid(a.superTroops)}` : ""}
+        ${a.raids?.length ? `<h2>RAID WEEKENDS</h2><div class="card scroll"><table><thead><tr><th>Weekend</th><th>Gold looted</th><th>Attacks</th></tr></thead><tbody>
+          ${a.raids.map(r => `<tr><td>${day(r.start)} – ${day(r.end)}</td><td>${num(r.loot)}</td><td>${r.attacks} / ${r.limit}</td></tr>`).join("")}</tbody></table></div>` : ""}
+        ${a.builderHall ? `<h2>BUILDER BASE <small>Builder Hall ${a.builderHall} · ${num(a.builderTrophies)} trophies</small></h2>${unitGrid([...(a.builderHeroes || []), ...(a.builderTroops || [])])}` : ""}`;
+    }
+
+    async function renderPlayer(m) {
+      document.title = `${short(m.name)} · ACE Clash of Clans stats`;
+      out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button><div id="acc"><p class="msg">Loading…</p></div>`;
+      let full;
+      try { full = (await get(`/v1/coc/${encodeURIComponent(m.id)}`)).member; } catch { document.getElementById("acc").innerHTML = `<p class="msg">Couldn't load this right now.</p>`; return; }
+      const el = document.getElementById("acc"); if (!el) return;
+      const accs = full.accounts || [];
+      const show = i => {
+        el.innerHTML = (accs.length > 1 ? `<div class="acc-tabs">${accs.map((a, j) => `<button class="back ${j === i ? "on" : ""}" data-i="${j}" style="${j === i ? "color:#e8e8e8;border-color:#d4a24c" : ""}">${esc(a.name || a.tag)} · TH${a.th ?? "?"}</button>`).join("")}</div>` : "")
+          + accountHtml(accs[i]);
+        el.querySelectorAll("[data-i]").forEach(b => b.onclick = () => show(+b.dataset.i));
+      };
+      const best = accs.reduce((bi, a, i) => !a.error && (accs[bi].error || a.th > accs[bi].th) ? i : bi, 0);
+      if (accs.length) show(best); else el.innerHTML = `<p class="msg">No accounts.</p>`;
+    }
+
+    function route() {
+      if (!data) return;
+      const h = location.hash;
+      const p = (h.match(/^#player\/(.+)$/) || [])[1], w = (h.match(/^#war\/(.+)$/) || [])[1];
+      const m = p && byId.get(decodeURIComponent(p));
+      if (m) renderPlayer(m); else if (w) renderWar(decodeURIComponent(w)); else renderBoard();
+      window.scrollTo(0, 0);
+    }
+    addEventListener("hashchange", route);
+    load().catch(e => {
+      console.error(e);
+      out.innerHTML = e.setup ? `<p class="msg">Clash of Clans stats are being set up. Check back soon.</p>`
+        : `<p class="msg">Live stats are offline right now. Try again later.</p>`;
+    });
+  })();
+</script>
+</body>
+</html>
