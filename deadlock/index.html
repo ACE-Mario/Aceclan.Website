@@ -79,6 +79,79 @@
   .more { display: block; margin: 12px auto 0; background: var(--surface-2); border: 1px solid var(--edge-line); border-radius: 6px; color: var(--text);
     font: inherit; padding: 6px 18px; cursor: pointer; }
   .note { color: var(--muted-2); font-size: 0.82rem; margin-top: 26px; text-align: center; }
+  a.game { color: inherit; text-decoration: none; cursor: pointer; }
+  a.game:hover { border-color: #d4a24c; }
+  /* Match page */
+  .mhead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 14px 0 6px; }
+  .mhead h2 { margin: 0; font-size: 2rem; }
+  .mhead .meta { color: #9ca3af; }
+  .teams { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 10px 0 4px; }
+  .teams .side { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 10px 14px; }
+  .teams .side b { font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; display: block; line-height: 1.1; }
+  .teams .side span { color: #9ca3af; font-size: 0.85rem; }
+  .teams .side.t0 { border-left: 4px solid #e0a43a; } .teams .side.t1 { border-right: 4px solid #4f8fe6; text-align: right; }
+  .teams .vs { font-family: 'Rajdhani', sans-serif; color: #6b7280; font-size: 1.2rem; }
+  .graph { position: relative; }
+  .graph svg { width: 100%; height: auto; display: block; }
+  .graph .tip { position: absolute; pointer-events: none; background: #0d0f14ee; border: 1px solid #2e2f3e; border-radius: 6px;
+    padding: 6px 9px; font-size: 0.8rem; line-height: 1.35; white-space: nowrap; transform: translate(-50%, -100%); }
+  .tabs { display: inline-flex; gap: 4px; margin-left: auto; }
+  .tabs button { background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #9ca3af; font: inherit; font-size: 0.8rem;
+    padding: 3px 10px; cursor: pointer; letter-spacing: 0; }
+  .tabs button.on, .tabs button:hover { color: #e8e8e8; border-color: #d4a24c; }
+  .legend { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 0.8rem; color: #9ca3af; margin-top: 8px; }
+  .legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  .sb th.n, .sb td.n { text-align: right; }
+  .sb tr.p { cursor: pointer; }
+  .sb tr.p:hover td { background: #1a1d29; }
+  .sb tr.p.open td { background: #1a1d29; border-bottom-color: transparent; }
+  .sb tr.ace td:first-child { box-shadow: inset 3px 0 #a78bfa; }
+  .sb td.pl { display: flex; align-items: center; gap: 8px; min-width: 170px; }
+  .sb td.pl b { display: block; font-size: 0.92rem; line-height: 1.2; }
+  .sb td.pl span { color: #6b7280; font-size: 0.75rem; line-height: 1.2; }
+  .acetag { font-size: 0.62rem; font-weight: 700; letter-spacing: 1px; color: #c4b5fd; background: rgba(167, 139, 250, 0.16);
+    border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+  .build { display: flex; gap: 2px; flex-wrap: wrap; width: 142px; }
+  .sb th, .sb td { padding: 6px 6px; }
+  .sb .build .ii { width: 22px; height: 22px; border-radius: 4px; }
+  .sb th, .sb td { padding: 6px 5px; }
+  .ii { width: 26px; height: 26px; border-radius: 5px; object-fit: contain; background: #0d0f14; border: 1px solid #2e2f3e; flex: none; }
+  .ii.weapon { border-color: #b8742e; background: #3a2414; } .ii.vitality { border-color: #5e9c45; background: #1c2e16; }
+  .ii.spirit { border-color: #8a63c4; background: #261c38; }
+  span.ii { display: inline-block; }
+  tr.detail td { white-space: normal; padding: 4px 10px 14px; background: #1a1d29; }
+  .tl { position: relative; height: 74px; margin: 6px 24px 20px 14px; border-bottom: 1px solid #2e2f3e; }
+  .tl .it { position: absolute; bottom: 4px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+  .tl .it.sold .ii { opacity: 0.4; }
+  .tl .it small { font-size: 0.62rem; color: #6b7280; line-height: 1; margin-top: 2px; }
+  .tl .tick { position: absolute; bottom: -16px; font-size: 0.65rem; color: #6b7280; transform: translateX(-50%); }
+  .tl .death { position: absolute; bottom: -4px; width: 7px; height: 7px; border-radius: 50%; background: #dc2626; transform: translateX(-50%); }
+  .dgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 6px; }
+  .dgrid h4 { font-size: 0.72rem; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; font-weight: 600; }
+  .ab { border-collapse: separate; border-spacing: 3px; width: auto; }
+  .ab td { padding: 0; border: 0; width: 22px; height: 22px; text-align: center; font-size: 0.72rem; color: #6b7280; }
+  .ab td.on { background: #d4a24c; color: #0d0f14; font-weight: 700; border-radius: 4px; }
+  .ab td.lbl { width: auto; text-align: left; padding-right: 8px; color: #e8e8e8; white-space: nowrap; }
+  .ab td.lbl img { width: 20px; height: 20px; vertical-align: middle; margin-right: 6px; border-radius: 4px; background: #0d0f14; }
+  .itemlist { display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; max-height: 260px; overflow-y: auto; }
+  .itemlist div { display: flex; align-items: center; gap: 8px; }
+  .itemlist .t { color: #6b7280; width: 40px; text-align: right; flex: none; }
+  .itemlist .gone { color: #6b7280; text-decoration: line-through; }
+  /* Builds you win with */
+  .hpick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .hpick button { background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 8px; padding: 3px 9px 3px 3px; color: #9ca3af; font: inherit;
+    font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .hpick button.on, .hpick button:hover { color: #e8e8e8; border-color: #d4a24c; }
+  .hpick .hicon { width: 26px; height: 26px; }
+  .bcols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bcols h4 { font-size: 0.75rem; color: #9ca3af; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; font-weight: 600; }
+  .brow { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; padding: 3px 0; font-size: 0.86rem; }
+  .brow b { font-weight: 600; } .brow span { color: #6b7280; font-size: 0.75rem; display: block; line-height: 1.2; }
+  .brow .wr { text-align: right; font-family: 'Rajdhani', sans-serif; font-size: 1.05rem; line-height: 1.1; }
+  .brow .wr small { display: block; font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.7rem; }
+  .order { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .order .step { display: flex; flex-direction: column; align-items: center; font-size: 0.65rem; color: #6b7280; }
+  .order .arrow { color: #4b5563; }
   @media (max-width: 760px) {
     .section-title { font-size: 1.9rem; letter-spacing: 3px; gap: 10px; }
     .tiles { grid-template-columns: repeat(2, 1fr); }
@@ -87,6 +160,10 @@
     .row .heroes-mini { grid-column: 1 / -1; }
     .game { grid-template-columns: 6px 40px 1fr 1fr; }
     .game .opt { display: none; }
+    .teams { grid-template-columns: 1fr 1fr; } .teams .vs { display: none; }
+    .dgrid, .bcols { grid-template-columns: 1fr; }
+    .sb .opt { display: none; }
+    .graph { overflow-x: auto; } .graph svg { min-width: 620px; }
   }
 </style>
 </head>
@@ -207,13 +284,13 @@
 
     function gameRow(g) {
       const kda = (g.kills + g.assists) / Math.max(1, g.deaths);
-      return `<div class="game ${g.won ? "won" : "lost"}"><span class="edge"></span>${heroImg(g.hero)}
+      return `<a class="game ${g.won ? "won" : "lost"}" href="#match/${esc(g.matchId)}" title="Open the full match"><span class="edge"></span>${heroImg(g.hero)}
         <div class="when"><b>${g.won ? "Win" : "Loss"} · ${esc(hero(g.hero)[0])}</b>${ago(g.start)} · ${Math.round(g.seconds / 60)}m
           ${g.mode !== "Normal" ? ` <span class="tag">${esc(g.mode)}</span>` : ""}${g.leftEarly ? ` <span class="tag">left early</span>` : ""}</div>
         <div><span class="k">K / D / A</span>${g.kills} / ${g.deaths} / ${g.assists} <span class="dim">(${fix(kda, 1)})</span></div>
         <div><span class="k">Souls</span>${k(g.souls)}</div>
         <div class="opt"><span class="k">Last hits</span>${g.lastHits}</div>
-        <div class="opt"><span class="k">Level</span>${g.level}</div></div>`;
+        <div class="opt"><span class="k">Level</span>${g.level}</div></a>`;
     }
 
     async function renderPlayer(m) {
@@ -231,7 +308,10 @@
         </div>
         <h2>HEROES</h2>${heroTable(m.heroes, false)}
         <h2>PLAYED WITH ACE <small>games on the same team as another ACE member</small></h2><div id="mates"><p class="msg">Loading…</p></div>
-        <h2>RECENT MATCHES</h2><div id="games"><p class="msg">Loading…</p></div>`;
+        <h2>BUILDS YOU WIN WITH <small>every item you've bought on a hero, against your usual win rate on it</small></h2>
+        <div id="builds"><p class="msg">Loading…</p></div>
+        <h2>RECENT MATCHES <small>click one for the full scoreboard, items and souls graph</small></h2><div id="games"><p class="msg">Loading…</p></div>`;
+      loadBuilds(m);
 
       get(`/v1/deadlock/${encodeURIComponent(m.id)}`).then(j => {
         const d = j.member || {}, mates = d.withAce, games = d.matches;
@@ -252,11 +332,219 @@
       }).catch(() => ["mates", "games"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<p class="msg">Couldn't load this right now.</p>`; }));
     }
 
+    // ---------- Items ----------
+    const mmss = s => `${Math.floor((s || 0) / 60)}:${String(Math.round(s || 0) % 60).padStart(2, "0")}`;
+    const itemName = (info, id) => info[id]?.name || `Item ${id}`;
+    const itemImg = (info, id, extra = "") => {
+      const i = info[id] || {}, tip = esc(`${i.name || "Item " + id}${i.cost ? ` · ${i.cost.toLocaleString()} souls` : ""}${extra}`);
+      return i.img ? `<img class="ii ${esc(i.slot || "")}" src="${esc(i.img)}" alt="${tip}" title="${tip}" loading="lazy">`
+        : `<span class="ii ${esc(i.slot || "")}" title="${tip}"></span>`;
+    };
+    const mergeHeroes = info => { for (const [id, h] of Object.entries(info || {})) if (h.name && h.icon) HEROES[id] = [h.name, h.icon.split("/heroes/").pop(), h.color || "#4b5563"]; };
+
+    // ---------- Builds you win with (player page) ----------
+    function loadBuilds(m) {
+      get(`/v1/deadlock/builds/${encodeURIComponent(m.id)}`, 10 * 60e3).then(j => {
+        const el = document.getElementById("builds"); if (!el) return;
+        mergeHeroes(j.heroInfo);
+        const heroes = (j.heroes || []).filter(h => h.games && h.items.length);
+        if (!heroes.length) { el.innerHTML = `<p class="msg">No item data yet.</p>`; return; }
+        const info = j.itemInfo || {};
+        let pick = heroes[0].hero;
+        const draw = () => {
+          const h = heroes.find(x => x.hero === pick), base = h.wins / h.games, minG = h.games >= 10 ? 3 : 2;
+          // Pull small samples toward the usual win rate so one lucky game doesn't top the list.
+          const K = 5, est = i => (i.wins + base * K) / (i.games + K);
+          const rated = h.items.filter(i => i.games >= minG).map(i => ({ ...i, wr: i.wins / i.games, lift: est(i) - base }));
+          const core = h.items.filter(i => i.games / h.games >= 0.35).sort((a, b) => a.buyAt - b.buyAt);
+          const up = rated.filter(i => i.lift > 0.005).sort((a, b) => b.lift - a.lift).slice(0, 6);
+          const down = rated.filter(i => i.lift < -0.005).sort((a, b) => a.lift - b.lift).slice(0, 5);
+          const row = i => { const wr = Math.round(i.wins / i.games * 100), d = Math.round((i.wins / i.games - base) * 100);
+            return `<div class="brow">${itemImg(info, i.id)}<div><b>${esc(itemName(info, i.id))}</b><span>${i.games} of ${h.games} games · bought ~${mmss(i.buyAt)}</span></div>
+              <div class="wr ${wr >= 55 ? "good" : wr <= 45 ? "bad" : ""}">${wr}%<small class="${d > 0 ? "good" : d < 0 ? "bad" : "dim"}">${d > 0 ? "+" : ""}${d} vs usual</small></div></div>`; };
+          el.innerHTML = `<div class="hpick">${heroes.slice(0, 10).map(x => `<button data-h="${x.hero}" class="${x.hero === pick ? "on" : ""}">${heroImg(x.hero)}${esc(hero(x.hero)[0])} <span class="dim">${x.games}</span></button>`).join("")}</div>
+            <div class="card">
+              <p style="margin-bottom:10px"><b>${esc(hero(h.hero)[0])}</b>: ${h.wins} wins in ${h.games} games, <b class="${base >= 0.5 ? "good" : "bad"}">${Math.round(base * 100)}%</b> usual win rate.
+                ${h.games < 15 ? `<span class="dim">Only ${h.games} games, so treat this as a hint, not a rule.</span>` : ""}</p>
+              ${core.length ? `<h4 style="font-size:.75rem;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;font-weight:600">Your usual build, in the order you buy it</h4>
+                <div class="order" style="margin-bottom:14px">${core.map((i, n) => `${n ? `<span class="arrow">›</span>` : ""}<div class="step">${itemImg(info, i.id, ` · ${Math.round(i.wins / i.games * 100)}% won in ${i.games}`)}${mmss(i.buyAt)}</div>`).join("")}</div>` : ""}
+              <div class="bcols">
+                <div><h4>You win more with</h4>${up.length ? up.map(row).join("") : `<p class="dim">Nothing stands out yet.</p>`}</div>
+                <div><h4>You lose more with</h4>${down.length ? down.map(row).join("") : `<p class="dim">Nothing stands out yet.</p>`}</div>
+              </div>
+              <p class="dim" style="font-size:.78rem;margin-top:8px">Items bought in at least ${minG} games. Late-game items look better partly because long games are often won games.</p>
+            </div>`;
+          el.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { pick = +b.dataset.h; draw(); });
+        };
+        draw();
+      }).catch(() => { const el = document.getElementById("builds"); if (el) el.innerHTML = `<p class="msg">Couldn't load builds right now.</p>`; });
+    }
+
+    // ---------- Match page ----------
+    const TEAM_COL = ["#e0a43a", "#4f8fe6"];
+    let lastPage = "";
+
+    function soulsGraph(M, P, mode) {
+      const W = 960, H = 280, L = 52, R = 12, T = 14, B = 26, clock = M.clock, dur = Math.max(M.seconds || 0, clock[clock.length - 1] || 1);
+      const x = t => L + (t / dur) * (W - L - R);
+      let paths = "", yTicks = "", y, extra = "";
+      if (mode === "lead") {
+        const lead = clock.map((_, i) => (M.teamSouls[0][i] || 0) - (M.teamSouls[1][i] || 0));
+        const mx = Math.max(1000, ...lead.map(Math.abs)) * 1.1;
+        y = v => T + (H - T - B) / 2 - (v / mx) * (H - T - B) / 2;
+        const line = lead.map((v, i) => `${i ? "L" : "M"}${x(clock[i]).toFixed(1)},${y(v).toFixed(1)}`).join("");
+        const area = `${line}L${x(clock[clock.length - 1]).toFixed(1)},${y(0)}L${x(0)},${y(0)}Z`;
+        paths = `<defs><clipPath id="above"><rect x="0" y="0" width="${W}" height="${y(0)}"/></clipPath>
+            <clipPath id="below"><rect x="0" y="${y(0)}" width="${W}" height="${H}"/></clipPath></defs>
+          <path d="${area}" fill="${TEAM_COL[0]}33" clip-path="url(#above)"/><path d="${area}" fill="${TEAM_COL[1]}33" clip-path="url(#below)"/>
+          <path d="${line}" fill="none" stroke="${TEAM_COL[0]}" stroke-width="2" clip-path="url(#above)"/>
+          <path d="${line}" fill="none" stroke="${TEAM_COL[1]}" stroke-width="2" clip-path="url(#below)"/>`;
+        for (const v of [-mx / 1.1, -mx / 2.2, 0, mx / 2.2, mx / 1.1]) yTicks += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2e2f3e" ${v ? 'stroke-dasharray="3 4"' : ""}/>
+          <text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" fill="#6b7280" font-size="11">${v ? (v > 0 ? "+" : "−") + k(Math.abs(v)) : "even"}</text>`;
+        // Kill ticks: a dot along the top for each Amber kill, along the bottom for each Sapphire kill.
+        for (const p of P) for (const d of p.deathTimes || []) {
+          const killer = p.team === 0 ? 1 : 0;
+          extra += `<circle cx="${x(d.t).toFixed(1)}" cy="${killer === 0 ? T + 2 : H - B - 2}" r="2.5" fill="${TEAM_COL[killer]}" opacity=".8"/>`;
+        }
+      } else {
+        const mx = Math.max(1000, ...P.flatMap(p => p.soulsCurve)) * 1.05;
+        y = v => T + (H - T - B) - (v / mx) * (H - T - B);
+        for (let v = 0; v <= mx; v += mx > 60000 ? 20000 : 10000) yTicks += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2e2f3e" stroke-dasharray="3 4"/>
+          <text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" fill="#6b7280" font-size="11">${k(v)}</text>`;
+        paths = [...P].sort((a, b) => (a.member ? 1 : 0) - (b.member ? 1 : 0)).map(p => `<path d="${p.soulsCurve.map((v, i) => `${i ? "L" : "M"}${x(clock[i]).toFixed(1)},${y(v).toFixed(1)}`).join("")}"
+          fill="none" stroke="${hero(p.hero)[2]}" stroke-width="${p.member ? 3 : 1.4}" opacity="${p.member ? 1 : 0.65}" ${p.team === 1 ? 'stroke-dasharray="6 3"' : ""}/>`).join("");
+      }
+      let xTicks = "";
+      const step = dur > 2400 ? 600 : 300;
+      for (let t = 0; t <= dur; t += step) xTicks += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle" fill="#6b7280" font-size="11">${Math.round(t / 60)}m</text>`;
+      const mids = (M.midBoss || []).map(b => `<line x1="${x(b.t)}" x2="${x(b.t)}" y1="${T}" y2="${H - B}" stroke="${TEAM_COL[b.team] || "#9ca3af"}" stroke-dasharray="2 3"/>
+        <text x="${x(b.t) + 4}" y="${T + 12}" fill="${TEAM_COL[b.team] || "#9ca3af"}" font-size="11">Mid-boss</text>`).join("");
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Souls over time">${yTicks}${xTicks}${mids}${paths}${extra}
+        <line class="hover" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#e8e8e8" opacity="0" /></svg>`;
+    }
+
+    function timeline(p, info, dur) {
+      const lanes = [], pos = [];
+      for (const b of p.items) {
+        const pc = Math.min(100, Math.max(0, b.t / dur * 100));
+        let lane = lanes.findIndex(last => pc - last >= 3.4);
+        if (lane < 0) { lane = lanes.length; lanes.push(-99); }
+        lanes[lane] = pc; pos.push([b, pc, lane]);
+      }
+      const h = Math.max(1, lanes.length) * 40 + 8;
+      const step = dur > 2400 ? 600 : 300;
+      let ticks = ""; for (let t = 0; t <= dur; t += step) ticks += `<span class="tick" style="left:${t / dur * 100}%">${Math.round(t / 60)}m</span>`;
+      return `<div class="tl" style="height:${h}px">${pos.map(([b, pc, lane]) => {
+          const why = b.into ? ` · upgraded into ${itemName(info, b.into)} at ${mmss(b.soldAt)}` : b.soldAt ? ` · sold at ${mmss(b.soldAt)}` : "";
+          return `<div class="it ${b.soldAt ? "sold" : ""}" style="left:${pc}%;bottom:${4 + lane * 40}px">${itemImg(info, b.id, ` · bought ${mmss(b.t)}${why}`)}<small>${mmss(b.t)}</small></div>`; }).join("")}
+        ${(p.deathTimes || []).map(d => `<span class="death" style="left:${d.t / dur * 100}%" title="Died at ${mmss(d.t)}"></span>`).join("")}${ticks}</div>`;
+    }
+
+    function abilityGrid(p, info) {
+      if (!p.abilities?.length) return `<p class="dim">No ability data for this match.</p>`;
+      const ids = [...new Set(p.abilities.map(a => a.id))]
+        .sort((a, b) => (info[a]?.abilityType === "ultimate") - (info[b]?.abilityType === "ultimate"));
+      const n = Math.min(p.abilities.length, 16);
+      return `<div class="scroll"><table class="ab">${ids.map(id => `<tr><td class="lbl">${info[id]?.img ? `<img src="${esc(info[id].img)}" alt="">` : ""}${esc(itemName(info, id))}</td>
+        ${p.abilities.slice(0, n).map((a, i) => `<td class="${a.id === id ? "on" : ""}" title="${a.id === id ? "Point " + (i + 1) + " at " + mmss(a.t) : ""}">${a.id === id ? i + 1 : ""}</td>`).join("")}</tr>`).join("")}</table></div>`;
+    }
+
+    async function renderMatch(id) {
+      document.title = `Match ${id} · ACE Deadlock stats`;
+      const back = lastPage.startsWith("#player/") ? lastPage : "";
+      out.innerHTML = `<button class="back" id="mback">← ${back ? "Back to " + esc(short(byId.get(back.slice(8))?.name || "player")) : "Whole clan"}</button><div id="match"><p class="msg">Loading the match…</p></div>`;
+      document.getElementById("mback").onclick = () => { location.hash = back; };
+      let j;
+      try { j = await get(`/v1/deadlock/match/${encodeURIComponent(id)}`, 24 * 3600e3); }
+      catch (e) {
+        const el = document.getElementById("match"); if (el) el.innerHTML = `<p class="msg">${String(e.message) === "404" ? "deadlock-api.com doesn't have this match yet. Very new matches can take a little while." : "Couldn't load this match right now."}</p>`;
+        return;
+      }
+      const el = document.getElementById("match"); if (!el || location.hash !== `#match/${id}`) return;
+      mergeHeroes(j.heroInfo);
+      const M = j.match, P = j.players || [], info = j.itemInfo || {}, dur = Math.max(1, M.seconds || 0);
+      const teamName = t => (M.teams || ["Amber Hand", "Sapphire Flame"])[t] || `Team ${t}`;
+      const aceTeams = [...new Set(P.filter(p => p.member).map(p => p.team))];
+      const side = aceTeams.length === 1 ? aceTeams[0] : null;
+      const result = side == null ? `${esc(teamName(M.winner))} won` : side === M.winner ? `<span class="good">Win</span>` : `<span class="bad">Loss</span>`;
+      const aceNames = P.filter(p => p.member).map(p => esc(short(byId.get(p.member)?.name || p.member)));
+      const tsum = (t, f) => P.filter(p => p.team === t).reduce((a, p) => a + (p[f] || 0), 0);
+      const when = M.start ? new Date(M.start * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+      const order = M.winner === 1 ? [1, 0] : [0, 1];
+      const cols = `<tr><th>Player</th><th class="n">K / D / A</th><th class="n">Souls</th><th class="n opt">Last hits</th><th class="n">Hero dmg</th>
+        <th class="n opt" title="Objective damage">Obj dmg</th><th class="n opt">Healing</th><th class="n opt">Dmg taken</th><th class="n opt" title="Accuracy">Acc</th><th class="n opt" title="Level">Lvl</th><th>Final build</th></tr>`;
+      const prow = p => {
+        const nm = p.member ? `<a href="#player/${esc(p.member)}" onclick="event.stopPropagation()">${esc(short(byId.get(p.member)?.name || p.member))}</a><span class="acetag">ACE</span>`
+          : esc(p.name || "Hidden player");
+        const final = p.items.filter(b => !b.soldAt);
+        return `<tr class="p ${p.member ? "ace" : ""}" data-slot="${p.slot}"><td class="pl">${heroImg(p.hero)}<div><b>${nm}</b><span>${esc(hero(p.hero)[0])}${p.leftAt ? ` · <span class="bad">left at ${mmss(p.leftAt)}</span>` : ""}</span></div></td>
+          <td class="n">${p.kills} / ${p.deaths} / ${p.assists}</td><td class="n">${k(p.souls)}</td><td class="n opt">${p.lastHits}<span class="dim"> / ${p.denies}</span></td>
+          <td class="n">${k(p.damage)}</td><td class="n opt">${k(p.objDamage)}</td><td class="n opt">${k(p.healing)}</td><td class="n opt">${k(p.taken)}</td>
+          <td class="n opt">${p.accuracy != null ? Math.round(p.accuracy * 100) + "%" : "-"}</td><td class="n opt">${p.level}</td>
+          <td><div class="build">${final.slice(0, 12).map(b => itemImg(info, b.id, ` · bought ${mmss(b.t)}`)).join("")}</div></td></tr>`;
+      };
+      el.innerHTML = `
+        <div class="mhead"><h2>${result}</h2><span class="meta">${esc(M.mode || "")} · ${Math.round(dur / 60)} minutes · ${esc(when)}${aceNames.length ? ` · with ${aceNames.join(", ")}` : ""}</span></div>
+        <div class="teams">${[0, 1].map(t => `<div class="side t${t}"><b style="color:${TEAM_COL[t]}">${esc(teamName(t))}${M.winner === t ? ' <span class="tag">Won</span>' : ""}</b>
+          <span>${tsum(t, "kills")} kills · ${k(tsum(t, "souls"))} souls · ${k(tsum(t, "damage"))} hero damage</span></div>`).join('<span class="vs">VS</span>')}</div>
+        <h2>SOULS <small id="gdesc"></small><span class="tabs"><button data-g="lead" class="on">Team lead</button><button data-g="players">Each player</button></span></h2>
+        <div class="card graph" id="graph"></div>
+        <h2>SCOREBOARD <small>click a player for their item timeline and ability order</small></h2>
+        ${order.map(t => `<div class="card scroll" style="margin-bottom:10px"><table class="sb"><thead>${cols.replace("<th>Player</th>", `<th style="color:${TEAM_COL[t]}">${esc(teamName(t))}</th>`)}</thead>
+          <tbody>${P.filter(p => p.team === t).map(prow).join("")}</tbody></table></div>`).join("")}
+        <p class="dim" style="font-size:.8rem">Match ${esc(M.id)}. Items faded on the timeline were sold or upgraded later.</p>`;
+
+      let mode = "lead";
+      const g = document.getElementById("graph"), gdesc = document.getElementById("gdesc");
+      const drawGraph = () => {
+        gdesc.textContent = mode === "lead" ? "how far ahead each team was in souls, dots are kills" : "every player's souls, ACE lines are thicker, dashed lines are " + teamName(1);
+        g.innerHTML = soulsGraph(M, P, mode) + `<div class="tip" hidden></div>` + (mode === "players" ? `<div class="legend">${P.map(p => `<span><i style="background:${hero(p.hero)[2]}"></i>${esc(hero(p.hero)[0])}${p.member ? " (ACE)" : ""}</span>`).join("")}</div>` : "");
+        const svg = g.querySelector("svg"), tip = g.querySelector(".tip"), hv = svg.querySelector(".hover");
+        svg.onmousemove = e => {
+          const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 960;
+          const t = Math.max(0, (sx - 52) / (960 - 64)) * Math.max(M.seconds || 0, M.clock[M.clock.length - 1] || 1);
+          let i = 0; M.clock.forEach((c, n) => { if (Math.abs(c - t) < Math.abs(M.clock[i] - t)) i = n; });
+          const px = 52 + M.clock[i] / Math.max(M.seconds || 0, M.clock[M.clock.length - 1] || 1) * (960 - 64);
+          hv.setAttribute("x1", px); hv.setAttribute("x2", px); hv.setAttribute("opacity", ".35");
+          const a = M.teamSouls[0][i] || 0, b = M.teamSouls[1][i] || 0;
+          tip.innerHTML = `<b>${mmss(M.clock[i])}</b><br>` + (mode === "lead"
+            ? `<span style="color:${TEAM_COL[0]}">${esc(teamName(0))}</span> ${k(a)}<br><span style="color:${TEAM_COL[1]}">${esc(teamName(1))}</span> ${k(b)}<br>${a === b ? "Even" : `${esc(teamName(a > b ? 0 : 1))} +${k(Math.abs(a - b))}`}`
+            : [...P].sort((x, y) => y.soulsCurve[i] - x.soulsCurve[i]).map(p => `<span style="color:${hero(p.hero)[2]}">●</span> ${esc(p.member ? short(byId.get(p.member)?.name || p.member) : hero(p.hero)[0])} ${k(p.soulsCurve[i])}`).join("<br>"));
+          tip.hidden = false;
+          const gr = g.getBoundingClientRect();
+          tip.style.left = Math.min(gr.width - 90, Math.max(90, px / 960 * r.width + (r.left - gr.left))) + "px";
+          // The every-player list is tall, so it hangs from the top of the graph instead of sitting above the cursor.
+          tip.style.transform = mode === "lead" ? "" : "translate(-50%, 0)";
+          tip.style.top = mode === "lead" ? (e.clientY - gr.top - 8) + "px" : "8px";
+          if (mode !== "lead") tip.style.left = (px / 960 * r.width + (r.left - gr.left) + (px > 480 ? -110 : 110)) + "px";
+        };
+        svg.onmouseleave = () => { tip.hidden = true; hv.setAttribute("opacity", "0"); };
+      };
+      el.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { mode = b.dataset.g; el.querySelectorAll("[data-g]").forEach(x => x.classList.toggle("on", x === b)); drawGraph(); });
+      drawGraph();
+
+      el.querySelectorAll("tr.p").forEach(tr => tr.onclick = () => {
+        const open = tr.nextElementSibling?.classList.contains("detail");
+        if (open) { tr.nextElementSibling.remove(); tr.classList.remove("open"); return; }
+        const p = P.find(x => String(x.slot) === tr.dataset.slot); if (!p) return;
+        tr.classList.add("open");
+        tr.insertAdjacentHTML("afterend", `<tr class="detail"><td colspan="11">
+          <h4 style="font-size:.72rem;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin:6px 0 2px;font-weight:600">Item timeline <span style="text-transform:none;letter-spacing:0">(red dots are deaths)</span></h4>
+          ${p.items.length ? timeline(p, info, dur) : `<p class="dim">No item data for this match.</p>`}
+          <div class="dgrid"><div><h4>Ability order</h4>${abilityGrid(p, info)}</div>
+            <div><h4>Every purchase</h4><div class="itemlist">${p.items.map(b => `<div><span class="t">${mmss(b.t)}</span>${itemImg(info, b.id)}<span class="${b.soldAt ? "gone" : ""}">${esc(itemName(info, b.id))}</span>
+              ${b.into ? `<span class="dim">→ ${esc(itemName(info, b.into))}</span>` : b.soldAt ? `<span class="dim">sold ${mmss(b.soldAt)}</span>` : ""}</div>`).join("") || `<p class="dim">None.</p>`}</div></div></div></td></tr>`);
+      });
+    }
+
     function route() {
       if (!data) return;
+      const mt = (location.hash.match(/^#match\/(\d+)$/) || [])[1];
+      if (mt) { renderMatch(mt); window.scrollTo(0, 0); return; }
       const s = (location.hash.match(/^#player\/(.+)$/) || [])[1];
       const m = s && members.find(x => x.slug === decodeURIComponent(s));
       if (m) renderPlayer(m); else renderBoard();
+      lastPage = m ? location.hash : "";
       window.scrollTo(0, 0);
     }
     addEventListener("hashchange", route);
