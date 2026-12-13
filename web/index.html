@@ -5,90 +5,88 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The ACE web</title>
 <meta name="description" content="A 3D map of everyone ACE Clan has played League with: crews, strongest links and how the web grew.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/ace.css?v=20261213a">
 <style>
   [hidden] { display: none !important; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    background: radial-gradient(ellipse at 50% -20%, rgba(124, 58, 237, 0.22), transparent 60%), #0d0f14;
-    background-attachment: fixed; color: #e8e8e8; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.5;
+    background: radial-gradient(ellipse 90% 60% at 50% -20%, rgba(139, 123, 255, .07), transparent 70%), var(--bg);
+    background-attachment: fixed; color: var(--text); font-family: var(--body); line-height: 1.5;
     min-height: 100vh; overflow-x: hidden;
   }
-  h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
-  a { color: #c4b5fd; }
+  h1, h2, h3 { font-family: var(--display); }
+  a { color: var(--accent-3); }
   main { max-width: 1280px; margin: 0 auto 60px; padding: 0 16px; }
   .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
     font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 4px; }
   .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
-    background: linear-gradient(90deg, transparent, #7c3aed); }
+    background: linear-gradient(90deg, transparent, var(--accent)); }
   .section-title::after { transform: scaleX(-1); }
-  .sub { color: #9ca3af; text-align: center; margin-bottom: 16px; }
+  .sub { color: var(--muted); text-align: center; margin-bottom: 16px; }
   .banner { max-width: 760px; margin: 0 auto 14px; text-align: center; background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.4);
     color: #fde68a; border-radius: 8px; padding: 8px 14px; font-size: 0.9rem; }
-  .msg { color: #9ca3af; text-align: center; padding: 40px 18px; }
-  .btn { background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #e8e8e8; font: inherit; font-weight: 600;
+  .msg { color: var(--muted); text-align: center; padding: 40px 18px; }
+  .btn { background: var(--surface-2); border: 1px solid var(--edge-line); border-radius: 6px; color: var(--text); font: inherit; font-weight: 600;
     padding: 6px 14px; cursor: pointer; font-size: 0.85rem; }
-  .btn:hover { border-color: #7c3aed; }
-  .btn.on { background: #7c3aed; border-color: #7c3aed; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.on { background: var(--accent); border-color: var(--accent); }
 
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
-  .tile { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 10px 14px; }
-  .tile b { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.7rem; line-height: 1.1; }
-  .tile span { color: #9ca3af; font-size: 0.82rem; }
+  .tile { background: var(--surface-1); border: 1px solid var(--edge-line); border-radius: 10px; padding: 10px 14px; }
+  .tile b { display: block; font-family: var(--display); font-size: 1.7rem; line-height: 1.1; }
+  .tile span { color: var(--muted); font-size: 0.82rem; }
 
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
-  .stage { position: relative; background: radial-gradient(circle at 50% 45%, #171a2a, #0a0b10 75%); border: 1px solid #2e2f3e;
+  .stage { position: relative; background: radial-gradient(circle at 50% 45%, #171a2a, #0a0b10 75%); border: 1px solid var(--edge-line);
     border-radius: 12px; overflow: hidden; height: min(72vh, 760px); min-height: 420px; touch-action: none; user-select: none; }
   .stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
   .stage canvas.drag { cursor: grabbing; }
   .stage canvas.point { cursor: pointer; }
   .bar { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; pointer-events: none; }
   .bar > * { pointer-events: auto; }
-  .bar input, .bar select { background: rgba(21, 24, 35, 0.92); border: 1px solid #2e2f3e; border-radius: 6px; color: #e8e8e8; font: inherit;
+  .bar input, .bar select { background: rgba(21, 24, 35, 0.92); border: 1px solid var(--edge-line); border-radius: 6px; color: var(--text); font: inherit;
     font-size: 0.85rem; padding: 5px 10px; }
   .bar input { width: 190px; }
-  .bar input:focus, .bar select:focus { outline: none; border-color: #7c3aed; }
-  .bar .btn { background: rgba(26, 29, 41, 0.92); }
-  .bar .btn.on { background: #7c3aed; }
+  .bar input:focus, .bar select:focus { outline: none; border-color: var(--accent); }
+  .bar .btn { background: rgba(27, 27, 36, 0.92); }
+  .bar .btn.on { background: var(--accent); }
   .bar .gap { flex: 1; }
-  .tip { position: absolute; pointer-events: none; background: rgba(13, 15, 20, 0.95); border: 1px solid #3b3d52; border-radius: 6px;
+  .tip { position: absolute; pointer-events: none; background: rgba(11, 11, 16, 0.95); border: 1px solid #3b3d52; border-radius: 6px;
     padding: 5px 9px; font-size: 0.8rem; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); }
-  .tip small { color: #9ca3af; display: block; }
-  .time { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 10px; align-items: center; background: rgba(13, 15, 20, 0.85);
-    border: 1px solid #2e2f3e; border-radius: 8px; padding: 6px 10px; }
-  .time input[type=range] { flex: 1; accent-color: #7c3aed; min-width: 0; }
-  .time .when { font-size: 0.85rem; color: #c4b5fd; min-width: 150px; text-align: right; white-space: nowrap; }
-  .legend { position: absolute; right: 10px; bottom: 58px; font-size: 0.75rem; color: #9ca3af; background: rgba(13, 15, 20, 0.8);
+  .tip small { color: var(--muted); display: block; }
+  .time { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 10px; align-items: center; background: rgba(11, 11, 16, 0.85);
+    border: 1px solid var(--edge-line); border-radius: 8px; padding: 6px 10px; }
+  .time input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
+  .time .when { font-size: 0.85rem; color: var(--accent-3); min-width: 150px; text-align: right; white-space: nowrap; }
+  .legend { position: absolute; right: 10px; bottom: 58px; font-size: 0.75rem; color: var(--muted); background: rgba(11, 11, 16, 0.8);
     border-radius: 6px; padding: 4px 8px; pointer-events: none; }
   .legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin: 0 4px 0 8px; }
-  .help { position: absolute; left: 12px; bottom: 58px; font-size: 0.75rem; color: #6b7280; pointer-events: none; }
+  .help { position: absolute; left: 12px; bottom: 58px; font-size: 0.75rem; color: var(--muted-2); pointer-events: none; }
 
   .side { display: flex; flex-direction: column; gap: 12px; }
-  .card { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 12px 14px; }
+  .card { background: var(--surface-1); border: 1px solid var(--edge-line); border-radius: 10px; padding: 12px 14px; }
   .card h2 { font-size: 1.1rem; letter-spacing: 2px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; }
-  .card h2 small { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.75rem; color: #6b7280; letter-spacing: 0; font-weight: 400; }
-  .card p.none { color: #6b7280; font-size: 0.85rem; }
+  .card h2 small { font-family: var(--body); font-size: 0.75rem; color: var(--muted-2); letter-spacing: 0; font-weight: 400; }
+  .card p.none { color: var(--muted-2); font-size: 0.85rem; }
   .rows { display: flex; flex-direction: column; gap: 4px; }
-  .row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: none; border: 0; color: #e8e8e8;
+  .row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: none; border: 0; color: var(--text);
     font: inherit; font-size: 0.85rem; text-align: left; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
-  .row:hover { background: #1d2030; }
+  .row:hover { background: var(--surface-2); }
   .row .dot { width: 10px; height: 10px; border-radius: 50%; }
   .row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row .n { color: #9ca3af; font-size: 0.8rem; white-space: nowrap; }
+  .row .n { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
   .who h3 { font-size: 1.5rem; line-height: 1.15; overflow-wrap: anywhere; }
   .who .tag { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 4px;
-    padding: 0 6px; margin: 4px 0 8px; background: #2e2f3e; color: #c4b5fd; }
-  .who .tag.ace { background: #7c3aed; color: #fff; }
+    padding: 0 6px; margin: 4px 0 8px; background: var(--edge-line); color: var(--accent-3); }
+  .who .tag.ace { background: var(--accent); color: #fff; }
   .kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 0.85rem; margin-bottom: 8px; }
-  .kv span { color: #9ca3af; } .kv b { font-weight: 600; text-align: right; }
+  .kv span { color: var(--muted); } .kv b { font-weight: 600; text-align: right; }
   .kv .g { color: #86efac; } .kv .r { color: #fca5a5; }
   .who .links { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; margin-top: 8px; }
-  .x { float: right; background: none; border: 0; color: #6b7280; font-size: 1.2rem; cursor: pointer; line-height: 1; }
-  .x:hover { color: #e8e8e8; }
+  .x { float: right; background: none; border: 0; color: var(--muted-2); font-size: 1.2rem; cursor: pointer; line-height: 1; }
+  .x:hover { color: var(--text); }
   canvas.spark { width: 100%; height: 70px; display: block; }
-  .growth-note { font-size: 0.8rem; color: #9ca3af; margin-top: 4px; }
+  .growth-note { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
 
   @media (max-width: 980px) {
     .layout { grid-template-columns: 1fr; }
@@ -127,7 +125,7 @@
     const plural = (n, w) => `${n} ${n === 1 ? w : w === "person" ? "people" : w + "s"}`;
     const wl = r => `${r.wins}W ${r.losses}L`;
     // One colour per member; their "orbit" (the outsiders who mostly play with them) shares it.
-    const HUES = ["#a78bfa", "#38bdf8", "#f472b6", "#fbbf24", "#34d399", "#fb923c", "#f87171", "#2dd4bf", "#c084fc", "#a3e635"];
+    const HUES = ["#a99dff", "#38bdf8", "#f472b6", "#fbbf24", "#34d399", "#fb923c", "#f87171", "#2dd4bf", "#c084fc", "#a3e635"];
 
     async function load() {
       if (params.has("sample")) return sample();
@@ -231,7 +229,7 @@
             </div>
             <div class="tip" id="tip" hidden></div>
             <div class="help">Drag to turn · scroll or pinch to zoom · click someone</div>
-            <div class="legend"><i style="background:#c4b5fd"></i>together<i style="background:#f87171"></i>against</div>
+            <div class="legend"><i style="background:#cbc4ff"></i>together<i style="background:#f87171"></i>against</div>
             <div class="time">
               <button class="btn" id="play" title="Replay how the web grew">▶ Grow</button>
               <input type="range" id="t" min="0" max="${lastDay}" value="${lastDay}" aria-label="Date">
@@ -349,7 +347,7 @@
           const lit = st.sel ? (a === st.sel || b === st.sel) : st.hover ? (a === st.hover || b === st.hover) : null;
           const base = lit === false ? 0.04 : lit ? 0.85 : L.mm ? 0.5 : 0.22;
           const f = Math.min(fog(a), fog(b)) * base, z = (a.f + b.f) / 2;
-          const col = tw >= ta ? (L.mm ? "#fde68a" : (a.ace ? a : b.ace ? b : a.orbit).hue || "#c4b5fd") : "#f87171";
+          const col = tw >= ta ? (L.mm ? "#fde68a" : (a.ace ? a : b.ace ? b : a.orbit).hue || "#cbc4ff") : "#f87171";
           ctx.strokeStyle = hexA(col, f);
           ctx.lineWidth = Math.max(0.5, Math.min(7, (0.5 + Math.log2(1 + tw + ta) * (L.mm ? 0.9 : 0.6)) * z * 1.4));
           ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
@@ -499,10 +497,10 @@
         const g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0);
         const max = cum[cum.length - 1] || 1, X = i => 4 + i / Math.max(1, lastDay) * (w - 8), Y = v => h - 4 - v / max * (h - 12);
         g.beginPath(); cum.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)));
-        g.strokeStyle = "#4b5563"; g.lineWidth = 1.5; g.stroke();
+        g.strokeStyle = "#55536a"; g.lineWidth = 1.5; g.stroke();
         g.beginPath(); cum.slice(0, st.T + 1).forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)));
-        g.strokeStyle = "#a78bfa"; g.lineWidth = 2; g.stroke();
-        g.fillStyle = "#c4b5fd"; g.beginPath(); g.arc(X(st.T), Y(cum[st.T]), 3.5, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = "#a99dff"; g.lineWidth = 2; g.stroke();
+        g.fillStyle = "#cbc4ff"; g.beginPath(); g.arc(X(st.T), Y(cum[st.T]), 3.5, 0, Math.PI * 2); g.fill();
         const week = cum[st.T] - (cum[Math.max(0, st.T - 7)] || 0);
         const busiest = firsts.indexOf(Math.max(...firsts));
         $("growth").textContent = `${cum[st.T]} people by ${st.T >= lastDay ? "today" : dateOf(st.T)}, ${week} new in the week before. ` +
