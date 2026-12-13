@@ -21,7 +21,7 @@
     min-height: 100vh;
     overflow-x: hidden;
   }
-  h1, h2, h3, .hero-nav a, .hero-btn, .stat b {
+  h1, h2, h3, .hero-btn, .stat b {
     font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif;
   }
 
@@ -91,42 +91,9 @@
     height: 2px;
     background: linear-gradient(90deg, transparent, #ff4655, #7c3aed, #c89b3c, transparent);
   }
-  .hero-nav {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 18px 24px;
-  }
-  .hero-nav .logo {
-    font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif;
-    font-weight: 700;
-    font-size: 1.4rem;
-    letter-spacing: 3px;
-    color: #e8e8e8;
-    text-decoration: none;
-  }
-  .hero-nav .logo span { color: #a78bfa; }
-  .hero-nav nav { display: flex; gap: 20px; }
-  .hero-nav nav a {
-    color: #9ca3af;
-    text-decoration: none;
-    font-weight: 600;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    font-size: 0.95rem;
-    transition: color 0.2s;
-  }
-  .hero-nav nav a:hover { color: #e8e8e8; }
-  /* Narrow screens: the links don't fit beside the logo, so they wrap onto centred lines under it
-     (before, Played with / Deadlock / Apply ran off the right edge and couldn't be tapped). */
-  @media (max-width: 860px) {
-    .hero-nav { flex-direction: column; gap: 10px; padding: 14px 16px; }
-    .hero-nav nav { flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
-    header.hero { padding-top: 140px; }
+  /* The shared header (nav.js) is fixed over the top of the hero. */
+  @media (max-width: 700px) {
+    header.hero { padding-top: 84px; }
   }
   .hero-kicker {
     display: inline-flex;
@@ -292,8 +259,6 @@
     transform: none;
   }
   @media (max-width: 520px) {
-    .hero-nav nav { gap: 14px; }
-    .hero-nav nav a { font-size: 0.85rem; }
     .stat { min-width: 0; flex: 1 1 40%; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -1177,40 +1142,30 @@
 </head>
 <body>
 
+<header id="ace-nav" data-page="home"></header>
+
 <header class="hero">
   <div class="hero-glow"></div>
   <div class="hero-grid"></div>
   <canvas id="sparks"></canvas>
-  <div class="hero-nav">
-    <a class="logo" href="#">ACE<span>.</span></a>
-    <nav>
-      <a href="#players">Players</a>
-      <a href="#ladder" id="nav-ladder" hidden>Ladder</a>
-      <a href="combos/">Duos</a>
-      <a href="stats/">Stats</a>
-      <a href="played-with/">Played with</a>
-      <a href="deadlock/">Deadlock</a>
-      <a href="#contact">Apply</a>
-    </nav>
-  </div>
   <div class="hero-kicker"><span class="dot"></span>Oceania · Recruiting</div>
   <a class="hero-live" id="hero-live" href="#live-game" hidden></a>
   <h1>ACE CLAN</h1>
-  <p class="sub"><span class="val">Valorant</span> · <span class="lol">League of Legends</span></p>
+  <p class="sub" data-ace-games-list><span class="val">Valorant</span> · <span class="lol">League of Legends</span></p>
   <div class="hero-actions">
     <a class="hero-btn primary" href="#players">Meet the squad</a>
     <a class="hero-btn ghost" href="#contact">Join us</a>
   </div>
   <div class="hero-stats">
     <div class="stat"><b id="stat-members">-</b><span>Members</span></div>
-    <div class="stat val"><b id="stat-val">-</b><span>Valorant</span></div>
-    <div class="stat lol"><b id="stat-lol">-</b><span>League</span></div>
+    <div class="stat val" data-g="valorant"><b id="stat-val">-</b><span>Valorant</span></div>
+    <div class="stat lol" data-g="league"><b id="stat-lol">-</b><span>League</span></div>
     <div class="stat"><b id="stat-top">-</b><span>Top rank</span></div>
   </div>
   <a class="scroll-hint" href="#players" aria-label="Scroll to players"></a>
 </header>
 
-<section id="live-game" hidden>
+<section id="live-game" data-g="league" hidden>
   <h2 class="section-title">LIVE GAME</h2>
   <div id="live-games"></div>
 </section>
@@ -1533,13 +1488,13 @@
   <h2 class="section-title">LADDER</h2>
   <p class="board-sub">Where everyone stands right now. Tap a League player for their profile.</p>
   <div class="ladders">
-    <div class="panel" id="lad-lol-panel" hidden><h3><span class="g-lol">League</span> Solo/Duo<small id="lad-lol-note"></small></h3><div id="lad-lol"></div></div>
-    <div class="panel" id="lad-val-panel" hidden><h3><span class="g-val">Valorant</span> Competitive</h3><div id="lad-val"></div>
+    <div class="panel" id="lad-lol-panel" data-g="league" hidden><h3><span class="g-lol">League</span> Solo/Duo<small id="lad-lol-note"></small></h3><div id="lad-lol"></div></div>
+    <div class="panel" id="lad-val-panel" data-g="valorant" hidden><h3><span class="g-val">Valorant</span> Competitive</h3><div id="lad-val"></div>
       <p class="foot">Valorant ranks come from the ACE Overlay when someone plays, so they can be a bit behind.</p></div>
   </div>
 </section>
 
-<section id="recent" class="board reveal" hidden>
+<section id="recent" class="board reveal" data-g="league" hidden>
   <h2 class="section-title">RECENT GAMES</h2>
   <p class="board-sub">The clan's latest League games. Tap one for the full scoreboard.</p>
   <div class="feed-head" id="feed-head"></div>
@@ -1547,7 +1502,7 @@
   <button type="button" class="feed-more" id="feed-more" hidden>Show more</button>
 </section>
 
-<section id="totals" class="board reveal" hidden>
+<section id="totals" class="board reveal" data-g="league" hidden>
   <h2 class="section-title">BY THE NUMBERS</h2>
   <p class="board-sub" id="totals-sub"></p>
   <div class="totals" id="totals-tiles"></div>
@@ -1569,8 +1524,8 @@
     </label>
     <fieldset>
       <legend>Games *</legend>
-      <label class="check"><input type="checkbox" name="games" value="Valorant"> Valorant</label>
-      <label class="check"><input type="checkbox" name="games" value="League"> League</label>
+      <label class="check" data-g="valorant"><input type="checkbox" name="games" value="Valorant"> Valorant</label>
+      <label class="check" data-g="league"><input type="checkbox" name="games" value="League"> League</label>
     </fieldset>
     <label>Rank
       <input name="rank" maxlength="60" placeholder="e.g. Gold 2 / Silver 1">
@@ -2603,7 +2558,8 @@
         </div>`;
       }).join("");
       document.getElementById("lad-val-panel").hidden = false;
-      document.getElementById("ladder").hidden = document.getElementById("nav-ladder").hidden = false;
+      document.getElementById("ladder").hidden = false;
+      document.documentElement.classList.add("has-ladder");   // shows the header's Ladder link (nav.js)
     }
 
     // Recent games: everyone's last 20 games merged, one row per game, with every ACE player who was in it.
@@ -2713,7 +2669,8 @@
         dd = list.find(x => x.d.ddragon)?.d.ddragon || dd;
         drawLeagueLadder(list);
         document.getElementById("lad-lol-panel").hidden = false;
-        document.getElementById("ladder").hidden = document.getElementById("nav-ladder").hidden = false;
+        document.getElementById("ladder").hidden = false;
+      document.documentElement.classList.add("has-ladder");   // shows the header's Ladder link (nav.js)
         buildFeed(list);
         drawFeed();
       }
@@ -2732,5 +2689,6 @@
   })();
 </script>
 
+<script src="/nav.js" defer></script>
 </body>
 </html>
