@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACE CS2 stats</title>
+<meta name="description" content="Counter-Strike 2 stats for the ACE Clan: Premier and FACEIT ranks, Leetify ratings, maps and recent matches.">
+<link rel="stylesheet" href="../shared/ace.css?v=20261213a">
+<style>
+  [hidden] { display: none !important; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --accent: #de9b35; --accent-soft: #f2c27a; }
+  body {
+    background: radial-gradient(ellipse at 50% -20%, rgba(222, 155, 53, 0.07), transparent 60%), var(--bg, #0d0f14);
+    background-attachment: fixed; color: var(--text, #e8e8e8); font-family: var(--body, 'Segoe UI', Arial, sans-serif); line-height: 1.6;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  h1, h2, h3 { font-family: var(--display, var(--body, 'Segoe UI', Arial, sans-serif)); }
+  a { color: var(--accent-soft); }
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1100px; margin: 0 auto; }
+  .nav .logo { font-family: var(--display, var(--body, 'Segoe UI', Arial, sans-serif)); font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
+    color: var(--text, #e8e8e8); text-decoration: none; }
+  .nav .logo span { color: #a78bfa; }
+  .nav .links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
+  .nav .links a { color: var(--muted, #9ca3af); text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
+  .nav .links a:hover, .nav .links a.on { color: var(--text, #e8e8e8); }
+  main { max-width: 1000px; margin: 0 auto 80px; padding: 10px 16px 0; }
+  .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
+    font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 6px; }
+  .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
+    background: linear-gradient(90deg, transparent, var(--accent)); }
+  .section-title::after { transform: scaleX(-1); }
+  .sub { color: var(--muted, #9ca3af); text-align: center; margin-bottom: 22px; }
+  .msg { color: var(--muted, #9ca3af); text-align: center; padding: 18px; }
+  .banner { background: rgba(222, 155, 53, 0.12); border: 1px solid rgba(222, 155, 53, 0.45); color: var(--accent-soft); border-radius: 8px;
+    padding: 8px 14px; margin-bottom: 16px; text-align: center; font-size: 0.9rem; }
+  h2 { font-size: 1.3rem; letter-spacing: 2px; margin: 30px 0 10px; color: var(--text, #e8e8e8); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h2 small { font-family: var(--body, 'Segoe UI', Arial, sans-serif); font-size: 0.8rem; color: var(--muted-2, #6b7280); letter-spacing: 0; font-weight: 400; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tile { background: var(--surface-1, #151823); border: 1px solid var(--edge-line, #2e2f3e); border-radius: 10px; padding: 12px 14px; }
+  .tile b { display: block; font-family: var(--display, var(--body, 'Segoe UI', Arial, sans-serif)); font-size: 1.7rem; line-height: 1.1; }
+  .tile span { color: var(--muted, #9ca3af); font-size: 0.85rem; }
+  .good { color: #86efac; } .bad { color: #fca5a5; } .dim { color: var(--muted-2, #6b7280); }
+  .sortby { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+  .sortby button, .back { background: var(--surface-2, #1a1d29); border: 1px solid var(--edge-line, #2e2f3e); border-radius: 6px; color: var(--muted, #9ca3af); font: inherit;
+    font-size: 0.8rem; padding: 3px 10px; cursor: pointer; letter-spacing: 0; }
+  .sortby button.on, .sortby button:hover, .back:hover { color: var(--text, #e8e8e8); border-color: var(--accent); }
+  .board { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: grid; grid-template-columns: 28px 52px minmax(140px, 1.3fr) 150px repeat(4, minmax(60px, 0.6fr)); gap: 10px;
+    align-items: center; background: var(--surface-1, #151823); border: 1px solid var(--edge-line, #2e2f3e); border-radius: 10px; padding: 8px 12px; cursor: pointer;
+    color: inherit; text-decoration: none; }
+  .row:hover { border-color: var(--accent); }
+  .row.off { opacity: 0.7; }
+  .row .pos { font-family: var(--display, 'Segoe UI', sans-serif); font-size: 1.3rem; color: var(--muted-2, #6b7280); text-align: center; }
+  .av { width: 52px; height: 52px; border-radius: 8px; background: var(--bg, #0d0f14); object-fit: cover; display: inline-flex; align-items: center;
+    justify-content: center; font-family: var(--display, 'Segoe UI', sans-serif); font-size: 1.4rem; color: var(--muted-2, #6b7280); }
+  .row .nm b { display: block; font-size: 1.05rem; }
+  .row .nm span { color: var(--muted-2, #6b7280); font-size: 0.8rem; }
+  .ranks { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .stat b { display: block; font-family: var(--display, 'Segoe UI', sans-serif); font-size: 1.25rem; line-height: 1.1; }
+  .stat span { color: var(--muted-2, #6b7280); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
+  /* Premier: a slanted number plate in CS2's tier colours. FACEIT: a round level badge. */
+  .premier { display: inline-block; font-family: var(--display, 'Segoe UI', sans-serif); font-weight: 700; font-size: 1.05rem; line-height: 1.2;
+    padding: 1px 12px; transform: skewX(-14deg); border-left: 4px solid currentColor; background: rgba(255, 255, 255, 0.06); }
+  .premier > span { display: inline-block; transform: skewX(14deg); }
+  .premier small { font-size: 0.8em; opacity: 0.85; }
+  .flvl { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
+    border: 3px solid currentColor; font-family: var(--display, 'Segoe UI', sans-serif); font-weight: 700; font-size: 0.95rem; background: var(--bg, #0d0f14); }
+  .rk-none { color: var(--muted-2, #6b7280); font-size: 0.85rem; }
+  .card { background: var(--surface-1, #151823); border: 1px solid var(--edge-line, #2e2f3e); border-radius: 10px; padding: 14px 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; color: var(--muted-2, #6b7280); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px;
+    padding: 6px 8px; border-bottom: 1px solid var(--edge-line, #2e2f3e); white-space: nowrap; }
+  td { padding: 6px 8px; border-bottom: 1px solid #1d2030; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.map { font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  .games { display: flex; flex-direction: column; gap: 6px; }
+  .game { display: grid; grid-template-columns: 6px 1.5fr 0.9fr 1fr 0.7fr 0.6fr 0.7fr 0.8fr; gap: 12px; align-items: center; background: var(--surface-1, #151823);
+    border: 1px solid var(--edge-line, #2e2f3e); border-radius: 8px; padding: 6px 12px 6px 0; overflow: hidden; font-size: 0.9rem; }
+  .game .edge { align-self: stretch; background: #4b5563; }
+  .game.win .edge { background: #16a34a; } .game.loss .edge { background: #dc2626; }
+  .game .when { font-size: 0.8rem; color: var(--muted, #9ca3af); line-height: 1.3; }
+  .game .when b { display: block; color: var(--text, #e8e8e8); font-size: 0.9rem; }
+  .game .k { color: var(--muted-2, #6b7280); font-size: 0.75rem; display: block; line-height: 1.1; }
+  .tag { display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 4px;
+    padding: 0 6px; background: rgba(222, 155, 53, 0.18); color: var(--accent-soft); }
+  .who { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 14px 0; }
+  .who .av { width: 72px; height: 72px; border-radius: 10px; font-size: 2rem; }
+  .who h2 { margin: 0; font-size: 2rem; }
+  .who .ranks { margin-left: auto; gap: 14px; }
+  .who .ranks .lbl { display: block; color: var(--muted-2, #6b7280); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; text-align: center; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bars { display: flex; flex-direction: column; gap: 8px; }
+  .bar { display: grid; grid-template-columns: 110px 1fr 56px; gap: 10px; align-items: center; font-size: 0.9rem; }
+  .bar .track { height: 8px; background: var(--bg, #0d0f14); border-radius: 4px; overflow: hidden; position: relative; }
+  .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); border-radius: 4px; }
+  .bar .mid { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 1px; background: #4b5563; }
+  .bar .fill.pos { left: 50%; background: #16a34a; } .bar .fill.neg { background: #dc2626; }
+  .bar b { text-align: right; font-family: var(--display, 'Segoe UI', sans-serif); font-size: 1.1rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .grid div { background: #0f1119; border: 1px solid #23253a; border-radius: 8px; padding: 6px 10px; }
+  .grid b { display: block; font-family: var(--display, 'Segoe UI', sans-serif); font-size: 1.2rem; }
+  .grid span { color: var(--muted, #9ca3af); font-size: 0.78rem; }
+  .mates { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .mate { background: var(--surface-1, #151823); border: 1px solid var(--edge-line, #2e2f3e); border-radius: 8px; padding: 8px 12px; }
+  .mate b { display: block; } .mate span { color: var(--muted, #9ca3af); font-size: 0.85rem; }
+  .more { display: block; margin: 12px auto 0; background: var(--surface-2, #1a1d29); border: 1px solid var(--edge-line, #2e2f3e); border-radius: 6px; color: var(--text, #e8e8e8);
+    font: inherit; padding: 6px 18px; cursor: pointer; }
+  .streak { display: inline-flex; gap: 3px; vertical-align: middle; }
+  .streak i { width: 8px; height: 8px; border-radius: 2px; background: #dc2626; }
+  .streak i.w { background: #16a34a; } .streak i.t { background: var(--muted-2, #6b7280); }
+  .note { color: var(--muted-2, #6b7280); font-size: 0.82rem; margin-top: 26px; text-align: center; }
+  @media (max-width: 760px) {
+    .section-title { font-size: 1.9rem; letter-spacing: 3px; gap: 10px; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .two { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 52px 1fr 1fr; }
+    .row .pos, .row .stat.opt { display: none; }
+    .game { grid-template-columns: 6px 1.4fr 1fr 1fr; }
+    .game .opt { display: none; }
+    .who .ranks { margin-left: 0; }
+    .nav .links { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
+  <div class="links"><a href="../stats/">League</a><a href="../deadlock/">Deadlock</a><a class="on" href="./">CS2</a><a href="../">← Back to the site</a></div></div>
+
+<main>
+  <h1 class="section-title">CS2</h1>
+  <p class="sub" id="sub">How the clan is doing in Counter-Strike 2.</p>
+  <div id="out"><p class="msg">Loading…</p></div>
+  <p class="note">Ranks, ratings and matches from <a href="https://leetify.com" target="_blank" rel="noopener">Leetify</a>, FACEIT levels from
+    <a href="https://www.faceit.com" target="_blank" rel="noopener">FACEIT</a> and hours from Steam, through the ACE API. Leetify only has people who have signed in
+    there once with Steam, and only the last ~50 matches it has seen, so "recent" numbers are those games, not a whole career.</p>
+</main>
+
+<script>
+  // CS2 stats for ACE members, from the RIOT API's /v1/cs2 (which reads Leetify, FACEIT and Steam and caches them).
+  // ?sample shows the made-up numbers in sample.json, for checking the layout while the clan PC is off.
+  (() => {
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
+    const SAMPLE = new URLSearchParams(location.search).has("sample");
+    // CS2's competitive (per map) and Wingman skill groups, 1-18.
+    const SKILL = ["", "Silver I", "Silver II", "Silver III", "Silver IV", "Silver Elite", "Silver Elite Master", "Gold Nova I", "Gold Nova II",
+      "Gold Nova III", "Gold Nova Master", "Master Guardian I", "Master Guardian II", "Master Guardian Elite", "Distinguished Master Guardian",
+      "Legendary Eagle", "Legendary Eagle Master", "Supreme Master First Class", "Global Elite"];
+    const SOURCES = { matchmaking: "Premier / MM", matchmaking_competitive: "Competitive", matchmaking_wingman: "Wingman", faceit: "FACEIT", renown: "Renown" };
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const short = n => String(n).replace(/^ACE /i, "");
+    const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+    const fix = (n, d = 1) => Number.isFinite(n) ? n.toFixed(d) : "-";
+    const num = n => Number.isFinite(n) ? n.toLocaleString() : "-";
+    const mapName = m => { const s = String(m || "?").replace(/^(de|cs|ar|dz)_/, "").replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };
+    // Leetify ratings come as small decimals (0.031); Leetify's site shows them x100 with a sign (+3.10).
+    const lr = v => Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${(v * 100).toFixed(2)}` : "-";
+    const lrCls = v => !Number.isFinite(v) ? "" : v > 0.005 ? "good" : v < -0.005 ? "bad" : "";
+    const when = s => { if (!s) return "-"; const t = Date.parse(s); if (!t) return "-"; const d = (Date.now() - t) / 864e5;
+      return d < 1 ? "today" : d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} days ago` : new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); };
+    const wrCls = (w, g) => !g ? "" : pct(w, g) >= 50 ? "good" : "bad";
+
+    const PREMIER = [[30000, "#ffd700"], [25000, "#eb4b4b"], [20000, "#d32ce6"], [15000, "#8847ff"], [10000, "#4b69ff"], [5000, "#5e98d9"], [0, "#b0c3d9"]];
+    const FLVL = ["#6b7280", "#eeeeee", "#1ce400", "#1ce400", "#ffc800", "#ffc800", "#ffc800", "#ffc800", "#ff6309", "#ff6309", "#fe1f00"];
+    const premier = v => { if (!v) return ""; const c = PREMIER.find(([min]) => v >= min)[1]; const s = String(Math.round(v));
+      return `<span class="premier" style="color:${c}" title="Premier rating"><span>${s.length > 3 ? s.slice(0, -3) + `,<small>${s.slice(-3)}</small>` : s}</span></span>`; };
+    const flvl = (lvl, elo) => lvl ? `<span class="flvl" style="color:${FLVL[lvl] || FLVL[0]}" title="FACEIT level ${lvl}${elo ? ` · ${elo} Elo` : ""}">${lvl}</span>` : "";
+    const rankLine = m => { const r = m.leetify?.ranks || {}, f = m.faceit;
+      const html = premier(r.premier) + flvl(f?.level || r.faceit, f?.elo || r.faceitElo);
+      return `<div class="ranks">${html || `<span class="rk-none">${m.leetify?.status === "ok" ? "Unranked" : "-"}</span>`}</div>`; };
+
+    async function get(path, ttl = 2 * 60e3) {
+      if (SAMPLE) {
+        sample = sample || await (await fetch("sample.json")).json();
+        if (path === "/v1/cs2") return sample.board;
+        const id = decodeURIComponent(path.split("/").pop());
+        return { member: sample.details[id] };
+      }
+      const key = "cs2:" + path;
+      try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch {}
+      const r = await fetch(RIOT + path);
+      if (!r.ok) throw new Error(`${r.status}`);
+      const d = await r.json();
+      try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
+      return d;
+    }
+
+    const out = document.getElementById("out");
+    let sample = null, members = [], byId = new Map(), clan = null, sortKey = "premier";
+
+    async function load() {
+      const j = await get("/v1/cs2");
+      members = j.members || [];
+      byId = new Map(members.map(m => [m.id, m]));
+      clan = j.clan || {};
+      if (!members.length) { out.innerHTML = `<p class="msg">No CS2 accounts added yet.</p>`; return; }
+      route();
+    }
+
+    const avatar = (m, big) => m.steam?.avatar ? `<img class="av" src="${esc(m.steam.avatar)}" alt="" loading="lazy">`
+      : `<span class="av">${esc(short(m.name).charAt(0).toUpperCase())}</span>`;
+    const t = m => m.totals || {};
+    const has = m => m.leetify?.status === "ok";
+    const SORTS = {
+      premier: ["Premier", m => m.leetify?.ranks?.premier || 0],
+      faceit: ["FACEIT", m => m.faceit?.elo || m.leetify?.ranks?.faceitElo || 0],
+      rating: ["Rating", m => Number.isFinite(t(m).rating) ? t(m).rating : -9],
+      wr: ["Win rate", m => t(m).games ? t(m).winRate : -1],
+      aim: ["Aim", m => m.leetify?.rating?.aim ?? -1],
+      games: ["Games", m => t(m).games || 0],
+    };
+
+    function mapTable(maps, who) {
+      if (!maps?.length) return `<p class="msg">No games yet.</p>`;
+      return `<div class="card scroll"><table><thead><tr><th>Map</th><th>Games</th><th>Win rate</th><th>Wins / losses</th><th>Avg rating</th>${who ? "<th>Played by</th>" : ""}</tr></thead><tbody>
+        ${maps.map(x => `<tr><td class="map">${esc(mapName(x.map))}</td><td>${x.games}</td>
+          <td class="${wrCls(x.wins, x.games)}">${pct(x.wins, x.games)}%</td><td class="dim">${x.wins} / ${x.games - x.wins}</td>
+          <td class="${lrCls(x.rating)}">${lr(x.rating)}</td>${who ? `<td class="dim">${who(x.map)}</td>` : ""}</tr>`).join("")}
+        </tbody></table></div>`;
+    }
+
+    function renderBoard() {
+      document.title = "ACE CS2 stats";
+      const c = clan || {}, onLt = members.filter(has);
+      const [, fn] = SORTS[sortKey];
+      const list = [...members].sort((x, y) => (has(y) - has(x)) || (fn(y) - fn(x)));
+      const playedBy = map => { const n = members.filter(m => (m.recent || []).some(r => r.map === map)).length; return `${n} ${n === 1 ? "person" : "people"}`; };
+      const top = [...onLt].sort((a, b) => (b.leetify.ranks?.premier || 0) - (a.leetify.ranks?.premier || 0))[0];
+      out.innerHTML = `${SAMPLE ? `<div class="banner">Sample data: these numbers are made up, to show the layout.</div>` : ""}
+        <div class="tiles">
+          <div class="tile"><b>${c.games || 0}</b><span>recent member games (a game two of us played counts twice)</span></div>
+          <div class="tile"><b class="${wrCls(c.wins, c.games)}">${c.games ? c.winRate + "%" : "-"}</b><span>win rate in those games</span></div>
+          <div class="tile"><b class="${lrCls(c.rating)}">${lr(c.rating)}</b><span>average Leetify rating</span></div>
+          <div class="tile"><b>${top?.leetify.ranks?.premier ? num(top.leetify.ranks.premier) : "-"}</b><span>highest Premier${top?.leetify.ranks?.premier ? ` · ${esc(short(top.name))}` : ""}</span></div>
+        </div>
+        <h2>THE SQUAD <small>click someone for their ratings, maps and matches</small>
+          <span class="sortby">${Object.entries(SORTS).map(([key, [l]]) => `<button data-sort="${key}" class="${key === sortKey ? "on" : ""}">${l}</button>`).join("")}</span></h2>
+        <div class="board">${list.map((m, i) => { const tt = t(m); return `
+          <a class="row${has(m) ? "" : " off"}" href="#player/${esc(m.id)}">
+            <span class="pos">${has(m) ? i + 1 : ""}</span>${avatar(m)}
+            <div class="nm"><b>${esc(short(m.name))}</b><span>${esc(m.steam?.name || m.leetify?.name || "")}${tt.last ? ` · ${when(tt.last)}` : ""}</span></div>
+            ${rankLine(m)}
+            ${has(m) ? `
+            <div class="stat"><b class="${lrCls(tt.rating)}">${lr(tt.rating)}</b><span>Rating</span></div>
+            <div class="stat"><b class="${wrCls(tt.wins, tt.games)}">${tt.games ? tt.winRate + "%" : "-"}</b><span>Win rate</span></div>
+            <div class="stat opt"><b>${Number.isFinite(m.leetify.rating?.aim) ? Math.round(m.leetify.rating.aim) : "-"}</b><span>Aim</span></div>
+            <div class="stat opt"><b>${tt.games || 0}</b><span>Recent games</span></div>`
+            : `<div class="stat" style="grid-column: span 4"><span>Not on Leetify yet</span></div>`}
+          </a>`; }).join("")}</div>
+        <h2>CLAN MAPS <small>every recent ACE game added together</small></h2>
+        ${mapTable(c.maps, playedBy)}`;
+      out.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sortKey = b.dataset.sort; renderBoard(); });
+    }
+
+    function bar(label, v, max = 100) {
+      const w = Math.max(0, Math.min(100, (v || 0) / max * 100));
+      return `<div class="bar"><span>${label}</span><span class="track"><span class="fill" style="width:${w}%"></span></span><b>${Number.isFinite(v) ? Math.round(v) : "-"}</b></div>`;
+    }
+    function plusBar(label, v, span = 0.1) {   // centred bar for +/- Leetify ratings
+      const w = Number.isFinite(v) ? Math.min(50, Math.abs(v) / span * 50) : 0;
+      const fill = v >= 0 ? `<span class="fill pos" style="width:${w}%"></span>` : `<span class="fill neg" style="left:${50 - w}%;width:${w}%"></span>`;
+      return `<div class="bar"><span>${label}</span><span class="track"><span class="mid"></span>${fill}</span><b class="${lrCls(v)}">${lr(v)}</b></div>`;
+    }
+
+    function gameRow(g) {
+      const kd = g.kills / Math.max(1, g.deaths), multi = (g.multi?.["3k"] || 0) + (g.multi?.["4k"] || 0) + (g.multi?.["5k"] || 0);
+      const mates = (g.ace || []).map(id => esc(short(byId.get(id)?.name || id))).join(", ");
+      return `<div class="game ${g.outcome || ""}"><span class="edge"></span>
+        <div class="when"><b>${g.outcome === "win" ? "Win" : g.outcome === "loss" ? "Loss" : g.outcome === "tie" ? "Tie" : "?"} · ${esc(mapName(g.map))} ${g.score?.[0] ?? "?"}-${g.score?.[1] ?? "?"}</b>
+          ${when(g.finished)} <span class="tag">${esc(SOURCES[g.source] || g.source || "")}</span>${mates ? ` · with ${mates}` : ""}</div>
+        <div><span class="k">K / D / A</span>${g.kills} / ${g.deaths} / ${g.assists}</div>
+        <div><span class="k">Rating</span><span class="${lrCls(g.rating)}">${lr(g.rating)}</span></div>
+        <div class="opt"><span class="k">ADR</span>${fix(g.adr, 0)}</div>
+        <div class="opt"><span class="k">HS</span>${fix(g.hs, 0)}%</div>
+        <div class="opt"><span class="k">K/D</span><span class="${kd >= 1 ? "good" : "bad"}">${fix(kd, 2)}</span></div>
+        <div class="opt"><span class="k">MVPs · 3k+</span>${g.mvps} · ${multi}</div></div>`;
+    }
+    function recentRow(r) {   // used when the full match list can't be loaded: the profile's short match list
+      return gameRow({ ...r, kills: "?", deaths: "?", assists: "?", adr: NaN, hs: r.hs, mvps: "?", multi: {} });
+    }
+
+    async function renderPlayer(m) {
+      document.title = `${short(m.name)} · ACE CS2 stats`;
+      const L = m.leetify || {}, r = L.ranks || {}, R = L.rating || {}, S = L.stats || {}, f = m.faceit, tt = t(m);
+      const steamLink = `<a href="${esc(m.steam?.profile || "https://steamcommunity.com/profiles/" + m.steamId)}" target="_blank" rel="noopener">${esc(m.steam?.name || "Steam profile")}</a>`;
+      const ranks = [
+        r.premier ? `<div>${premier(r.premier)}<span class="lbl">Premier</span></div>` : "",
+        (f?.level || r.faceit) ? `<div style="text-align:center">${flvl(f?.level || r.faceit, f?.elo || r.faceitElo)}<span class="lbl">${f?.elo || r.faceitElo ? (f?.elo || r.faceitElo) + " Elo" : "FACEIT"}</span></div>` : "",
+        r.wingman ? `<div><b style="font-family:var(--display, sans-serif)">${esc(SKILL[r.wingman] || r.wingman)}</b><span class="lbl">Wingman</span></div>` : "",
+      ].join("");
+      out.innerHTML = `${SAMPLE ? `<div class="banner">Sample data: these numbers are made up, to show the layout.</div>` : ""}
+        <button class="back" onclick="location.hash=''">← Whole clan</button>
+        <div class="who">${avatar(m)}<div><h2>${esc(short(m.name))}</h2><span class="dim">${steamLink} on Steam${Number.isFinite(m.hours) ? ` · ${num(m.hours)} hours in CS` : ""}${m.hours2w ? ` (${fix(m.hours2w)}h in the last 2 weeks)` : ""}</span></div>
+          <div class="ranks">${ranks}</div></div>
+        ${has(m) ? `
+        <div class="tiles">
+          <div class="tile"><b class="${lrCls(tt.rating)}">${lr(tt.rating)}</b><span>Leetify rating, last ${tt.games} games</span></div>
+          <div class="tile"><b class="${wrCls(tt.wins, tt.games)}">${tt.games ? tt.winRate + "%" : "-"}</b><span>${tt.wins} wins, ${tt.losses} losses${tt.ties ? `, ${tt.ties} ties` : ""} lately</span></div>
+          <div class="tile"><b>${num(L.games)}</b><span>matches on Leetify${Number.isFinite(L.winRate) ? ` · ${Math.round(L.winRate)}% won` : ""}</span></div>
+          <div class="tile"><b>${Number.isFinite(S.hs) ? fix(S.hs, 0) + "%" : "-"}</b><span>headshot accuracy${Number.isFinite(S.reaction) ? ` · ${Math.round(S.reaction)} ms reaction` : ""}</span></div>
+        </div>
+        <div class="two" style="margin-top:10px">
+          <div class="card"><h3 style="margin-bottom:8px">LEETIFY RATINGS</h3><div class="bars">
+            ${bar("Aim", R.aim)}${bar("Positioning", R.positioning)}${bar("Utility", R.utility)}
+            ${plusBar("Clutching", R.clutch, 0.2)}${plusBar("Opening duels", R.opening, 0.1)}${plusBar("As CT", R.ct_leetify)}${plusBar("As T", R.t_leetify)}</div></div>
+          <div class="card"><h3 style="margin-bottom:8px">AIM AND UTILITY</h3><div class="grid">
+            ${[["Headshot accuracy", S.hs, "%"], ["Accuracy (enemy spotted)", S.aimSpotted, "%"], ["Spray accuracy", S.spray, "%"], ["Reaction time", S.reaction, " ms"],
+               ["Crosshair placement", S.preaim, "°"], ["Good counter-strafes", S.counterStrafe, "%"], ["T opening duels won", S.tOpening, "%"], ["CT opening duels won", S.ctOpening, "%"],
+               ["Trade kills made", S.tradeKills, "%"], ["Deaths traded", S.tradedDeaths, "%"], ["Enemies flashed per flash", S.flashPerThrow, ""], ["HE damage per nade", S.heDamage, ""]]
+              .filter(([, v]) => Number.isFinite(v)).map(([l, v, u]) => `<div><b>${fix(v, u === "" ? 2 : u === " ms" ? 0 : 1)}${u}</b><span>${l}</span></div>`).join("")}</div></div>
+        </div>
+        ${r.competitive?.length ? `<h2>COMPETITIVE RANKS <small>per map</small></h2><div class="grid">${r.competitive.map(c => `<div><b>${esc(SKILL[c.rank] || c.rank)}</b><span>${esc(mapName(c.map))}</span></div>`).join("")}</div>` : ""}
+        <h2>MAPS <small>last ${tt.games} games</small></h2>${mapTable(tt.maps)}`
+        : `<div class="card msg">${L.status === "missing" ? `${esc(short(m.name))} isn't on Leetify yet. Signing in once at <a href="https://leetify.com" target="_blank" rel="noopener">leetify.com</a> with Steam turns on ranks, ratings and matches here.`
+            : L.status === "no_key" ? "Leetify isn't set up on the ACE API yet." : "Couldn't reach Leetify right now."}</div>`}
+        ${f ? `<h2>FACEIT <small><a href="${esc(f.url || "https://www.faceit.com/en/players/" + encodeURIComponent(f.nickname || ""))}" target="_blank" rel="noopener">${esc(f.nickname || "")}</a></small></h2>
+          <div class="tiles">
+            <div class="tile"><b>${f.level ? `Level ${f.level}` : "-"}</b><span>${f.elo ? `${num(f.elo)} Elo` : "FACEIT level"}</span></div>
+            <div class="tile"><b>${num(f.matches)}</b><span>FACEIT matches${f.longestStreak ? ` · best streak ${f.longestStreak}` : ""}</span></div>
+            <div class="tile"><b class="${f.winRate >= 50 ? "good" : f.winRate ? "bad" : ""}">${Number.isFinite(f.winRate) ? Math.round(f.winRate) + "%" : "-"}</b><span>win rate <span class="streak">${(f.recent || []).map(x => `<i class="${x === "1" || x === 1 ? "w" : ""}"></i>`).join("")}</span></span></div>
+            <div class="tile"><b>${fix(f.kd, 2)}</b><span>K/D${Number.isFinite(f.hs) ? ` · ${Math.round(f.hs)}% headshot kills` : ""}</span></div>
+          </div>` : ""}
+        ${has(m) ? `<h2>PLAYED WITH ACE <small>recent games on the same team as another ACE member</small></h2><div id="mates"><p class="msg">Loading…</p></div>
+        <h2>RECENT MATCHES</h2><div id="games"><p class="msg">Loading…</p></div>` : ""}`;
+      if (!has(m)) return;
+
+      get(`/v1/cs2/${encodeURIComponent(m.id)}`).then(j => {
+        const d = j.member || {}, mates = d.withAce, games = d.matches;
+        const el = document.getElementById("mates"), gl = document.getElementById("games"); if (!el || !gl) return;
+        el.innerHTML = mates == null ? `<p class="msg">Couldn't load this right now.</p>` : mates.length ? `<div class="mates">${mates.map(x => `<div class="mate">
+          <b><a href="#player/${esc(x.member)}">${esc(short(byId.get(x.member)?.name || x.member))}</a></b>
+          <span>${x.games} ${x.games === 1 ? "game" : "games"} together · <span class="${wrCls(x.wins, x.games)}">${pct(x.wins, x.games)}% won</span></span></div>`).join("")}</div>`
+          : `<p class="msg">No recent games with another ACE member.</p>`;
+        const list = games || null;
+        if (!list) { gl.innerHTML = (m.recent || []).length ? `<div class="games">${m.recent.map(recentRow).join("")}</div>` : `<p class="msg">Couldn't load matches right now.</p>`; return; }
+        let shown = 0;
+        const more = () => {
+          const next = list.slice(shown, shown + 15); shown += next.length;
+          gl.querySelector(".games").insertAdjacentHTML("beforeend", next.map(gameRow).join(""));
+          gl.querySelector(".more").hidden = shown >= list.length;
+        };
+        gl.innerHTML = list.length ? `<div class="games"></div><button class="more">Show more</button>` : `<p class="msg">No matches found.</p>`;
+        if (list.length) { gl.querySelector(".more").onclick = more; more(); }
+      }).catch(() => ["mates", "games"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<p class="msg">Couldn't load this right now.</p>`; }));
+    }
+
+    function route() {
+      if (!members.length) return;
+      const s = (location.hash.match(/^#player\/(.+)$/) || [])[1];
+      const m = s && byId.get(decodeURIComponent(s));
+      if (m) renderPlayer(m); else renderBoard();
+      window.scrollTo(0, 0);
+    }
+    addEventListener("hashchange", route);
+    load().catch(e => { console.error(e); out.innerHTML = `<p class="msg">Live stats are offline right now. Try again later.</p>`; });
+  })();
+</script>
+</body>
+</html>
