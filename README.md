@@ -12,6 +12,7 @@ self-contained `index.html` (its CSS and JS inside it).
 | `deadlock/` | /deadlock | Deadlock stats (ranks, heroes, games with other ACE members, recent matches), from the RIOT API's `/v1/deadlock` (it reads deadlock-api.com). Who's on it: `data\deadlock.json` in the RIOT API on the clan PC |
 | `download/` | /download | Unlisted downloads page (noindex): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json`, and the Hypixel mod (read from hypixel.aceclan.lol/mod/latest.json) |
 | `downloads/` | /downloads | Redirect to /download (common typo) |
+| `nav.js` + `games.json` | every page | The shared header (logo, Games menu, Players / Ladder / Apply) and the **game switches**. To hide or show a game, set its `"on"` in `games.json`: it leaves the Games menu, the home page (anything marked `data-g="<id>"`, its badges/rank lines on player cards) and its own pages say "switched off". New game page: add it to `games.json` and put `<header id="ace-nav" data-page="<folder>"></header>` + `<script src="/nav.js" defer></script>` in the page |
 | `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord and keeps the visit count. Changes here need redeploying in Cloudflare |
 
 Live data comes from the RIOT API on the clan PC (`riot.aceclan.lol`, or `localhost:5080` when the page is
