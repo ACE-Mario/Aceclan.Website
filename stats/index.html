@@ -45,6 +45,7 @@
   .tabs button.active { color: #e8e8e8; border-bottom-color: #a78bfa; }
   .st-empty { color: #6b7280; text-align: center; padding: 14px; }
   .note { color: #6b7280; font-size: 0.85rem; text-align: center; margin: 6px 0 14px; }
+  .note.asof { color: #fbbf24; background: #2a2110; border: 1px solid #4a3a14; border-radius: 10px; padding: 8px 12px; max-width: 720px; margin: 0 auto 14px; }
   h2.cat { font-size: 1.3rem; letter-spacing: 2px; color: #e8e8e8; margin: 26px 0 10px; }
   h2.cat small { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.8rem; color: #6b7280; letter-spacing: 0; font-weight: 400; margin-left: 8px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -271,6 +272,7 @@
   </div>
   <div class="tabs" id="tabs" hidden></div>
   <p class="st-empty" id="offline" hidden>Live stats are offline right now. Try again later.</p>
+  <p class="note asof" id="asof" hidden></p>
   <div id="out"><p class="st-empty">Loading…</p></div>
 </main>
 
@@ -321,12 +323,56 @@
     const get = async path => {
       const hit = cache.get(path);
       if (hit && Date.now() - hit.at < KEEP) return hit.data;
-      const r = await fetch(RIOT + path);
+      const live = /\/live$/.test(path);
+      let r = null;
+      if (Date.now() - pcDownAt > KEEP) {                 // after a failure, skip the PC for a minute
+        try { r = await fetch(RIOT + path); } catch (e) { r = null; }
+        if (r && (r.ok || r.status < 500)) pcDownAt = 0; else pcDownAt = Date.now();
+      }
+      if (!r || r.status >= 500) {                         // clan PC off (the tunnel answers 5xx or nothing)
+        if (live) throw new Error("offline");
+        const data = await fromCopy(path);
+        cache.set(path, { at: Date.now(), data });
+        return data;
+      }
       if (!r.ok) throw new Error(r.status);
       const data = await r.json();
-      if (!/\/live$/.test(path) && !data.error) cache.set(path, { at: Date.now(), data });
+      if (!live && !data.error) cache.set(path, { at: Date.now(), data });
+      showAsOf(0);
       return data;
     };
+
+    // ---- Saved copy for when the clan PC is off --------------------------------------------------
+    // The relay copies the main stats from the RIOT API every hour (relay/worker.js, /v1/snapshot on the PC):
+    // group "clan" = members list + clan stats per queue, "m-<id>" = one player's stats, games and #yearinlol.
+    const RELAY = LOCAL ? "http://127.0.0.1:8787" : "https://ace-relay.declangrigg7.workers.dev";
+    const copies = new Map();
+    let pcDownAt = 0;
+    class NotInCopy extends Error {}
+    const groupOf = path => { const m = path.match(/^\/v1\/members\/([^/?]+)\//); return m ? "m-" + decodeURIComponent(m[1]) : "clan"; };
+    async function fromCopy(path) {
+      const g = groupOf(path);
+      if (!copies.has(g)) copies.set(g, fetch(`${RELAY}/snapshot/${encodeURIComponent(g)}`).then(r => r.ok ? r.json() : null).catch(() => null));
+      const copy = await copies.get(g);
+      if (!copy) { copies.delete(g); throw new Error("offline"); }
+      const data = copy.data && copy.data.paths && copy.data.paths[path];
+      if (!data) { showAsOf(copy.at); throw new NotInCopy(path); }
+      showAsOf(copy.at);
+      return data;
+    }
+    function showAsOf(at) {
+      const el = document.getElementById("asof");
+      if (!at) { el.hidden = true; return; }
+      const mins = Math.max(0, Math.round((Date.now() / 1000 - at) / 60));
+      const ago = mins < 2 ? "a minute ago" : mins < 60 ? `${mins} minute${mins === 1 ? "" : "s"} ago` : mins < 48 * 60 ? `${Math.round(mins / 60)} hour${Math.round(mins / 60) === 1 ? "" : "s"} ago`
+        : `${Math.round(mins / 1440)} days ago`;
+      const when = new Date(at * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+      el.innerHTML = `The clan PC is off, so these are saved stats as of ${ago} (${esc(when)}). Live games, filters and replays come back when it's on.`;
+      el.hidden = false;
+    }
+    const offlineMsg = e => e instanceof NotInCopy
+      ? `<p class="st-empty">This part needs the clan PC, which is off right now. The saved copy has the overview, the stats tabs, the latest games and #yearinlol.</p>`
+      : `<p class="st-empty">Live stats are offline right now. Try again later.</p>`;
     const coverage = c => c && c.details < c.games
       ? `<p class="note">Still fetching the extra game details from Riot: ${n(c.details, 0)} of ${n(c.games, 0)} games so far. Numbers marked with * fill in as it goes.</p>` : "";
 
@@ -413,7 +459,7 @@
         else if (tab === "games") wireGames();
         if (who !== "clan" && who !== "replay" && who !== "compare" && !["yearinlol", "games", "champ"].includes(tab)) liveBanner(who, mine);
       } catch (e) {
-        if (mine === token) out.innerHTML = `<p class="st-empty">Live stats are offline right now. Try again later.</p>`;
+        if (mine === token) out.innerHTML = offlineMsg(e);
       }
     }
 
@@ -1366,7 +1412,7 @@
           if (!d.games.length || gLoaded >= gTotal) more.remove();
           else { more.disabled = false; more.textContent = moreLabel(); }
         } catch (e) {
-          if (mine === token) { more.disabled = false; more.textContent = "Couldn't load more. Try again"; }
+          if (mine === token) { more.disabled = false; more.textContent = e instanceof NotInCopy ? "More games need the clan PC (it's off)" : "Couldn't load more. Try again"; }
         }
       });
     }
