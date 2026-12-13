@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACE Clash Royale stats</title>
+<meta name="description" content="Clash Royale stats for the ACE Clan: trophies, decks, cards, battles and clan war.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(ellipse at 50% -20%, rgba(74, 144, 226, 0.22), transparent 60%), #0d0f14;
+    background-attachment: fixed; color: #e8e8e8; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
+  a { color: #93c5fd; }
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1100px; margin: 0 auto; }
+  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
+    color: #e8e8e8; text-decoration: none; }
+  .nav .logo span { color: #a78bfa; }
+  .nav .links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
+  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
+  .nav .links a:hover, .nav .links a.on { color: #e8e8e8; }
+  main { max-width: 1000px; margin: 0 auto 80px; padding: 10px 16px 0; }
+  .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
+    font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 6px; }
+  .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
+    background: linear-gradient(90deg, transparent, #4a90e2); }
+  .section-title::after { transform: scaleX(-1); }
+  .sub { color: #9ca3af; text-align: center; margin-bottom: 22px; }
+  .msg { color: #9ca3af; text-align: center; padding: 18px; }
+  h2 { font-size: 1.3rem; letter-spacing: 2px; margin: 30px 0 10px; color: #e8e8e8; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h2 small { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.8rem; color: #6b7280; letter-spacing: 0; font-weight: 400; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tile { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 12px 14px; }
+  .tile b { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.7rem; line-height: 1.1; }
+  .tile span { color: #9ca3af; font-size: 0.85rem; }
+  .good { color: #86efac; } .bad { color: #fca5a5; } .dim { color: #6b7280; } .gold { color: #fcd34d; }
+  .sortby { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+  .sortby button, .back { background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #9ca3af; font: inherit;
+    font-size: 0.8rem; padding: 3px 10px; cursor: pointer; letter-spacing: 0; }
+  .sortby button.on, .sortby button:hover, .back:hover { color: #e8e8e8; border-color: #4a90e2; }
+  .board { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: grid; grid-template-columns: 28px minmax(140px, 1.2fr) 120px repeat(3, minmax(60px, 0.55fr)) 236px; gap: 10px;
+    align-items: center; background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 8px 12px; cursor: pointer;
+    color: inherit; text-decoration: none; }
+  .row:hover { border-color: #4a90e2; }
+  .row .pos { font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; color: #6b7280; text-align: center; }
+  .row .nm b { display: block; font-size: 1.05rem; }
+  .row .nm span { color: #6b7280; font-size: 0.8rem; display: block; line-height: 1.3; }
+  .trophy { display: flex; align-items: center; gap: 6px; line-height: 1.2; }
+  .trophy b { font-family: 'Rajdhani', sans-serif; font-size: 1.25rem; color: #fcd34d; }
+  .trophy span { display: block; color: #6b7280; font-size: 0.72rem; }
+  .stat b { display: block; font-family: 'Rajdhani', sans-serif; font-size: 1.25rem; line-height: 1.1; }
+  .stat span { color: #6b7280; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
+  .stat b span { font-size: inherit; text-transform: none; letter-spacing: 0; color: inherit; }
+  .stat b span.good { color: #86efac; } .stat b span.bad { color: #fca5a5; } .stat b span.dim { color: #6b7280; }
+  .deck { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+  .deck.big { grid-template-columns: repeat(8, minmax(0, 76px)); gap: 6px; }
+  .cicon { position: relative; display: block; aspect-ratio: 5 / 6; border-radius: 4px; background: #0d0f14; overflow: hidden; }
+  .cicon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .cicon .lv { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 0.68rem; font-weight: 700; line-height: 1.3;
+    background: rgba(0, 0, 0, 0.65); }
+  .cicon .lv.max { color: #fcd34d; }
+  .cicon .evo { position: absolute; top: 1px; right: 2px; font-size: 0.6rem; font-weight: 700; color: #e9d5ff; text-shadow: 0 0 3px #000; }
+  .cicon.blank { display: flex; align-items: center; justify-content: center; font-size: 0.6rem; color: #6b7280; text-align: center; padding: 2px; }
+  .r-common { box-shadow: inset 0 0 0 1px #6b7280; } .r-rare { box-shadow: inset 0 0 0 1px #f59e0b; }
+  .r-epic { box-shadow: inset 0 0 0 1px #a855f7; } .r-legendary { box-shadow: inset 0 0 0 1px #22d3ee; }
+  .r-champion { box-shadow: inset 0 0 0 1px #fcd34d; }
+  .card { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 14px 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; color: #6b7280; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px;
+    padding: 6px 8px; border-bottom: 1px solid #2e2f3e; white-space: nowrap; }
+  td { padding: 6px 8px; border-bottom: 1px solid #1d2030; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.cn { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  td.cn .cicon { width: 30px; flex: none; }
+  .scroll { overflow-x: auto; }
+  .games { display: flex; flex-direction: column; gap: 6px; }
+  .game { display: grid; grid-template-columns: 6px 150px 70px 1fr 1fr; gap: 12px; align-items: center; background: #151823;
+    border: 1px solid #2e2f3e; border-radius: 8px; padding: 6px 12px 6px 0; overflow: hidden; font-size: 0.9rem; }
+  .game .edge { align-self: stretch; background: #4b5563; }
+  .game.won .edge { background: #16a34a; } .game.lost .edge { background: #dc2626; }
+  .game .when { font-size: 0.8rem; color: #9ca3af; line-height: 1.3; }
+  .game .when b { display: block; color: #e8e8e8; font-size: 0.9rem; }
+  .game .score { font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; text-align: center; line-height: 1.1; }
+  .game .score span { display: block; font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.75rem; }
+  .game .side { min-width: 0; }
+  .game .side .k { color: #6b7280; font-size: 0.75rem; display: block; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .game .deck { max-width: 240px; }
+  .tag { display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 4px;
+    padding: 0 6px; background: rgba(74, 144, 226, 0.18); color: #93c5fd; }
+  .tag.ace { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+  .who { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 14px 0; }
+  .who h2 { margin: 0; font-size: 2rem; }
+  .who .trophy { margin-left: auto; font-size: 1rem; }
+  .who .trophy b { font-size: 2rem; }
+  .mates { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .mate { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 8px 12px; }
+  .mate b { display: block; } .mate span { color: #9ca3af; font-size: 0.85rem; }
+  .decks { display: flex; flex-direction: column; gap: 8px; }
+  .deckrow { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 14px; align-items: center; background: #151823;
+    border: 1px solid #2e2f3e; border-radius: 10px; padding: 8px 12px; }
+  .deckrow .deck { max-width: 420px; }
+  .deckrow .stat { text-align: right; }
+  .chart { width: 100%; height: 180px; display: block; }
+  .chart text { fill: #6b7280; font-size: 11px; font-family: 'Segoe UI', Arial, sans-serif; }
+  .levels { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding-top: 10px; }
+  .levels div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 0.75rem; color: #9ca3af; }
+  .levels i { display: block; width: 100%; background: linear-gradient(#4a90e2, #1e3a8a); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .collection { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+  .filters { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+  .filters button { background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #9ca3af; font: inherit; font-size: 0.8rem;
+    padding: 3px 10px; cursor: pointer; }
+  .filters button.on, .filters button:hover { color: #e8e8e8; border-color: #4a90e2; }
+  .more { display: block; margin: 12px auto 0; background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #e8e8e8;
+    font: inherit; padding: 6px 18px; cursor: pointer; }
+  .note { color: #6b7280; font-size: 0.82rem; margin-top: 26px; text-align: center; }
+  @media (max-width: 860px) {
+    .row { grid-template-columns: 1fr 110px 1fr; }
+    .row .pos, .row .stat.opt { display: none; }
+    .row .deck { grid-column: 1 / -1; }
+    .game { grid-template-columns: 6px 1fr 60px; }
+    .game .side { grid-column: 2 / -1; }
+  }
+  @media (max-width: 760px) {
+    .section-title { font-size: 1.9rem; letter-spacing: 3px; gap: 10px; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .deck.big { grid-template-columns: repeat(4, 1fr); }
+    .deckrow { grid-template-columns: 1fr; }
+    .deckrow .stat { text-align: left; }
+    .nav .links { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
+  <div class="links"><a href="../stats/">League</a><a href="../deadlock/">Deadlock</a><a class="on" href="./">Clash Royale</a><a href="../">← Back to the site</a></div></div>
+
+<main>
+  <h1 class="section-title">CLASH ROYALE</h1>
+  <p class="sub" id="sub">How the clan is doing in Clash Royale.</p>
+  <div id="out"><p class="msg">Loading…</p></div>
+  <p class="note" id="note">Data from the official Clash Royale API through the ACE API. Supercell only shows each player's last 25 battles,
+    so the clan PC saves them as they happen: battle numbers here count from when someone was added, not their whole career.
+    Career totals (wins, three crown wins, best trophies) come straight from the game.</p>
+</main>
+
+<script>
+  // Clash Royale stats for ACE members, from the RIOT API's /v1/clashroyale (which reads Supercell's API and saves battles over time).
+  (() => {
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const short = n => String(n).replace(/^ACE /i, "");
+    const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+    const num = n => Number(n || 0).toLocaleString("en-AU");
+    const ago = t => { if (!t) return "-"; const s = Date.now() / 1000 - t, d = s / 86400;
+      return s < 3600 ? `${Math.max(1, Math.round(s / 60))}m ago` : d < 1 ? `${Math.round(s / 3600)}h ago` : d < 2 ? "yesterday"
+        : d < 30 ? `${Math.floor(d)} days ago` : new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); };
+    const wrClass = (w, g) => !g ? "" : pct(w, g) >= 55 ? "good" : pct(w, g) <= 45 ? "bad" : "";
+    const wr = (w, g) => g ? `<span class="${wrClass(w, g)}">${pct(w, g)}%</span>` : `<span class="dim">-</span>`;
+
+    // Small session cache so flicking between players doesn't refetch everything.
+    async function get(path, ttl = 2 * 60e3) {
+      const key = "cr:" + path;
+      try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch {}
+      const r = await fetch(RIOT + path);
+      if (!r.ok) throw new Error(`${r.status}`);
+      const d = await r.json();
+      try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
+      return d;
+    }
+
+    const out = document.getElementById("out");
+    let members = [], byId = new Map(), data = null, CARDS = {}, sortKey = "trophies";
+
+    // A card: {id, lvl, evo, hero} or just an id. CARDS[id] = {name, icon, evoIcon, heroIcon, rarity, elixir, maxEvo}.
+    function cardHtml(c, opts = {}) {
+      if (c == null) return `<span class="cicon blank"></span>`;
+      if (typeof c !== "object") c = { id: c };
+      const info = CARDS[c.id] || { name: c.name || `Card ${c.id}` };
+      const img = c.hero && info.heroIcon ? info.heroIcon : c.evo && info.evoIcon ? info.evoIcon : info.icon;
+      const lv = opts.levels !== false && c.lvl ? `<span class="lv${c.lvl >= (data?.maxLevel || 16) ? " max" : ""}">${c.lvl}</span>` : "";
+      const evo = c.hero ? `<span class="evo">HERO</span>` : c.evo ? `<span class="evo">EVO</span>` : "";
+      const title = `${info.name}${c.lvl ? ` · level ${c.lvl}` : ""}${c.evo ? " · evolved" : ""}${c.hero ? " · hero" : ""}`;
+      return img ? `<span class="cicon r-${esc(info.rarity || "common")}" title="${esc(title)}"><img src="${esc(img)}" alt="${esc(info.name)}" loading="lazy">${lv}${evo}</span>`
+        : `<span class="cicon blank r-${esc(info.rarity || "common")}" title="${esc(title)}">${esc(info.name)}</span>`;
+    }
+    const deckHtml = (cards, cls = "", opts) => `<div class="deck ${cls}">${Array.from({ length: 8 }, (_, i) => cardHtml(cards?.[i], opts)).join("")}</div>`;
+    const cardName = id => (CARDS[id] || {}).name || `Card ${id}`;
+    const avgElixir = cards => { const e = (cards || []).map(c => (CARDS[typeof c === "object" ? c.id : c] || {}).elixir).filter(Number.isFinite);
+      return e.length ? (e.reduce((a, b) => a + b, 0) / e.length).toFixed(1) : "-"; };
+
+    async function load() {
+      const j = await get("/v1/clashroyale");
+      CARDS = j.cards || {};
+      members = j.members || [];
+      byId = new Map(members.map(m => [m.id, m]));
+      data = j;
+      if (!members.length) { out.innerHTML = `<p class="msg">No Clash Royale accounts added yet.</p>`; return; }
+      route();
+    }
+
+    const p = m => m.player || {};
+    const S = m => m.saved || {};
+    const SORTS = {
+      trophies: ["Trophies", m => p(m).trophies || 0], best: ["Best", m => p(m).bestTrophies || 0],
+      wr: ["Win rate", m => S(m).battles ? pct(S(m).wins, S(m).battles) : -1], battles: ["Battles saved", m => S(m).battles || 0],
+      level: ["Level", m => p(m).expLevel || 0], maxed: ["Maxed cards", m => p(m).cardsMaxed || 0],
+    };
+
+    function cardTable(list, showWho) {
+      if (!list?.length) return `<p class="msg">No battles saved yet.</p>`;
+      return `<div class="card scroll"><table><thead><tr><th>Card</th><th>Elixir</th><th>Battles</th><th>Win rate</th>
+        ${showWho ? "<th>Used by</th>" : "<th>Last used</th>"}</tr></thead><tbody>
+        ${list.map(c => `<tr><td class="cn">${cardHtml({ id: c.id }, { levels: false })}${esc(cardName(c.id))}</td>
+          <td>${CARDS[c.id]?.elixir ?? "-"}</td><td>${c.games}</td><td>${wr(c.wins, c.games)}</td>
+          <td class="dim">${showWho ? `${c.players} ${c.players === 1 ? "person" : "people"}` : ago(c.last)}</td></tr>`).join("")}
+        </tbody></table></div>`;
+    }
+
+    function typeTable(list) {
+      if (!list?.length) return "";
+      return `<div class="card scroll"><table><thead><tr><th>Mode</th><th>Battles</th><th>Wins</th><th>Win rate</th><th>Three crown wins</th></tr></thead><tbody>
+        ${list.map(t => `<tr><td>${esc(t.label)}</td><td>${t.games}</td><td>${t.wins}</td><td>${wr(t.wins, t.games)}</td><td>${t.threeCrowns ?? "-"}</td></tr>`).join("")}
+        </tbody></table></div>`;
+    }
+
+    function renderBoard() {
+      document.title = "ACE Clash Royale stats";
+      const c = data.clan || {};
+      const [, fn] = SORTS[sortKey];
+      const list = [...members].sort((x, y) => fn(y) - fn(x));
+      const top = [...members].sort((x, y) => (p(y).trophies || 0) - (p(x).trophies || 0))[0];
+      out.innerHTML = `
+        <div class="tiles">
+          <div class="tile"><b>${num(c.battles)}</b><span>battles saved (a 2v2 with two of us counts twice)</span></div>
+          <div class="tile"><b class="${wrClass(c.wins, c.battles)}">${c.battles ? pct(c.wins, c.battles) + "%" : "-"}</b><span>win rate in saved battles</span></div>
+          <div class="tile"><b class="gold">${top ? num(p(top).trophies) : "-"}</b><span>most trophies${top ? ` · ${esc(short(top.name))}` : ""}</span></div>
+          <div class="tile"><b>${c.cards?.[0] ? esc(cardName(c.cards[0].id)) : "-"}</b><span>most used card</span></div>
+        </div>
+        <h2>THE SQUAD <small>click someone for their decks, cards and battles</small>
+          <span class="sortby">${Object.entries(SORTS).map(([key, [l]]) => `<button data-sort="${key}" class="${key === sortKey ? "on" : ""}">${l}</button>`).join("")}</span></h2>
+        <div class="board">${list.map((m, i) => { const pl = p(m), s = S(m); return `
+          <a class="row" href="#player/${encodeURIComponent(m.id)}">
+            <span class="pos">${i + 1}</span>
+            <div class="nm"><b>${esc(short(m.name))}</b><span>${pl.name ? esc(pl.name) : ""}${pl.expLevel ? ` · level ${pl.expLevel}` : ""}</span>
+              <span>${pl.arena?.name ? esc(pl.arena.name) : ""}${s.lastBattle ? ` · ${ago(s.lastBattle)}` : ""}</span></div>
+            <div class="trophy"><div><b>🏆 ${num(pl.trophies)}</b><span>best ${num(pl.bestTrophies)}</span></div></div>
+            <div class="stat"><b>${wr(s.wins, s.battles)}</b><span>Win rate</span></div>
+            <div class="stat opt"><b>${num(s.battles)}</b><span>Battles</span></div>
+            <div class="stat opt"><b>${pl.cardsMaxed ?? "-"}</b><span>Maxed</span></div>
+            ${deckHtml(pl.currentDeck, "", { levels: false })}
+          </a>`; }).join("")}</div>
+        <h2>BY MODE <small>saved battles, everyone added together</small></h2>
+        ${typeTable(c.types)}
+        <h2>CLAN CARDS <small>most used cards in saved battles</small></h2>
+        ${cardTable((c.cards || []).slice(0, 25), true)}`;
+      out.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sortKey = b.dataset.sort; renderBoard(); });
+    }
+
+    function trophyChart(series) {
+      if (!series || series.length < 2) return `<p class="msg">The trophy graph fills in as the clan PC checks in (every 15 minutes).</p>`;
+      const W = 960, H = 180, L = 46, R = 10, T = 10, B = 22;
+      const xs = series.map(s => s[0]), ys = series.map(s => s[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), lo = Math.min(...ys), hi = Math.max(...ys), pad = Math.max(20, (hi - lo) * 0.1);
+      const y0 = lo - pad, y1 = hi + pad;
+      const X = x => L + (x - x0) / Math.max(1, x1 - x0) * (W - L - R), Y = y => T + (1 - (y - y0) / Math.max(1, y1 - y0)) * (H - T - B);
+      const pts = series.map(s => `${X(s[0]).toFixed(1)},${Y(s[1]).toFixed(1)}`).join(" ");
+      const day = t => new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+      const ticks = [lo, Math.round((lo + hi) / 2), hi].filter((v, i, a) => a.indexOf(v) === i);
+      return `<div class="card"><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Trophies over time">
+        ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d2030"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${num(v)}</text>`).join("")}
+        <polyline points="${pts}" fill="none" stroke="#fcd34d" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <text x="${L}" y="${H - 4}">${day(x0)}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${day(x1)}</text>
+      </svg></div>`;
+    }
+
+    // Supercell mode names look like "Challenge_AllCards_EventDeck" or "TripleElixir_Ladder": make them readable.
+    const prettyMode = m => String(m).replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\s+/g, " ").trim();
+
+    function battleRow(b, who) {
+      const res = b.draw ? "Draw" : b.won ? "Win" : "Loss";
+      const tc = b.trophyChange ? `<span class="${b.trophyChange > 0 ? "good" : "bad"}">${b.trophyChange > 0 ? "+" : ""}${b.trophyChange} 🏆</span>` : "";
+      const mates = (b.mates || []).map(x => x.member ? `<a href="#player/${encodeURIComponent(x.member)}">${esc(short(byId.get(x.member)?.name || x.name))}</a>` : esc(x.name)).join(", ");
+      const opp = (b.opp || []).map(o => `${esc(o.name)}${o.member ? ` <span class="tag ace">ACE</span>` : ""}`).join(" & ");
+      return `<div class="game ${b.draw ? "" : b.won ? "won" : "lost"}"><span class="edge"></span>
+        <div class="when"><b>${res} · ${esc(b.label)}</b>${ago(b.time)}${b.mode && /Event|Challenge|Tournament/.test(b.label) ? ` · ${esc(prettyMode(b.mode))}` : ""}</div>
+        <div class="score">${b.crowns}–${b.oppCrowns}${tc}</div>
+        <div class="side"><span class="k">${esc(who)}${mates ? ` + ${mates}` : ""}</span>${deckHtml(b.deck)}</div>
+        <div class="side"><span class="k">vs ${opp || "?"}${b.opp?.[0]?.clan ? ` <span class="dim">(${esc(b.opp[0].clan)})</span>` : ""}</span>${deckHtml(b.opp?.[0]?.cards)}</div></div>`;
+    }
+
+    async function renderPlayer(m) {
+      document.title = `${short(m.name)} · ACE Clash Royale stats`;
+      const pl = p(m), s = S(m);
+      const pol = pl.pol || {};
+      out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button>
+        <div class="who"><div><h2>${esc(short(m.name))}</h2><span class="dim">${esc(pl.name || "")} ${esc(m.tag || "")}${pl.clan?.name ? ` · ${esc(pl.clan.name)}` : ""}${pl.arena?.name ? ` · ${esc(pl.arena.name)}` : ""}</span></div>
+          <div class="trophy"><div><b>🏆 ${num(pl.trophies)}</b><span>best ever ${num(pl.bestTrophies)}</span></div></div></div>
+        <div class="tiles">
+          <div class="tile"><b>${num(pl.wins)}</b><span>career wins · ${num(pl.losses)} losses (${pct(pl.wins, (pl.wins || 0) + (pl.losses || 0))}%)</span></div>
+          <div class="tile"><b>${num(pl.threeCrownWins)}</b><span>three crown wins</span></div>
+          <div class="tile"><b>${pol.league ? `League ${pol.league}` : "-"}</b><span>Path of Legends${pol.rank ? ` · #${num(pol.rank)} in the world` : pol.trophies ? ` · ${num(pol.trophies)} rating` : ""}${pl.bestPol?.league ? ` · best league ${pl.bestPol.league}` : ""}</span></div>
+          <div class="tile"><b>${pl.expLevel ?? "-"}</b><span>King level · ${pl.cardsMaxed ?? 0} of ${pl.cardsTotal ?? 0} cards maxed</span></div>
+        </div>
+        <h2>CURRENT DECK <small>${avgElixir(pl.currentDeck)} average elixir</small></h2>
+        ${deckHtml(pl.currentDeck, "big")}
+        <h2>TROPHIES OVER TIME</h2><div id="chart"><p class="msg">Loading…</p></div>
+        <h2>SAVED BATTLES <small>${num(s.battles)} since ${s.firstSaved ? new Date(s.firstSaved * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "-"} · ${wr(s.wins, s.battles)} won</small></h2>
+        <div id="types"><p class="msg">Loading…</p></div>
+        <h2>CLAN WAR <small>this week's river race</small></h2><div id="war"><p class="msg">Loading…</p></div>
+        <h2>BEST DECKS <small>decks used 3+ times in saved battles</small></h2><div id="decks"><p class="msg">Loading…</p></div>
+        <h2>CARDS <small>most used in saved battles</small></h2><div id="cards"><p class="msg">Loading…</p></div>
+        <h2>WITH AND AGAINST ACE</h2><div id="mates"><p class="msg">Loading…</p></div>
+        <h2>COLLECTION</h2><div id="collection"><p class="msg">Loading…</p></div>
+        <h2>RECENT BATTLES</h2><div id="games"><p class="msg">Loading…</p></div>`;
+
+      const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+      let j;
+      try { j = await get(`/v1/clashroyale/${encodeURIComponent(m.id)}`); }
+      catch { ["chart", "types", "war", "decks", "cards", "mates", "collection", "games"].forEach(id => set(id, `<p class="msg">Couldn't load this right now.</p>`)); return; }
+      if (location.hash !== `#player/${encodeURIComponent(m.id)}`) return;
+      const d = j.member || {};
+
+      set("chart", trophyChart(d.trophyHistory));
+      set("types", typeTable(d.types) || `<p class="msg">No battles saved yet.</p>`);
+
+      const w = d.war;
+      set("war", !w ? `<p class="msg">${pl.clan ? "No river race this week." : "Not in a clan."}</p>` : `<div class="tiles">
+        <div class="tile"><b>${num(w.fame)}</b><span>fame for ${esc(w.clan || "the clan")}${w.clanRank ? ` · clan is ${w.clanRank}${["th", "st", "nd", "rd"][w.clanRank] || "th"} of ${w.clans}` : ""}</span></div>
+        <div class="tile"><b>${w.decksUsed ?? "-"}</b><span>war decks used this week</span></div>
+        <div class="tile"><b>${w.decksUsedToday ?? "-"} / 4</b><span>war decks used today</span></div>
+        <div class="tile"><b>${w.boatAttacks ?? 0}</b><span>boat attacks</span></div></div>
+        ${w.battles ? `<p class="dim" style="margin-top:8px">Saved war battles: ${w.battles.games} played, ${wr(w.battles.wins, w.battles.games)} won.</p>` : ""}`);
+
+      set("decks", d.decks?.length ? `<div class="decks">${d.decks.map(k => `<div class="deckrow">${deckHtml(k.cards, "", { levels: false })}
+        <div class="stat"><b>${wr(k.wins, k.games)}</b><span>${k.games} battles · ${avgElixir(k.cards)} elixir · ${ago(k.last)}</span></div></div>`).join("")}</div>`
+        : `<p class="msg">No deck used 3 times yet.</p>`);
+
+      set("cards", cardTable((d.cardStats || []).slice(0, 20), false));
+
+      const mateList = (list, verb) => list?.length ? `<div class="mates">${list.map(r => `<div class="mate">
+        <b><a href="#player/${encodeURIComponent(r.member)}">${esc(short(byId.get(r.member)?.name || r.member))}</a></b>
+        <span>${r.games} ${r.games === 1 ? "battle" : "battles"} ${verb} · ${wr(r.wins, r.games)} won</span></div>`).join("")}</div>` : "";
+      const w1 = mateList(d.withAce, "together in 2v2"), w2 = mateList(d.vsAce, "against each other");
+      set("mates", w1 || w2 ? `${w1}${w1 && w2 ? `<div style="height:8px"></div>` : ""}${w2}` : `<p class="msg">No 2v2s with or battles against another ACE member saved yet.</p>`);
+
+      const col = d.collection || [];
+      if (!col.length) set("collection", `<p class="msg">Couldn't load cards.</p>`);
+      else {
+        const maxL = data.maxLevel || 16, counts = {};
+        col.forEach(c => counts[c.lvl] = (counts[c.lvl] || 0) + 1);
+        const lvls = Object.keys(counts).map(Number).sort((a, b) => a - b), most = Math.max(...Object.values(counts));
+        let filter = "all";
+        const draw = () => {
+          const shown = col.filter(c => filter === "all" || (filter === "evo" ? c.evo || c.hero : (CARDS[c.id]?.rarity === filter)))
+            .sort((a, b) => b.lvl - a.lvl || (CARDS[a.id]?.elixir ?? 0) - (CARDS[b.id]?.elixir ?? 0));
+          document.getElementById("colgrid").innerHTML = shown.map(c => cardHtml(c)).join("") || `<p class="msg">None.</p>`;
+          document.querySelectorAll("#colfilters button").forEach(b => b.classList.toggle("on", b.dataset.f === filter));
+        };
+        set("collection", `<div class="card"><div class="dim" style="font-size:.85rem">Cards at each level (level ${maxL} is max)</div>
+          <div class="levels">${lvls.map(l => `<div>${counts[l]}<i style="height:${Math.round(counts[l] / most * 85)}%"></i>${l}</div>`).join("")}</div></div>
+          <div class="filters" id="colfilters" style="margin-top:12px">${[["all", "All"], ["common", "Common"], ["rare", "Rare"], ["epic", "Epic"], ["legendary", "Legendary"], ["champion", "Champion"], ["evo", "Evolved / hero"]]
+            .map(([f, l]) => `<button data-f="${f}">${l}</button>`).join("")}</div><div class="collection" id="colgrid"></div>`);
+        document.querySelectorAll("#colfilters button").forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
+        draw();
+      }
+
+      const games = d.battles || [];
+      if (!games.length) { set("games", `<p class="msg">No battles saved yet.</p>`); return; }
+      const kinds = [...new Set(games.map(g => g.label))];
+      let kind = "all", shown = 0;
+      set("games", `<div class="filters" id="gfilters">${["all", ...kinds].map(k => `<button data-k="${esc(k)}">${k === "all" ? "All" : esc(k)}</button>`).join("")}</div>
+        <div class="games"></div><button class="more">Show more</button>`);
+      const gl = document.getElementById("games");
+      const list = () => games.filter(g => kind === "all" || g.label === kind);
+      const more = () => {
+        const l = list(), next = l.slice(shown, shown + 20); shown += next.length;
+        gl.querySelector(".games").insertAdjacentHTML("beforeend", next.map(b => battleRow(b, short(m.name))).join(""));
+        gl.querySelector(".more").hidden = shown >= l.length;
+      };
+      const reset = () => { shown = 0; gl.querySelector(".games").innerHTML = "";
+        gl.querySelectorAll("#gfilters button").forEach(b => b.classList.toggle("on", b.dataset.k === kind)); more(); };
+      gl.querySelectorAll("#gfilters button").forEach(b => b.onclick = () => { kind = b.dataset.k; reset(); });
+      gl.querySelector(".more").onclick = more;
+      reset();
+    }
+
+    function route() {
+      if (!data) return;
+      const s = (location.hash.match(/^#player\/(.+)$/) || [])[1];
+      const m = s && byId.get(decodeURIComponent(s));
+      if (m) renderPlayer(m); else renderBoard();
+      window.scrollTo(0, 0);
+    }
+    addEventListener("hashchange", route);
+    load().catch(e => { console.error(e); out.innerHTML = `<p class="msg">Live stats are offline right now. Try again later.</p>`; });
+  })();
+</script>
+</body>
+</html>
