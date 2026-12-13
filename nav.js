@@ -16,7 +16,7 @@
   // Used until games.json has loaded once (after that the last copy is remembered, so nothing flickers).
   const DEFAULT = [
     { id: "league", name: "League", full: "League of Legends", on: true, color: "#c89b3c", path: "stats/",
-      pages: [{ name: "Stats", path: "stats/" }, { name: "Duos", path: "combos/" }, { name: "Played with", path: "played-with/" }] },
+      pages: [{ name: "Stats", path: "stats/" }, { name: "Duos", path: "combos/" }, { name: "Played with", path: "played-with/" }, { name: "The web", path: "web/" }] },
     { id: "valorant", name: "Valorant", on: true, color: "#ff4655", path: "#ladder" },
     { id: "deadlock", name: "Deadlock", on: true, color: "#d4a24c", path: "deadlock/" },
   ];

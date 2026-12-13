@@ -9,11 +9,12 @@ self-contained `index.html` (its CSS and JS inside it).
 | `stats/` | /stats | Clan records and per-player stats, #yearinlol, game replays (`#replay/<match>`), every game with filters (`#<member>/games`), champion pages (`#<member>/champ/<champion key>`), two players side by side (`#compare/<member>/<member>`) |
 | `combos/` | /combos | Duos & squads win rates |
 | `played-with/` | /played-with | Anyone's games with or against ACE |
+| `web/` | /web | The ACE web: 3D map of everyone ACE has played with (orbits, crews, strongest links, a Grow replay), from the RIOT API's `/v1/played-with/web`. `web/sample.json` is made-up data shown only when someone picks it while live stats are offline (or with `?sample`) |
 | `deadlock/` | /deadlock | Deadlock stats (ranks, heroes, games with other ACE members, recent matches), from the RIOT API's `/v1/deadlock` (it reads deadlock-api.com). Who's on it: `data\deadlock.json` in the RIOT API on the clan PC |
 | `download/` | /download | Unlisted downloads page (noindex): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json`, and the Hypixel mod (read from hypixel.aceclan.lol/mod/latest.json) |
 | `downloads/` | /downloads | Redirect to /download (common typo) |
 | `nav.js` + `games.json` | every page | The shared header (logo, Games menu, Players / Ladder / Apply) and the **game switches**. To hide or show a game, set its `"on"` in `games.json`: it leaves the Games menu, the home page (anything marked `data-g="<id>"`, its badges/rank lines on player cards) and its own pages say "switched off". New game page: add it to `games.json` and put `<header id="ace-nav" data-page="<folder>"></header>` + `<script src="/nav.js" defer></script>` in the page |
-| `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord and keeps the visit count. Changes here need redeploying in Cloudflare |
+| `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord, keeps the visit count, and keeps an hourly copy of the main stats (cron `0 * * * *`, from riot.aceclan.lol/v1/snapshot) that /stats shows when the clan PC is off. Changes here need redeploying in Cloudflare |
 
 Live data comes from the RIOT API on the clan PC (`riot.aceclan.lol`, or `localhost:5080` when the page is
 opened on localhost). When it's offline the pages say so and the home page keeps the typed-in ranks.
