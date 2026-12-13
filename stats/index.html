@@ -5,121 +5,119 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ACE Stats</title>
 <meta name="description" content="ACE Clan's League of Legends stats: champions, matchups, leads and throws, objectives, damage, pings, clan records and each player's year in LoL.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/ace.css?v=20261213a">
 <style>
   [hidden] { display: none !important; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    background: radial-gradient(ellipse at 50% -20%, rgba(124, 58, 237, 0.22), transparent 60%), #0d0f14;
-    background-attachment: fixed; color: #e8e8e8; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6;
+    background: radial-gradient(ellipse 90% 60% at 50% -20%, rgba(139, 123, 255, .07), transparent 70%), var(--bg);
+    background-attachment: fixed; color: var(--text); font-family: var(--body); line-height: 1.6;
     min-height: 100vh; overflow-x: hidden;
   }
-  h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
-  a { color: #c4b5fd; }
+  h1, h2, h3 { font-family: var(--display); }
+  a { color: var(--accent-3); }
   .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; }
   .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
-    background: linear-gradient(90deg, transparent, #7c3aed); }
+    background: linear-gradient(90deg, transparent, var(--accent)); }
   .section-title::after { transform: scaleX(-1); }
   main { max-width: 1000px; margin: 0 auto 80px; padding: 10px 16px 0; }
-  main > h1 { color: #e8e8e8; margin-bottom: 10px; font-size: 2.6rem; letter-spacing: 6px; text-align: center; }
-  .st-sub { color: #9ca3af; margin-bottom: 18px; text-align: center; }
+  main > h1 { color: var(--text); margin-bottom: 10px; font-size: 2.6rem; letter-spacing: 6px; text-align: center; }
+  .st-sub { color: var(--muted); margin-bottom: 18px; text-align: center; }
   .filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
-  .filters button { background: #1a1d29; color: #9ca3af; border: 1px solid #2e2f3e; padding: 7px 16px; border-radius: 6px;
+  .filters button { background: var(--surface-2); color: var(--muted); border: 1px solid var(--edge-line); padding: 7px 16px; border-radius: 6px;
     font: inherit; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s; }
-  .filters button:hover { color: #e8e8e8; }
-  .filters button.active { background: #7c3aed; border-color: #7c3aed; color: #e8e8e8; }
+  .filters button:hover { color: var(--text); }
+  .filters button.active { background: var(--accent); border-color: var(--accent); color: var(--text); }
   .filters.small button { padding: 4px 12px; font-size: 0.85rem; }
-  .tabs { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 18px 0 20px; border-bottom: 1px solid #2e2f3e; }
-  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: #9ca3af; font: inherit; font-weight: 600;
+  .tabs { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 18px 0 20px; border-bottom: 1px solid var(--edge-line); }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: inherit; font-weight: 600;
     padding: 8px 12px; cursor: pointer; margin-bottom: -1px; }
-  .tabs button:hover { color: #e8e8e8; }
-  .tabs button.active { color: #e8e8e8; border-bottom-color: #a78bfa; }
-  .st-empty { color: #6b7280; text-align: center; padding: 14px; }
-  .note { color: #6b7280; font-size: 0.85rem; text-align: center; margin: 6px 0 14px; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button.active { color: var(--text); border-bottom-color: var(--accent-2); }
+  .st-empty { color: var(--muted-2); text-align: center; padding: 14px; }
+  .note { color: var(--muted-2); font-size: 0.85rem; text-align: center; margin: 6px 0 14px; }
   .note.asof { color: #fbbf24; background: #2a2110; border: 1px solid #4a3a14; border-radius: 10px; padding: 8px 12px; max-width: 720px; margin: 0 auto 14px; }
-  h2.cat { font-size: 1.3rem; letter-spacing: 2px; color: #e8e8e8; margin: 26px 0 10px; }
-  h2.cat small { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.8rem; color: #6b7280; letter-spacing: 0; font-weight: 400; margin-left: 8px; }
+  h2.cat { font-size: 1.3rem; letter-spacing: 2px; color: var(--text); margin: 26px 0 10px; }
+  h2.cat small { font-family: var(--body); font-size: 0.8rem; color: var(--muted-2); letter-spacing: 0; font-weight: 400; margin-left: 8px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  .tile { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 10px 12px; }
-  .tile small { display: block; color: #9ca3af; font-size: 0.78rem; }
-  .tile strong { display: block; font-size: 1.35rem; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; color: #e8e8e8; line-height: 1.2; }
-  .tile span { color: #6b7280; font-size: 0.78rem; }
-  .card { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 12px 14px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--edge-line); border-radius: 8px; padding: 10px 12px; }
+  .tile small { display: block; color: var(--muted); font-size: 0.78rem; }
+  .tile strong { display: block; font-size: 1.35rem; font-family: var(--display); color: var(--text); line-height: 1.2; }
+  .tile span { color: var(--muted-2); font-size: 0.78rem; }
+  .card { background: var(--surface-1); border: 1px solid var(--edge-line); border-radius: 8px; padding: 12px 14px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   /* Games list, champion pages, compare */
   .gfilters { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 4px 0 12px; }
-  .gfilters label { display: flex; flex-direction: column; font-size: 0.75rem; color: #9ca3af; gap: 2px; }
-  .gfilters select { background: #151823; color: #e8e8e8; border: 1px solid #2e2f3e; border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 0.9rem; min-width: 150px; }
+  .gfilters label { display: flex; flex-direction: column; font-size: 0.75rem; color: var(--muted); gap: 2px; }
+  .gfilters select { background: var(--surface-1); color: var(--text); border: 1px solid var(--edge-line); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 0.9rem; min-width: 150px; }
   .gms { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
-  .gm { display: grid; grid-template-columns: 110px 190px 130px 1fr auto auto; gap: 6px 14px; align-items: center; background: #151823;
-    border: 1px solid #2e2f3e; border-left: 4px solid #b91c1c; border-radius: 8px; padding: 8px 12px; font-size: 0.86rem; }
+  .gm { display: grid; grid-template-columns: 110px 190px 130px 1fr auto auto; gap: 6px 14px; align-items: center; background: var(--surface-1);
+    border: 1px solid var(--edge-line); border-left: 4px solid #b91c1c; border-radius: 8px; padding: 8px 12px; font-size: 0.86rem; }
   .gm.w { border-left-color: #16a34a; }
-  .gm small { display: block; color: #9ca3af; font-size: 0.75rem; line-height: 1.3; }
+  .gm small { display: block; color: var(--muted); font-size: 0.75rem; line-height: 1.3; }
   .gm-res b { color: #f87171; }
-  .gm.w .gm-res b { color: #4ade80; }
+  .gm.w .gm-res b { color: var(--good-2); }
   .gm-ch { display: flex; gap: 8px; align-items: center; min-width: 0; }
   .gm-ch .champ-pic { width: 38px; height: 38px; }
   .gm-ch b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gm-num { display: flex; flex-wrap: wrap; gap: 2px 12px; color: #d1d5db; font-size: 0.8rem; }
+  .gm-num { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--text-2); font-size: 0.8rem; }
   .gm-items .champ-pic { width: 24px; height: 24px; }
   .gm-items { gap: 2px; }
   .gm-links { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; text-align: right; }
   .gm-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; }
-  .gt { font-size: 0.74rem; padding: 1px 8px; border-radius: 10px; background: #1c1f2b; color: #d1d5db; }
-  .gt em { font-style: normal; color: #9ca3af; }
+  .gt { font-size: 0.74rem; padding: 1px 8px; border-radius: 10px; background: var(--surface-2); color: var(--text-2); }
+  .gt em { font-style: normal; color: var(--muted); }
   .gt.up { background: #14532d; color: #bbf7d0; }
   .gt.down { background: #4c1d1d; color: #fecaca; }
-  .gt.mate { background: #2e1065; color: #ddd6fe; }
+  .gt.mate { background: #2e1065; color: var(--accent-3); }
   .tile em { display: block; font-style: normal; font-size: 0.75rem; }
-  em.up { color: #4ade80; font-style: normal; } em.down { color: #f87171; font-style: normal; }
+  em.up { color: var(--good-2); font-style: normal; } em.down { color: #f87171; font-style: normal; }
   .champ-hero { display: flex; align-items: center; gap: 14px; margin: 8px 0 14px; }
   .champ-hero .champ-pic { width: 72px; height: 72px; border-radius: 12px; }
   .champ-hero h2 { font-size: 1.8rem; letter-spacing: 1px; }
-  .champ-hero p { color: #9ca3af; }
-  table.t tr.me td { color: #c4b5fd; font-weight: 600; }
-  a.chl { color: inherit; text-decoration: none; } a.chl:hover { color: #c4b5fd; }
+  .champ-hero p { color: var(--muted); }
+  table.t tr.me td { color: var(--accent-3); font-weight: 600; }
+  a.chl { color: inherit; text-decoration: none; } a.chl:hover { color: var(--accent-3); }
   .cmp-pick { align-items: flex-end; }
-  .cmp-pick .vsx { color: #a78bfa; font-weight: 700; padding-bottom: 6px; }
-  .cmp-head { display: flex; justify-content: center; align-items: center; gap: 24px; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 2rem; margin: 6px 0 0; }
-  .cmp-head a { color: #e8e8e8; text-decoration: none; } .cmp-head span { color: #a78bfa; }
-  .cmp-row { display: grid; grid-template-columns: 70px 1fr 170px 1fr 70px; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid #1c1f2b; font-size: 0.86rem; }
-  .cmp-row .lab { text-align: center; color: #9ca3af; }
-  .cmp-row .v { text-align: center; font-weight: 600; } .cmp-row .v.up { color: #4ade80; }
-  .cmp-bar { height: 10px; background: #1c1f2b; border-radius: 5px; overflow: hidden; display: flex; }
+  .cmp-pick .vsx { color: var(--accent-2); font-weight: 700; padding-bottom: 6px; }
+  .cmp-head { display: flex; justify-content: center; align-items: center; gap: 24px; font-family: var(--display); font-size: 2rem; margin: 6px 0 0; }
+  .cmp-head a { color: var(--text); text-decoration: none; } .cmp-head span { color: var(--accent-2); }
+  .cmp-row { display: grid; grid-template-columns: 70px 1fr 170px 1fr 70px; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--surface-2); font-size: 0.86rem; }
+  .cmp-row .lab { text-align: center; color: var(--muted); }
+  .cmp-row .v { text-align: center; font-weight: 600; } .cmp-row .v.up { color: var(--good-2); }
+  .cmp-bar { height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; display: flex; }
   .cmp-bar.l { justify-content: flex-end; }
-  .cmp-bar i { background: #4b5563; height: 100%; } .cmp-bar i.up { background: #16a34a; }
+  .cmp-bar i { background: var(--muted-3); height: 100%; } .cmp-bar i.up { background: #16a34a; }
   .cmp-mini { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; font-size: 0.86rem; }
-  .cmp-mini span { color: #9ca3af; width: 90px; } .cmp-mini em { font-size: 0.78rem; }
+  .cmp-mini span { color: var(--muted); width: 90px; } .cmp-mini em { font-size: 0.78rem; }
   /* Challenges board */
   .tier { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; padding: 0 7px; border-radius: 9px;
-    color: var(--tc); border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent); background: color-mix(in srgb, var(--tc) 12%, transparent); line-height: 1.6; font-family: 'Segoe UI', Arial, sans-serif; }
+    color: var(--tc); border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent); background: color-mix(in srgb, var(--tc) 12%, transparent); line-height: 1.6; font-family: var(--body); }
   .ch-ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-  .ch-card { position: relative; display: flex; flex-direction: column; gap: 4px; background: #151823; border: 1px solid #2e2f3e; border-top: 3px solid var(--tc);
+  .ch-card { position: relative; display: flex; flex-direction: column; gap: 4px; background: var(--surface-1); border: 1px solid var(--edge-line); border-top: 3px solid var(--tc);
     border-radius: 8px; padding: 10px 12px 12px; color: inherit; text-decoration: none; }
-  .ch-card:hover { border-color: #7c3aed; border-top-color: var(--tc); }
-  .ch-card strong { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.3rem; }
-  .ch-rank { position: absolute; top: 8px; right: 12px; color: #6b7280; font-weight: 700; }
-  .ch-title { display: block; font-style: normal; color: #c4b5fd; font-size: 0.8rem; }
+  .ch-card:hover { border-color: var(--accent); border-top-color: var(--tc); }
+  .ch-card strong { font-family: var(--display); font-size: 1.3rem; }
+  .ch-rank { position: absolute; top: 8px; right: 12px; color: var(--muted-2); font-weight: 700; }
+  .ch-title { display: block; font-style: normal; color: var(--accent-3); font-size: 0.8rem; }
   .ch-lvl { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-  .ch-lvl b { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.2rem; } .ch-lvl small { color: #6b7280; font-size: 0.76rem; }
-  .ch-meter { height: 6px; border-radius: 3px; background: #1c1f2b; overflow: hidden; } .ch-meter i { display: block; height: 100%; background: var(--tc); }
+  .ch-lvl b { font-family: var(--display); font-size: 1.2rem; } .ch-lvl small { color: var(--muted-2); font-size: 0.76rem; }
+  .ch-meter { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; } .ch-meter i { display: block; height: 100%; background: var(--tc); }
   .ch-titles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
   .ch-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .ch-srv { border-left: 3px solid var(--tc); }
-  .ch-pos { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.6rem; font-weight: 700; color: var(--tc); min-width: 64px; text-align: center; }
+  .ch-pos { font-family: var(--display); font-size: 1.6rem; font-weight: 700; color: var(--tc); min-width: 64px; text-align: center; }
   .ch-long { margin-bottom: 10px; }
   .ch-long-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-  .ch-long-head h3 { font-size: 1.25rem; letter-spacing: 1px; } .ch-long-head p { color: #9ca3af; font-size: 0.85rem; }
-  .ch-goal { text-align: right; white-space: nowrap; } .ch-goal small { display: block; color: #6b7280; font-size: 0.78rem; }
+  .ch-long-head h3 { font-size: 1.25rem; letter-spacing: 1px; } .ch-long-head p { color: var(--muted); font-size: 0.85rem; }
+  .ch-goal { text-align: right; white-space: nowrap; } .ch-goal small { display: block; color: var(--muted-2); font-size: 0.78rem; }
   .ch-row { display: grid; grid-template-columns: 110px 1fr 110px 200px; gap: 10px; align-items: center; font-size: 0.86rem; padding: 3px 0; }
-  .ch-row .lab { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ch-row .cnt { color: #9ca3af; text-align: right; font-size: 0.8rem; }
-  .ch-row .more { margin: 0; font-size: 0.78rem; white-space: nowrap; } .ch-row .more.on { color: #e8e8e8; border-color: #7c3aed; }
+  .ch-row .lab { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ch-row .cnt { color: var(--muted); text-align: right; font-size: 0.8rem; }
+  .ch-row .more { margin: 0; font-size: 0.78rem; white-space: nowrap; } .ch-row .more.on { color: var(--text); border-color: var(--accent); }
   .ch-need { padding: 4px 0 10px; } .ch-need .note { text-align: left; }
   .ch-pics { display: flex; flex-wrap: wrap; gap: 4px; } .ch-pics .champ-pic { width: 34px; height: 34px; }
-  .ch-pics .champ-pic i { display: block; font-style: normal; font-size: 0.7rem; color: #6b7280; text-align: center; line-height: 34px; }
-  .gfilters input { background: #151823; color: #e8e8e8; border: 1px solid #2e2f3e; border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 0.9rem; min-width: 200px; }
+  .ch-pics .champ-pic i { display: block; font-style: normal; font-size: 0.7rem; color: var(--muted-2); text-align: center; line-height: 34px; }
+  .gfilters input { background: var(--surface-1); color: var(--text); border: 1px solid var(--edge-line); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 0.9rem; min-width: 200px; }
   i.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
   table.t.filtered tr.extra:not([hidden]) { display: table-row; }
   @media (max-width: 700px) { .ch-row { grid-template-columns: 80px 1fr 90px; } .ch-row .more { grid-column: 1 / -1; justify-self: start; } .ch-long-head { flex-direction: column; } .ch-goal { text-align: left; } }
@@ -132,29 +130,29 @@
   @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
   .wrap { overflow-x: auto; }
   table.t { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-  table.t th { color: #c4b5fd; font-weight: 600; text-align: right; padding: 6px 8px; white-space: nowrap; border-bottom: 1px solid #2e2f3e; cursor: default; }
+  table.t th { color: var(--accent-3); font-weight: 600; text-align: right; padding: 6px 8px; white-space: nowrap; border-bottom: 1px solid var(--edge-line); cursor: default; }
   table.t th.sortable { cursor: pointer; }
-  table.t th.sortable:hover { color: #e8e8e8; }
-  table.t td { text-align: right; padding: 5px 8px; border-bottom: 1px solid #1c1f2b; white-space: nowrap; }
+  table.t th.sortable:hover { color: var(--text); }
+  table.t td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--surface-2); white-space: nowrap; }
   table.t th:first-child, table.t td:first-child { text-align: left; }
-  table.t td.best { color: #4ade80; font-weight: 700; }
+  table.t td.best { color: var(--good-2); font-weight: 700; }
   table.t td.worst { color: #f87171; }
   .ch { display: inline-flex; align-items: center; gap: 8px; }
-  .champ-pic { width: 26px; height: 26px; border-radius: 6px; overflow: hidden; background: #0d0f14; display: inline-block; flex: none; }
+  .champ-pic { width: 26px; height: 26px; border-radius: 6px; overflow: hidden; background: var(--bg); display: inline-block; flex: none; }
   .champ-pic img { width: 100%; height: 100%; display: block; }
   .bars { display: flex; flex-direction: column; gap: 6px; }
   .bline { display: grid; grid-template-columns: 130px 1fr 92px; align-items: center; gap: 10px; font-size: 0.88rem; }
   .bars.wide .bline { grid-template-columns: 240px 1fr 70px; }
-  .more { display: block; margin: 8px auto 0; background: #1a1d29; color: #9ca3af; border: 1px solid #2e2f3e; border-radius: 6px; font: inherit; padding: 4px 14px; cursor: pointer; }
-  .more:hover { color: #e8e8e8; }
+  .more { display: block; margin: 8px auto 0; background: var(--surface-2); color: var(--muted); border: 1px solid var(--edge-line); border-radius: 6px; font: inherit; padding: 4px 14px; cursor: pointer; }
+  .more:hover { color: var(--text); }
   table.t tr.extra { display: none; }
   table.t.all tr.extra { display: table-row; }
-  .bline .lab { color: #e8e8e8; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bline .cnt { color: #9ca3af; text-align: right; white-space: nowrap; font-size: 0.82rem; }
+  .bline .lab { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bline .cnt { color: var(--muted); text-align: right; white-space: nowrap; font-size: 0.82rem; }
   .bar { position: relative; height: 22px; border-radius: 5px; background: #3b1720; overflow: hidden; }
   .bar i { position: absolute; inset: 0 auto 0 0; background: #166534; }
-  .bar.neutral { background: #1c1f2b; }
-  .bar.neutral i { background: #5b21b6; }
+  .bar.neutral { background: var(--surface-2); }
+  .bar.neutral i { background: var(--accent-deep); }
   .bar b { position: relative; display: block; text-align: center; font-size: 0.82rem; line-height: 22px; color: #fff; }
   .split { display: flex; height: 22px; border-radius: 5px; overflow: hidden; font-size: 0.75rem; line-height: 22px; text-align: center; color: #fff; }
   .split span { min-width: 0; overflow: hidden; }
@@ -172,104 +170,104 @@
   .proj-rough { color: #fbbf24; }
   .proj-how { text-align: left; }
   .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
-  .rec { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 10px 12px; display: flex; gap: 10px; align-items: center;
+  .rec { background: var(--surface-1); border: 1px solid var(--edge-line); border-radius: 8px; padding: 10px 12px; display: flex; gap: 10px; align-items: center;
     color: inherit; text-decoration: none; }
-  a.rec:hover { border-color: #7c3aed; }
+  a.rec:hover { border-color: var(--accent); }
   .rec .champ-pic { width: 40px; height: 40px; }
-  .rec small { display: block; color: #9ca3af; font-size: 0.78rem; }
-  .rec strong { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.3rem; }
-  .rec .who { color: #c4b5fd; font-size: 0.85rem; }
-  .rec .who span { color: #6b7280; }
-  .duo-row { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #1c1f2b; font-size: 0.86rem; }
+  .rec small { display: block; color: var(--muted); font-size: 0.78rem; }
+  .rec strong { font-family: var(--display); font-size: 1.3rem; }
+  .rec .who { color: var(--accent-3); font-size: 0.85rem; }
+  .rec .who span { color: var(--muted-2); }
+  .duo-row { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--surface-2); font-size: 0.86rem; }
   .duo-row .d { display: flex; flex-direction: column; }
   .duo-row .d b { font-size: 1rem; }
-  .duo-row .d.up b { color: #4ade80; }
+  .duo-row .d.up b { color: var(--good-2); }
   .duo-row .d.down b { color: #f87171; }
-  .duo-row .d span { color: #9ca3af; font-size: 0.78rem; }
-  .duo-head { color: #6b7280; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; }
+  .duo-row .d span { color: var(--muted); font-size: 0.78rem; }
+  .duo-head { color: var(--muted-2); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; }
   /* Year in LoL */
-  .yr-hero { text-align: center; padding: 26px 16px; border-radius: 12px; border: 1px solid #3b2a6b;
-    background: radial-gradient(ellipse at 50% 0, rgba(124, 58, 237, 0.35), transparent 70%), #151823; }
-  .yr-hero .tag { color: #a78bfa; font-weight: 700; letter-spacing: 2px; }
+  .yr-hero { text-align: center; padding: 26px 16px; border-radius: 12px; border: 1px solid var(--line-strong);
+    background: var(--surface-2); }
+  .yr-hero .tag { color: var(--accent-2); font-weight: 700; letter-spacing: 2px; }
   .yr-hero h2 { font-size: 2.2rem; letter-spacing: 3px; }
-  .yr-hero .big { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 3.2rem; line-height: 1; color: #e8e8e8; }
-  .yr-hero p { color: #9ca3af; }
+  .yr-hero .big { font-family: var(--display); font-size: 3.2rem; line-height: 1; color: var(--text); }
+  .yr-hero p { color: var(--muted); }
   .yr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }
-  .yr-card { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 14px; }
-  .yr-card small { color: #a78bfa; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-size: 0.72rem; }
-  .yr-card strong { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.6rem; line-height: 1.2; margin: 2px 0; }
-  .yr-card p { color: #9ca3af; font-size: 0.85rem; }
+  .yr-card { background: var(--surface-1); border: 1px solid var(--edge-line); border-radius: 10px; padding: 14px; }
+  .yr-card small { color: var(--accent-2); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-size: 0.72rem; }
+  .yr-card strong { display: block; font-family: var(--display); font-size: 1.6rem; line-height: 1.2; margin: 2px 0; }
+  .yr-card p { color: var(--muted); font-size: 0.85rem; }
   .yr-card .ch .champ-pic { width: 34px; height: 34px; }
   .months { display: flex; align-items: flex-end; gap: 4px; height: 120px; }
-  .months div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 0.7rem; color: #6b7280; }
-  .months div i { width: 100%; background: #5b21b6; border-radius: 3px 3px 0 0; min-height: 2px; }
-  .months div.top i { background: #a78bfa; }
+  .months div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 0.7rem; color: var(--muted-2); }
+  .months div i { width: 100%; background: var(--accent-deep); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .months div.top i { background: var(--accent-2); }
   /* Insights */
   .verdict { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; padding: 1px 8px; border-radius: 10px; margin-left: 6px; vertical-align: middle; }
   .verdict.solid { background: #14532d; color: #bbf7d0; }
   .verdict.likely { background: #3f3a12; color: #fde68a; }
-  .verdict.luck { background: #1c1f2b; color: #9ca3af; }
+  .verdict.luck { background: var(--surface-2); color: var(--muted); }
   .fac-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
   .fac h3 { font-size: 1.05rem; letter-spacing: 0.5px; margin-bottom: 6px; }
   .fac .bline { grid-template-columns: 120px 1fr 64px; }
-  .fac p.why { color: #6b7280; font-size: 0.78rem; margin-top: 6px; }
-  .lever { border-color: #7c3aed; background: linear-gradient(135deg, rgba(124, 58, 237, 0.18), transparent 70%), #151823; }
-  .lever small { color: #a78bfa; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-size: 0.72rem; }
-  .lever strong { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.45rem; line-height: 1.25; margin: 2px 0 4px; }
-  .lever p { color: #9ca3af; font-size: 0.86rem; }
-  .corr { display: grid; grid-template-columns: 170px 1fr 150px; gap: 10px; align-items: center; font-size: 0.86rem; padding: 4px 0; border-bottom: 1px solid #1c1f2b; }
+  .fac p.why { color: var(--muted-2); font-size: 0.78rem; margin-top: 6px; }
+  .lever { border-color: var(--accent); background: linear-gradient(135deg, rgba(139, 123, 255, 0.18), transparent 70%), var(--surface-1); }
+  .lever small { color: var(--accent-2); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-size: 0.72rem; }
+  .lever strong { display: block; font-family: var(--display); font-size: 1.45rem; line-height: 1.25; margin: 2px 0 4px; }
+  .lever p { color: var(--muted); font-size: 0.86rem; }
+  .corr { display: grid; grid-template-columns: 170px 1fr 150px; gap: 10px; align-items: center; font-size: 0.86rem; padding: 4px 0; border-bottom: 1px solid var(--surface-2); }
   .corr .lab { font-weight: 600; }
-  .corr .lab i { color: #6b7280; font-style: normal; font-weight: 400; font-size: 0.75rem; display: block; }
-  .corr .dv { position: relative; height: 18px; background: #1c1f2b; border-radius: 4px; }
-  .corr .dv::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #4b5563; }
+  .corr .lab i { color: var(--muted-2); font-style: normal; font-weight: 400; font-size: 0.75rem; display: block; }
+  .corr .dv { position: relative; height: 18px; background: var(--surface-2); border-radius: 4px; }
+  .corr .dv::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--muted-3); }
   .corr .dv b { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }
-  .corr .cnt { color: #9ca3af; text-align: right; font-size: 0.8rem; }
+  .corr .cnt { color: var(--muted); text-align: right; font-size: 0.8rem; }
   svg.chart { width: 100%; height: auto; display: block; }
-  svg.chart text { fill: #6b7280; font-size: 11px; font-family: 'Segoe UI', Arial, sans-serif; }
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: #9ca3af; margin-top: 4px; }
+  svg.chart text { fill: var(--muted-2); font-size: 11px; font-family: var(--body); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
   .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
   /* More stats */
-  svg.minimap { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #2e2f3e; display: block; }
+  svg.minimap { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--edge-line); display: block; }
   .maps { display: flex; flex-wrap: wrap; gap: 10px; }
   .treemap { display: flex; flex-wrap: wrap; gap: 3px; }
   .treemap div { min-height: 48px; border-radius: 5px; padding: 4px 6px; display: flex; align-items: center; gap: 6px; font-size: 0.78rem; overflow: hidden; }
   .treemap div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-  .treemap div b { color: #d1d5db; }
+  .treemap div b { color: var(--text-2); }
   .tagrow { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
-  .tag { display: inline-block; background: #2e1065; color: #ddd6fe; border-radius: 10px; padding: 1px 9px; font-size: 0.76rem; font-weight: 600; }
+  .tag { display: inline-block; background: #2e1065; color: var(--accent-3); border-radius: 10px; padding: 1px 9px; font-size: 0.76rem; font-weight: 600; }
   .boxrow { display: grid; grid-template-columns: 150px 1fr 50px; gap: 10px; align-items: center; padding: 3px 0; font-size: 0.86rem; }
   .box { position: relative; height: 16px; }
   .box i { position: absolute; top: 0; bottom: 0; }
-  .box .wh { top: 7px; bottom: 7px; background: #4b5563; }
-  .box .bx { background: #5b21b6; border-radius: 3px; }
+  .box .wh { top: 7px; bottom: 7px; background: var(--muted-3); }
+  .box .bx { background: var(--accent-deep); border-radius: 3px; }
   .box .md { width: 2px; background: #fde68a; }
   .water { display: flex; gap: 10px; height: 150px; align-items: stretch; }
-  .water div { flex: 1; position: relative; border-bottom: 1px solid #2e2f3e; }
+  .water div { flex: 1; position: relative; border-bottom: 1px solid var(--edge-line); }
   .water span { position: absolute; left: 15%; right: 15%; border-radius: 3px; }
-  .water b { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 0.75rem; color: #9ca3af; }
-  .water em { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-size: 0.75rem; color: #d1d5db; font-style: normal; }
+  .water b { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 0.75rem; color: var(--muted); }
+  .water em { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-size: 0.75rem; color: var(--text-2); font-style: normal; }
   .water + * { margin-top: 24px; }
-  table.t.hg td, table.t.hg th { padding: 0; height: 18px; min-width: 16px; font-size: 0.68rem; border: 1px solid #0d0f14; }
+  table.t.hg td, table.t.hg th { padding: 0; height: 18px; min-width: 16px; font-size: 0.68rem; border: 1px solid var(--bg); }
   .replay { display: grid; grid-template-columns: 400px 1fr; gap: 12px; }
   .rp-ctl { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
   .rp-ctl input { flex: 1; }
-  .rp-ctl button { background: #7c3aed; color: #fff; border: 0; border-radius: 6px; padding: 4px 12px; cursor: pointer; font: inherit; }
+  .rp-ctl button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 4px 12px; cursor: pointer; font: inherit; }
   .rp-team { border-left: 3px solid #2563eb; padding-left: 8px; margin-bottom: 8px; }
   .rp-team.red { border-color: #dc2626; }
   .rp-p { display: grid; grid-template-columns: 26px 1fr 64px 92px; gap: 6px; align-items: center; font-size: 0.82rem; padding: 2px 0; }
   .rp-p.ace span { color: #facc15; font-weight: 700; }
   .rp-p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rp-p em { color: #9ca3af; font-style: normal; font-size: 0.75rem; text-align: right; }
+  .rp-p em { color: var(--muted); font-style: normal; font-size: 0.75rem; text-align: right; }
   .rp-feed, .rp-events { font-size: 0.8rem; }
   .rp-events { max-height: 360px; overflow-y: auto; }
-  .ev { display: flex; gap: 8px; align-items: center; padding: 2px 0; border-bottom: 1px solid #1c1f2b; }
-  .ev span { color: #6b7280; width: 40px; flex: none; }
+  .ev { display: flex; gap: 8px; align-items: center; padding: 2px 0; border-bottom: 1px solid var(--surface-2); }
+  .ev span { color: var(--muted-2); width: 40px; flex: none; }
   .ev.t100 { border-left: 2px solid #2563eb; padding-left: 6px; }
   .ev.t200 { border-left: 2px solid #dc2626; padding-left: 6px; }
   .ev .champ-pic { width: 18px; height: 18px; }
   .live { border-color: #dc2626; margin-bottom: 10px; }
   .lv-p { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: 0.82rem; }
-  .lv-p span { display: block; color: #9ca3af; font-size: 0.76rem; }
+  .lv-p span { display: block; color: var(--muted); font-size: 0.76rem; }
   .lv-p .vs { color: #fde68a; }
   @media (max-width: 760px) { .replay { grid-template-columns: 1fr; } }
   @media (max-width: 560px) {
@@ -412,8 +410,8 @@
       const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(" ");
       const mid = opts.mid ?? 50;
       return `<svg class="graph" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-        <line x1="0" x2="${W}" y1="${y(mid)}" y2="${y(mid)}" stroke="#2e2f3e" stroke-dasharray="4 4"/>
-        <polyline points="${line}" fill="none" stroke="#a78bfa" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+        <line x1="0" x2="${W}" y1="${y(mid)}" y2="${y(mid)}" stroke="#2c2c38" stroke-dasharray="4 4"/>
+        <polyline points="${line}" fill="none" stroke="#a99dff" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
     }
 
     // ---- Picking who and what -------------------------------------------------------------------
@@ -662,9 +660,9 @@
         </div>
         <h2 class="cat">GOLD LEAD BY MINUTE <small>average, from their side</small></h2>
         <div class="card">${lineChart([
-          { pts: curvePts(d.insights && d.insights.curves.teamWins), color: "#4ade80", label: "Team gold lead in wins" },
+          { pts: curvePts(d.insights && d.insights.curves.teamWins), color: "#6fd6a2", label: "Team gold lead in wins" },
           { pts: curvePts(d.insights && d.insights.curves.teamLosses), color: "#f87171", label: "Team gold lead in losses" },
-          { pts: curvePts(d.insights && d.insights.curves.lane), color: "#a78bfa", label: "Their own gold vs their laner" }])}
+          { pts: curvePts(d.insights && d.insights.curves.lane), color: "#a99dff", label: "Their own gold vs their laner" }])}
           ${d.insights && !d.insights.curves.lane.length ? `<p class="note">The lane line fills in as games get re-fetched with minute-by-minute gold.</p>` : ""}</div>
         <h2 class="cat">LANE <small>against the enemy in your lane</small></h2>
         <div class="tiles">${tile("Gold vs laner at 15", signed(ln.goldDiff15))}${tile("XP vs laner at 15", signed(ln.xpDiff15))}${tile("CS at 10", n(ln.cs10))}
@@ -691,7 +689,7 @@
           ${tile("Taken*", n(m.takenPerMin, 0), "per minute")}${tile("Self-mitigated*", n(m.mitigatedPerMin, 0), "per minute")}
           ${tile("Team damage share", pct(m.share))}${tile("Team damage taken*", pct(m.takenShare))}${tile("Share of team deaths", pct(m.deathShare))}</div>
         ${sp ? `<div class="card" style="margin-top:8px"><small class="duo-head">Damage to champions by type*</small>
-          <div class="split"><span style="width:${sp.phys}%;background:#b45309">${pct(sp.phys)} physical</span><span style="width:${sp.magic}%;background:#2563eb">${pct(sp.magic)} magic</span><span style="width:${sp.true}%;background:#6b7280">${pct(sp.true)} true</span></div></div>` : ""}
+          <div class="split"><span style="width:${sp.phys}%;background:#b45309">${pct(sp.phys)} physical</span><span style="width:${sp.magic}%;background:#2563eb">${pct(sp.magic)} magic</span><span style="width:${sp.true}%;background:#6c6a7c">${pct(sp.true)} true</span></div></div>` : ""}
         <h2 class="cat">GOLD EFFICIENCY</h2>
         <div class="tiles">${tile("Damage per 1,000 gold*", n(m.per1000Gold, 0))}${tile("Gold per minute", n(d.overall.goldPerMin, 0))}</div>
         <h2 class="cat">FIGHTS</h2>
@@ -835,7 +833,7 @@
         return `<div class="corr"><span class="lab">${esc(c.label)}${c.outcome ? `<i>mostly a result of winning</i>` : ""}</span>
           <div class="dv" title="correlation r = ${c.r}"><b style="left:${left}%;width:${w}%;background:${c.r >= 0 ? "#16a34a" : "#dc2626"}"></b></div>
           <span class="cnt">wins ${fmt(c, c.winAvg)} · losses ${fmt(c, c.lossAvg)}</span></div>`;
-      }).join("")}<p class="why" style="color:#6b7280;font-size:0.78rem;margin-top:6px">Green bars go with winning, red with losing. Longer = a stronger link, measured over ${n(cs[0].games, 0)}+ games.</p></div>`;
+      }).join("")}<p class="why" style="color:#6c6a7c;font-size:0.78rem;margin-top:6px">Green bars go with winning, red with losing. Longer = a stronger link, measured over ${n(cs[0].games, 0)}+ games.</p></div>`;
     }
 
     function lineChart(series, opts = {}) {
@@ -852,7 +850,7 @@
       const ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
       const xt = []; for (let v = Math.ceil(x0 / xstep) * xstep; v <= x1; v += xstep) xt.push(v);
       return `<svg class="chart" viewBox="0 0 ${W} ${H}">
-        ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? "#4b5563" : "#1c1f2b"}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(+v.toFixed(6))}</text>`).join("")}
+        ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? "#55536a" : "#1b1b24"}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(+v.toFixed(6))}</text>`).join("")}
         ${xt.map(v => `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${opts.xlabel ? opts.xlabel(v) : v}${v === xt[xt.length - 1] ? xunit : ""}</text>`).join("")}
         ${series.map(s => `<polyline points="${s.pts.map(p => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2.5"><title>${esc(s.label)}</title></polyline>`).join("")}
       </svg><div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join("")}</div>`;
@@ -886,7 +884,7 @@
       const people = (i.members || []).map(m => {
         const f = m.levers[0];
         return `<tr><td><a href="#${esc(m.member)}/insights" data-goto-tab="${esc(m.member)}">${esc(nick(m.riotId))}</a></td>
-          <td style="text-align:left">${f ? `${esc(leverText(f))}${badge(f)}` : `<span style="color:#6b7280">Nothing clear yet</span>`}</td>
+          <td style="text-align:left">${f ? `${esc(leverText(f))}${badge(f)}` : `<span style="color:#6c6a7c">Nothing clear yet</span>`}</td>
           <td>${f ? `${pct(f.bestRate)} vs ${pct(f.worstRate)}` : "–"}</td><td>${pct(m.luck.low)} to ${pct(m.luck.high)}</td></tr>`;
       }).join("");
       return `<h2 class="cat">WHAT WINS US GAMES <small>every game we've played, split one thing at a time</small></h2>
@@ -932,10 +930,10 @@
       if (A.length < 3) return "";
       const S = 260, c = S / 2, R = 95;
       const pt = (i, v) => { const t = -Math.PI / 2 + 2 * Math.PI * i / A.length; return [c + R * v / 100 * Math.cos(t), c + R * v / 100 * Math.sin(t)]; };
-      const rings = [25, 50, 75, 100].map(v => `<polygon points="${A.map((_, i) => pt(i, v).join(",")).join(" ")}" fill="none" stroke="#2e2f3e"/>`).join("");
+      const rings = [25, 50, 75, 100].map(v => `<polygon points="${A.map((_, i) => pt(i, v).join(",")).join(" ")}" fill="none" stroke="#2c2c38"/>`).join("");
       const shape = A.map((a, i) => pt(i, a.value).join(",")).join(" ");
       const labels = A.map((a, i) => { const [x, y] = pt(i, 122); return `<text x="${x}" y="${y + 4}" text-anchor="middle">${esc(a.axis)}</text>`; }).join("");
-      return `<svg class="chart" viewBox="0 0 ${S} ${S}" style="max-width:300px;margin:0 auto">${rings}<polygon points="${shape}" fill="rgba(167,139,250,0.35)" stroke="#a78bfa" stroke-width="2"/>${labels}</svg>`;
+      return `<svg class="chart" viewBox="0 0 ${S} ${S}" style="max-width:300px;margin:0 auto">${rings}<polygon points="${shape}" fill="rgba(139, 123, 255,0.35)" stroke="#a99dff" stroke-width="2"/>${labels}</svg>`;
     }
     function scatter(points, xl, yl) {
       if (!points || points.length < 5) return "";
@@ -943,9 +941,9 @@
       const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
       const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       const X = v => L + (W - L - R) * (v - x0) / ((x1 - x0) || 1), Y = v => T + (H - T - B) * (1 - (v - y0) / ((y1 - y0) || 1));
-      return `<svg class="chart" viewBox="0 0 ${W} ${H}">${points.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3" fill="${p[2] ? "#4ade80" : "#f87171"}" fill-opacity="0.6"/>`).join("")}
+      return `<svg class="chart" viewBox="0 0 ${W} ${H}">${points.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3" fill="${p[2] ? "#6fd6a2" : "#f87171"}" fill-opacity="0.6"/>`).join("")}
         <text x="${W / 2}" y="${H - 4}" text-anchor="middle">${esc(xl)} (${n(x0, 0)} to ${n(x1, 0)})</text><text x="10" y="${T + 10}">${esc(yl)} (up to ${n(y1, 0)})</text></svg>
-        <div class="legend"><span><i style="background:#4ade80"></i>Win</span><span><i style="background:#f87171"></i>Loss</span></div>`;
+        <div class="legend"><span><i style="background:#6fd6a2"></i>Win</span><span><i style="background:#f87171"></i>Loss</span></div>`;
     }
     function boxRows(rows) {
       if (!rows || !rows.length) return "";
@@ -967,7 +965,7 @@
       Object.values(days).forEach(v => { max = Math.max(max, v[0]); });
       for (let d = new Date(start), i = 0; d <= today; d.setDate(d.getDate() + 1), i++) {
         const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, v = days[k];
-        cells.push(`<rect x="${Math.floor(i / 7) * 11}" y="${(i % 7) * 11}" width="9" height="9" rx="2" fill="${v ? `rgba(167,139,250,${(0.25 + 0.75 * v[0] / max).toFixed(2)})` : "#1c1f2b"}"><title>${k}: ${v ? `${v[0]} games, ${v[1]} wins` : "no games"}</title></rect>`);
+        cells.push(`<rect x="${Math.floor(i / 7) * 11}" y="${(i % 7) * 11}" width="9" height="9" rx="2" fill="${v ? `rgba(139, 123, 255,${(0.25 + 0.75 * v[0] / max).toFixed(2)})` : "#1b1b24"}"><title>${k}: ${v ? `${v[0]} games, ${v[1]} wins` : "no games"}</title></rect>`);
       }
       return `<div class="wrap"><svg viewBox="0 0 ${53 * 11} 77" style="width:100%;min-width:520px">${cells.join("")}</svg></div>`;
     }
@@ -977,7 +975,7 @@
       const D = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
       return `<div class="wrap"><table class="t hg"><thead><tr><th></th>${Array.from({ length: 24 }, (_, h) => `<th>${h % 3 ? "" : hour(h)}</th>`).join("")}</tr></thead><tbody>
         ${grid.map((row, d) => `<tr><td>${D[d]}</td>${row.map(([g, w], h) => `<td title="${D[d]} ${hour(h)}: ${g} games${g ? `, ${Math.round(100 * w / g)}% wins` : ""}" style="background:${g ? `rgba(${w / g >= 0.5 ? "22,163,74" : "220,38,38"},${(0.15 + 0.85 * g / max).toFixed(2)})` : "transparent"}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>
-        <p class="why" style="color:#6b7280;font-size:0.78rem">Darker = more games. Green = won more than lost, red = lost more.</p>`;
+        <p class="why" style="color:#6c6a7c;font-size:0.78rem">Darker = more games. Green = won more than lost, red = lost more.</p>`;
     }
     const replayLink = id => `<a href="#replay/${encodeURIComponent(id)}" title="Watch the minimap replay">▶ replay</a>`;
     const gameRow = x => `<a class="rec" href="#replay/${encodeURIComponent(x.match)}">${pic(x.champ)}<div><small>${x.score != null ? `Score ${n(x.score, 1)}` : x.z != null ? `${x.z > 0 ? "+" : ""}${n(x.z, 1)} from usual` : ""}</small>
@@ -1022,9 +1020,9 @@
           tile("Champions collected", `${n(c.collection.played, 0)}${c.collection.total ? ` of ${c.collection.total}` : ""}`, "played at least once"),
           tile("On their usual role", pct(c.offRole.usual.winRate), `${c.offRole.usual.games} games where the champ was in its normal role`),
           tile("Off-role picks", pct(c.offRole.off.winRate), `${c.offRole.off.games} games, e.g. support Yasuo`)]))}
-        ${sect("LEARNING CURVE", "win rate by how many games they'd played on that champ", wrList(c.learning.map(r => ({ ...r, label: `Game ${r.game}` })), r => `${esc(r.label)} <small style="color:#6b7280">KDA ${n(r.kda, 2)}</small>`))}
+        ${sect("LEARNING CURVE", "win rate by how many games they'd played on that champ", wrList(c.learning.map(r => ({ ...r, label: `Game ${r.game}` })), r => `${esc(r.label)} <small style="color:#6c6a7c">KDA ${n(r.kda, 2)}</small>`))}
         <div class="grid2"><div>${sect("CLASSES", "", wrList(c.classes))}</div>
-          <div>${sect("DAMAGE TYPE", "the champs they pick", `<div class="split" style="margin-top:6px">${[["AD", "#b45309"], ["AP", "#2563eb"], ["Mixed", "#6b7280"]].map(([k, col]) => dt[k] ? `<span style="width:${100 * dt[k] / dtt}%;background:${col}">${k} ${pct(100 * dt[k] / dtt)}</span>` : "").join("")}</div>`)}</div></div>
+          <div>${sect("DAMAGE TYPE", "the champs they pick", `<div class="split" style="margin-top:6px">${[["AD", "#b45309"], ["AP", "#2563eb"], ["Mixed", "#6c6a7c"]].map(([k, col]) => dt[k] ? `<span style="width:${100 * dt[k] / dtt}%;background:${col}">${k} ${pct(100 * dt[k] / dtt)}</span>` : "").join("")}</div>`)}</div></div>
         ${sect("AGAINST EVERY ENEMY CHAMP", "any role, 5+ games, sorted by adjusted win rate", `<div class="grid2">${champTable(mu.enemyBest, "Happy to see")}${champTable(mu.enemyWorst, "Please ban")}</div>`)}
         ${sect("WITH EVERY ALLY CHAMP", "randoms and ACE alike, 5+ games", `<div class="grid2">${champTable(mu.allyBest, "Best teammates")}${champTable(mu.allyWorst, "Worst teammates")}</div>`)}
         <div class="grid2"><div>${sect("TEAM COMP", "by our team's main classes", wrList(mu.comps))}</div><div>${sect("TEAM DAMAGE MIX", "", wrList(mu.damageBalance))}</div></div>
@@ -1035,7 +1033,7 @@
       const m = d.more; if (!m) return `<p class="st-empty">Not enough games yet.</p>`;
       const b = m.builds, r = m.runes, k = m.skills;
       const g = b.goldSources, gt = g ? Object.values(g).reduce((a, x) => a + x, 0) : 0;
-      const COLS = ["#16a34a", "#ca8a04", "#dc2626", "#7c3aed", "#0891b2", "#6b7280"];
+      const COLS = ["#16a34a", "#ca8a04", "#dc2626", "#8b7bff", "#0891b2", "#6c6a7c"];
       const curve = b.statCurve || [];
       const vs = (o, a, z, la, lz) => o && (o[a].games || o[z].games) ? `${wbar(la, o[a])}${wbar(lz, o[z])}` : "";
       return `${fullNote(m.coverage)}
@@ -1053,7 +1051,7 @@
           { pts: curve.map(p => ({ x: p.min, y: p.armor })), color: "#a3a3a3", label: "Armour" }, { pts: curve.map(p => ({ x: p.min, y: p.mr })), color: "#c084fc", label: "Magic resist" }], { zero: false, fmt: v => n(v, 0) })}</div>`) : ""}
         ${sect("SUMMONER SPELLS", "", wrList(b.spells))}
         ${sect("RUNE PAGES*", "full pages, most played first", r.pages.length ? r.pages.map(p => `<div class="card" style="margin-bottom:6px"><span class="ch">${p.runes.map(rpic).join("")}</span>
-          <span style="color:#9ca3af;font-size:0.82rem"> ${p.runes.map(x => esc(x.name)).join(", ")}${p.shards.length ? ` · ${p.shards.map(esc).join(", ")}` : ""}</span>
+          <span style="color:#8f8da0;font-size:0.82rem"> ${p.runes.map(x => esc(x.name)).join(", ")}${p.shards.length ? ` · ${p.shards.map(esc).join(", ")}` : ""}</span>
           <div style="margin-top:4px">${wbar("This page", p, `${p.games} g`)}</div></div>`).join("") : `<p class="st-empty">Rune pages fill in as games get re-fetched.</p>`)}
         <div class="grid2"><div>${sect("SECONDARY TREE*", "", wrList(r.secondary))}</div><div>${sect("STAT SHARDS*", "", wrList(r.shards))}</div></div>
         ${r.keystoneNumbers.length ? sect("KEYSTONE NUMBERS*", "Riot's per-game rune totals (healing, damage, shields...), averaged", `<div class="card wrap"><table class="t"><thead><tr><th>Keystone</th><th>Games</th><th>Number 1</th><th>Number 2</th><th>Number 3</th></tr></thead><tbody>
@@ -1076,7 +1074,7 @@
           tile("Kills under own tower", n(l.killsUnderOwnTurret, 2)), tile("Kills by the enemy tower", n(l.killsNearEnemyTurret, 2)),
           tile("Gold at 20", n(l.gold20, 0), `${signed(l.goldDiff20)} vs laner`)]))}
         ${sect("FIRST 14 MINUTES", "kills (green) and deaths (red) per game, minute by minute", `<div class="grid2"><div class="card">${colBars(l.timing.kills, lab, { color: "#16a34a", fmt: v => n(v, 3) })}</div><div class="card">${colBars(l.timing.deaths, lab, { color: "#dc2626", fmt: v => n(v, 3) })}</div></div>`)}
-        ${t.levelRace.length > 3 ? sect("LEVEL RACE*", "levels ahead of their laner, minute by minute", `<div class="card">${lineChart([{ pts: t.levelRace.map(p => ({ x: p.min, y: p.value })), color: "#a78bfa", label: "Levels vs laner" }], { fmt: v => (v > 0 ? "+" : "") + n(v, 1) })}</div>`) : ""}`;
+        ${t.levelRace.length > 3 ? sect("LEVEL RACE*", "levels ahead of their laner, minute by minute", `<div class="card">${lineChart([{ pts: t.levelRace.map(p => ({ x: p.min, y: p.value })), color: "#a99dff", label: "Levels vs laner" }], { fmt: v => (v > 0 ? "+" : "") + n(v, 1) })}</div>`) : ""}`;
     }
 
     function rolesTab(d) {
@@ -1102,7 +1100,7 @@
       const f = m.fights, t = m.timeline;
       const champList = (rows, label) => rows.length ? `<div class="bars">${rows.map(r => nbar(ch(r), r.times, rows[0].times, `${r.times} ${label}`)).join("")}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`;
       const zones = t.zones || {}, zt = Object.keys(zones);
-      const ZC = { "own lane": "#7c3aed", "other lanes": "#0891b2", jungle: "#16a34a", river: "#2563eb", base: "#6b7280", top: "#b45309", mid: "#b45309", bot: "#b45309" };
+      const ZC = { "own lane": "#8b7bff", "other lanes": "#0891b2", jungle: "#16a34a", river: "#2563eb", base: "#6c6a7c", top: "#b45309", mid: "#b45309", bot: "#b45309" };
       return `${fullNote(m.coverage)}
         ${sect("TEAMFIGHTS*", "3+ kills close together in time and place", tiles([tile("Teamfights", n(f.teamfights, 2), "per game"), tile("Teamfights won", pct(f.teamfightWinRate)),
           tile("In the fight", pct(f.presence)), tile("Died first", pct(f.diedFirst), "of fights they were in"), tile("Aces for us", n(f.acesFor, 2), "per game"),
@@ -1114,10 +1112,10 @@
           tile("Multikills after Flash", n(f.flashMultikills, 2)), tile("Saved an ally", n(f.savedAllies, 2)), tile("Took a huge hit and lived", n(f.tankedAndLived, 2)),
           tile("Damage dealt before dying*", n(f.damageBeforeDying, 0)), tile("Gold in pocket when dying*", n(f.goldUnspentAtDeath, 0), "unspent")]))}
         <div class="grid2"><div>${sect("WHO KILLS THEM", "", champList(f.killedBy, "deaths"))}</div><div>${sect("WHO THEY KILL", "", champList(f.killed, "kills"))}</div></div>
-        ${sect("WHAT KILLS THEM*", "share of the damage taken right before each death", f.deathBlows.length ? `<div class="bars">${f.deathBlows.map(x => nbar(`${esc(x.source)} <small style="color:#6b7280">${esc(x.spell)}</small>`, x.share, f.deathBlows[0].share, pct(x.share))).join("")}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}
-        ${sect("WHERE THEY FIGHT*", "kills in green, deaths in red", (m.maps.kills.length || m.maps.deaths.length) ? `<div class="maps">${minimap([{ points: m.maps.kills, color: "#4ade80" }])}${minimap([{ points: m.maps.deaths, color: "#f87171" }])}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}
-        ${sect("WHERE THEY SPEND THE GAME*", `about ${n(t.distancePerMin, 0)} units walked a minute · ${n(t.timeControlled, 1)} s CC'd a game`, zt.length ? `<div class="split" style="height:28px">${zt.map(z => `<span style="width:${zones[z]}%;background:${ZC[z] || "#374151"}" title="${esc(z)}: ${pct(zones[z])}">${esc(z)} ${pct(zones[z])}</span>`).join("")}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}
-        ${t.health.length > 3 ? `<div class="grid2"><div>${sect("HEALTH OVER TIME*", "average % of max health", `<div class="card">${lineChart([{ pts: t.health.map(p => ({ x: p.min, y: p.value })), color: "#4ade80", label: "Health %" }], { zero: false, fmt: v => n(v, 0) + "%" })}</div>`)}</div>
+        ${sect("WHAT KILLS THEM*", "share of the damage taken right before each death", f.deathBlows.length ? `<div class="bars">${f.deathBlows.map(x => nbar(`${esc(x.source)} <small style="color:#6c6a7c">${esc(x.spell)}</small>`, x.share, f.deathBlows[0].share, pct(x.share))).join("")}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}
+        ${sect("WHERE THEY FIGHT*", "kills in green, deaths in red", (m.maps.kills.length || m.maps.deaths.length) ? `<div class="maps">${minimap([{ points: m.maps.kills, color: "#6fd6a2" }])}${minimap([{ points: m.maps.deaths, color: "#f87171" }])}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}
+        ${sect("WHERE THEY SPEND THE GAME*", `about ${n(t.distancePerMin, 0)} units walked a minute · ${n(t.timeControlled, 1)} s CC'd a game`, zt.length ? `<div class="split" style="height:28px">${zt.map(z => `<span style="width:${zones[z]}%;background:${ZC[z] || "#2c2c38"}" title="${esc(z)}: ${pct(zones[z])}">${esc(z)} ${pct(zones[z])}</span>`).join("")}</div>` : `<p class="st-empty">Fills in as games get re-fetched.</p>`)}
+        ${t.health.length > 3 ? `<div class="grid2"><div>${sect("HEALTH OVER TIME*", "average % of max health", `<div class="card">${lineChart([{ pts: t.health.map(p => ({ x: p.min, y: p.value })), color: "#6fd6a2", label: "Health %" }], { zero: false, fmt: v => n(v, 0) + "%" })}</div>`)}</div>
           <div>${sect("DAMAGE OVER TIME*", "damage to champions so far", `<div class="card">${lineChart([{ pts: t.damage.map(p => ({ x: p.min, y: p.value })), color: "#f59e0b", label: "Damage dealt" }], { fmt: v => v >= 1000 ? v / 1000 + "k" : v })}</div>`)}</div></div>` : ""}`;
     }
 
@@ -1141,7 +1139,7 @@
           tile("Late solo towers*", n(o.lateSoloTurrets, 2)), tile("Towers before plates fall*", n(o.turretsBeforePlates, 2)), tile("Lost an inhibitor*", pct(o.lostInhib)),
           tile("Came back from an open nexus*", pct(o.openNexus.winRate), `${o.openNexus.games} games with an open nexus`), tile("Nexus kills*", n(o.nexusKills, 0)),
           tile("After our baron*", `${n(o.baronPowerPlay.towers, 2)} towers`, `${signed(o.baronPowerPlay.killDiff, 1)} kills in the next 3 minutes`)])}
-          ${Object.keys(fl).length ? `<p class="duo-head" style="margin-top:8px">Where our first tower falls*</p><div class="split">${Object.entries(fl).map(([k, x], i) => `<span style="width:${100 * x / flt}%;background:${["#7c3aed", "#0891b2", "#b45309"][i % 3]}">${esc(k)} ${pct(100 * x / flt)}</span>`).join("")}</div>` : ""}`)}
+          ${Object.keys(fl).length ? `<p class="duo-head" style="margin-top:8px">Where our first tower falls*</p><div class="split">${Object.entries(fl).map(([k, x], i) => `<span style="width:${100 * x / flt}%;background:${["#8b7bff", "#0891b2", "#b45309"][i % 3]}">${esc(k)} ${pct(100 * x / flt)}</span>`).join("")}</div>` : ""}`)}
         ${Object.keys(o.feats || {}).length ? sect("FEATS OF STRENGTH*", "", tiles(Object.entries(o.feats).map(([k, x]) => tile(esc(k.replace(/_/g, " ").toLowerCase()), pct(x.won), `${x.games} games`)))) : ""}
         ${sect("MORE VISION", "", tiles([tile("Control ward coverage*", v.controlCoverage == null ? "–" : pct(100 * v.controlCoverage), "river or enemy half"), tile("Wards cleared by 20*", n(v.wardTakedowns20, 2)),
           tile("Stealth wards placed", n(v.stealthWards, 1)), tile("Sweeper triple clears*", n(v.sweeperClears, 2)), tile("Ward kills*", n(v.mostWardKills, 1), "Riot's highest-in-game count"),
@@ -1165,7 +1163,7 @@
       const water = k => { const steps = wf(k), all = steps.flatMap(s => [s.from, s.to]).concat([0]), lo = Math.min(...all), hi = Math.max(...all) || 1, span = hi - lo || 1;
         return `<div class="water">${steps.map(s => `<div title="${s.label} min: ${signed(s.to - s.from)}"><span style="bottom:${100 * (Math.min(s.from, s.to) - lo) / span}%;height:${Math.max(2, 100 * Math.abs(s.to - s.from) / span)}%;background:${s.to >= s.from ? "#16a34a" : "#dc2626"}"></span><b>${s.label}</b><em>${signed(s.to - s.from)}</em></div>`).join("")}</div>`; };
       const best = (sw.win || []).map((v, i) => [v - ((sw.loss || [])[i] || 0), i]).sort((a, b) => b[0] - a[0])[0];
-      return `${sect("TRENDS", "", `<div class="grid2">${rl("kda", "#a78bfa", "KDA", v => n(v, 1))}${rl("csMin", "#f59e0b", "CS per minute", v => n(v, 1))}${rl("visionMin", "#60a5fa", "Vision per minute", v => n(v, 2))}${rl("dpm", "#f87171", "Damage per minute", v => n(v, 0))}</div>`)}
+      return `${sect("TRENDS", "", `<div class="grid2">${rl("kda", "#a99dff", "KDA", v => n(v, 1))}${rl("csMin", "#f59e0b", "CS per minute", v => n(v, 1))}${rl("visionMin", "#60a5fa", "Vision per minute", v => n(v, 2))}${rl("dpm", "#f87171", "Damage per minute", v => n(v, 0))}</div>`)}
         ${sect("MONTH BY MONTH", "", `<div class="card wrap"><table class="t"><thead><tr><th>Month</th><th>Games</th><th>Win rate</th><th>KDA</th><th>CS/min</th><th>Vision/min</th><th>Dmg/min</th><th>Score</th></tr></thead><tbody>
           ${f.months.slice().reverse().map(r => `<tr><td>${esc(r.month)}</td><td>${r.games}</td><td>${pct(r.winRate)}</td><td>${n(r.kda, 2)}</td><td>${n(r.csMin, 2)}</td><td>${n(r.visionMin, 2)}</td><td>${n(r.dpm, 0)}</td><td>${n(r.score, 1)}</td></tr>`).join("")}</tbody></table></div>`)}
         ${sect("EVERY DAY THIS YEAR", "games per day, every mode", `<div class="card">${calendar(f.calendar)}</div>`)}
@@ -1232,10 +1230,10 @@
           <div>${sect("HEAD TO HEAD", "games on opposite teams", m.headToHead.length ? `<div class="card wrap"><table class="t"><tbody>${m.headToHead.map(h => `<tr><td>${nm(h.a)} vs ${nm(h.b)}</td><td>${h.aWins}-${h.games - h.aWins}</td></tr>`).join("")}</tbody></table></div>` : `<p class="st-empty">None of us have played against each other yet.</p>`)}</div></div>
         ${sect("SAME CHAMP, DIFFERENT PLAYER", "champs two or more of us play (3+ games each)", m.sameChamp.length ? `<div class="card wrap"><table class="t"><thead><tr><th>Champion</th>${cols.map(c => `<th>${nm(c.riotId)}</th>`).join("")}</tr></thead><tbody>
           ${m.sameChamp.map(s => { const vals = Object.values(s.players).map(p => p.winRate), best = Math.max(...vals);
-            return `<tr><td>${ch(s)}</td>${cols.map(c => { const p = s.players[c.riotId]; return `<td class="${p && p.winRate === best ? "best" : ""}">${p ? `${pct(p.winRate)} <small style="color:#6b7280">${p.games}g</small>` : "–"}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>` : "")}
+            return `<tr><td>${ch(s)}</td>${cols.map(c => { const p = s.players[c.riotId]; return `<td class="${p && p.winRate === best ? "best" : ""}">${p ? `${pct(p.winRate)} <small style="color:#6c6a7c">${p.games}g</small>` : "–"}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>` : "")}
         ${sect("ROLE COVERAGE", "each person's roles by games", `<div class="card wrap"><table class="t"><thead><tr><th>Who</th>${["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"].map(r => `<th>${ROLE[r]}</th>`).join("")}</tr></thead><tbody>
           ${m.roles.map(r => { const tot = r.roles.reduce((a, x) => a + x.games, 0) || 1, top = r.roles[0] && r.roles[0].role;
-            return `<tr><td>${nm(r.riotId)}</td>${["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"].map(k => { const x = r.roles.find(y => y.role === k); return `<td class="${k === top ? "best" : ""}">${x ? `${pct(100 * x.games / tot)} <small style="color:#6b7280">${pct(x.winRate)} wins</small>` : "–"}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>`)}
+            return `<tr><td>${nm(r.riotId)}</td>${["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"].map(k => { const x = r.roles.find(y => y.role === k); return `<td class="${k === top ? "best" : ""}">${x ? `${pct(100 * x.games / tot)} <small style="color:#6c6a7c">${pct(x.winRate)} wins</small>` : "–"}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>`)}
         ${sect("CLAN AVERAGES", "the line everyone's compared against", tiles(m.averages.filter(a => a.value != null).map(a => tile(esc(a.label), n(a.value, 2)))))}
         ${race.challenges && race.challenges.length ? sect("CHALLENGE RACE", "the same Riot challenge across all of us", `<div class="card wrap"><table class="t"><thead><tr><th>Challenge</th>${cols.map(c => `<th>${nm(c.riotId)}</th>`).join("")}</tr></thead><tbody>
           ${race.total ? `<tr><td><b>Total challenge points</b></td>${cols.map(c => { const v = race.total[c.member], b = Math.max(...Object.values(race.total).filter(x => x != null)); return `<td class="${v === b ? "best" : ""}">${n(v, 0)}</td>`; }).join("")}</tr>` : ""}
@@ -1247,7 +1245,7 @@
     const TIER_COL = { IRON: "#8b8f98", BRONZE: "#c2803f", SILVER: "#a8b4c4", GOLD: "#e8b923", PLATINUM: "#2fc4b2", DIAMOND: "#6aa8ff",
                        MASTER: "#c084fc", GRANDMASTER: "#f87171", CHALLENGER: "#fde68a" };
     const tierName = t => t && t !== "NONE" ? t.charAt(0) + t.slice(1).toLowerCase() : "No tier";
-    const tierTag = t => `<span class="tier" style="--tc:${TIER_COL[t] || "#4b5563"}">${tierName(t)}</span>`;
+    const tierTag = t => `<span class="tier" style="--tc:${TIER_COL[t] || "#55536a"}">${tierName(t)}</span>`;
     const CHAL_CAT = { COLLECTION: "Collection", EXPERTISE: "Expertise", IMAGINATION: "Imagination", TEAMWORK: "Teamwork", VETERANCY: "Veterancy" };
     let chal = null;
 
@@ -1259,7 +1257,7 @@
       if (!ms.length) return `<p class="st-empty">Challenge data is being fetched from Riot. Check back in a bit.</p>`;
       const nm = id => esc(nick((ms.find(m => m.member === id) || {}).riotId || id));
       const champ = k => { const c = (d.champList || {})[k] || []; return { id: c[0], name: c[1] || `Champion ${k}` }; };
-      const ladder = `<div class="ch-ladder">${ms.map((m, i) => `<a class="ch-card" href="#${esc(m.member)}/progress" data-goto-progress="${esc(m.member)}" style="--tc:${TIER_COL[m.level] || "#4b5563"}">
+      const ladder = `<div class="ch-ladder">${ms.map((m, i) => `<a class="ch-card" href="#${esc(m.member)}/progress" data-goto-progress="${esc(m.member)}" style="--tc:${TIER_COL[m.level] || "#55536a"}">
           <span class="ch-rank">#${i + 1}</span>
           <div><strong>${nm(m.member)}</strong>${m.title ? `<em class="ch-title" title="The title they have on">${esc(m.title.name || "a title")}</em>` : ""}</div>
           <div class="ch-lvl">${tierTag(m.level)}<b>${n(m.points, 0)}</b><small>of ${n(m.max, 0)} points${m.percentile != null ? ` · top ${n(100 * m.percentile, 1)}%` : ""}</small></div>
@@ -1271,7 +1269,7 @@
       const titles = ms.some(m => m.titles.length || m.title) ? `<div class="ch-titles">${ms.map(m => `<div class="card"><small class="duo-head">${nm(m.member)} · ${m.titles.length} title${m.titles.length === 1 ? "" : "s"}</small>
           <div class="ch-chips">${m.titles.length ? m.titles.map(t => `<span class="gt${m.title && m.title.name === t ? " mate" : ""}" ${m.title && m.title.name === t ? `title="Wearing this one"` : ""}>${esc(t)}</span>`).join("") : `<span class="gt"><em>none yet</em></span>`}</div></div>`).join("")}</div>
           ${d.titleNames ? "" : `<p class="note">Title names haven't loaded yet, so only titles from challenge tiers we know about show up.</p>`}` : "";
-      const ranks = (d.serverRanks || []).length ? `<div class="rec-grid">${d.serverRanks.map(r => `<div class="rec ch-srv" style="--tc:${TIER_COL[r.level] || "#4b5563"}">
+      const ranks = (d.serverRanks || []).length ? `<div class="rec-grid">${d.serverRanks.map(r => `<div class="rec ch-srv" style="--tc:${TIER_COL[r.level] || "#55536a"}">
           <div class="ch-pos">#${n(r.position, 0)}</div><div><small title="${esc(r.desc || "")}">${esc(r.name)}</small><strong>${tierTag(r.level)}</strong>
           <div class="who">${nm(r.member)} <span>· ${n(r.value, 0)}${r.playersInLevel ? ` · of ${n(r.playersInLevel, 0)} at this tier` : ""}</span></div></div></div>`).join("")}</div>`
         : `<p class="st-empty">Nobody is on a server leaderboard yet. Those start at Master in a challenge.</p>`;
@@ -1284,7 +1282,7 @@
           ${c.people.map((p, pi) => {
             const s = p.saved, done = p.value >= top;
             return `<div class="ch-row"><span class="lab">${nm(p.member)}</span>
-              <div class="bar neutral"><i style="width:${Math.min(100, 100 * p.value / top)}%;background:${TIER_COL[p.level] || "#5b21b6"}"></i><b>${n(p.value, 0)} / ${n(top, 0)}</b></div>
+              <div class="bar neutral"><i style="width:${Math.min(100, 100 * p.value / top)}%;background:${TIER_COL[p.level] || "#6f5fe6"}"></i><b>${n(p.value, 0)} / ${n(top, 0)}</b></div>
               <span class="cnt">${done ? "done ✓" : p.next ? `${n(p.nextAt - p.value, 0)} to ${tierName(p.next)}` : ""}</span>
               ${s && !done ? `<button class="more ch-need-btn" data-need="${ci}-${pi}">Champions left (${n(s.need.length, 0)})</button>` : "<span></span>"}</div>
               ${s && !done ? `<div class="ch-need" id="need-${ci}-${pi}" hidden>
@@ -1301,7 +1299,7 @@
         <div class="card wrap"><table class="t" id="ch-race"><thead><tr><th>Challenge</th>${ms.map(m => `<th>${nm(m.member)}</th>`).join("")}</tr></thead><tbody>
           ${race.map((r, i) => { const vals = Object.values(r.values).map(v => v.value).filter(v => v != null), best = vals.length > 1 ? Math.max(...vals) : null;
             return `<tr class="${i >= 25 ? "extra" : ""}" data-name="${esc(r.name.toLowerCase())} ${esc((r.desc || "").toLowerCase())}" data-cat="${esc(r.category || "")}"><td title="${esc(r.desc || "")}">${esc(r.name)}</td>
-              ${ms.map(m => { const v = r.values[m.member]; return v ? `<td class="${v.value === best ? "best" : ""}" title="${tierName(v.level)}${v.percentile != null ? ` · top ${n(100 * v.percentile, 1)}% of players` : ""}"><i class="dot" style="background:${TIER_COL[v.level] || "#374151"}"></i>${n(v.value, 0)}</td>` : "<td>–</td>"; }).join("")}</tr>`; }).join("")}</tbody></table></div>
+              ${ms.map(m => { const v = r.values[m.member]; return v ? `<td class="${v.value === best ? "best" : ""}" title="${tierName(v.level)}${v.percentile != null ? ` · top ${n(100 * v.percentile, 1)}% of players` : ""}"><i class="dot" style="background:${TIER_COL[v.level] || "#2c2c38"}"></i>${n(v.value, 0)}</td>` : "<td>–</td>"; }).join("")}</tr>`; }).join("")}</tbody></table></div>
         ${race.length > 25 ? `<button class="more" data-more="ch-race">Show all ${race.length} challenges</button>` : ""}` : "";
       const checked = Math.min(...ms.map(m => m.checked || Infinity));
       return `<p class="note">Riot's challenge levels for all of us${isFinite(checked) ? `, checked every 6 hours (oldest ${date(checked)})` : ""}. Tap someone to see their own challenges.</p>
@@ -1352,8 +1350,8 @@
           <div class="rp-ctl"><button type="button" id="rp-play">▶</button><input type="range" id="rp-min" min="0" max="${t.pos.length - 1}" value="0"><span id="rp-t">0:00</span></div></div>
           <div class="rp-side"><div class="rp-team blue">${team(100)}</div><div class="rp-team red">${team(200)}</div><div id="rp-feed" class="rp-feed"></div></div></div>
         ${sect("GOLD LEAD", "blue team minus red team", `<div class="card">${lineChart([{ pts: diff.map((v, i) => ({ x: i, y: v })), color: "#60a5fa", label: "Blue gold lead" }])}</div>`)}
-        ${lvl.length ? sect("LEVEL RACE", "every player's level", `<div class="card">${lineChart(P.map((p, i) => { const k = t.order.indexOf(i); return { pts: lvl.map((row, m) => ({ x: m, y: row[k] })), color: p.team === 100 ? (p.ace ? "#a78bfa" : "#3b82f6") : "#ef4444", label: p.champ.name }; }), { zero: false, fmt: v => n(v, 0) })}</div>`) : ""}
-        ${Object.keys(t.me || {}).length ? sect("DAMAGE OVER TIME", "ACE players, damage to champions so far", `<div class="card">${lineChart(Object.entries(t.me).map(([i, rows], j) => ({ pts: rows.map((row, m) => ({ x: m, y: row[1] })), color: ["#a78bfa", "#f59e0b", "#4ade80", "#f87171", "#60a5fa"][j % 5], label: (P[i] || {}).champ ? P[i].champ.name : "?" })), { fmt: v => v >= 1000 ? v / 1000 + "k" : v })}</div>`) : ""}
+        ${lvl.length ? sect("LEVEL RACE", "every player's level", `<div class="card">${lineChart(P.map((p, i) => { const k = t.order.indexOf(i); return { pts: lvl.map((row, m) => ({ x: m, y: row[k] })), color: p.team === 100 ? (p.ace ? "#a99dff" : "#3b82f6") : "#ef4444", label: p.champ.name }; }), { zero: false, fmt: v => n(v, 0) })}</div>`) : ""}
+        ${Object.keys(t.me || {}).length ? sect("DAMAGE OVER TIME", "ACE players, damage to champions so far", `<div class="card">${lineChart(Object.entries(t.me).map(([i, rows], j) => ({ pts: rows.map((row, m) => ({ x: m, y: row[1] })), color: ["#a99dff", "#f59e0b", "#6fd6a2", "#f87171", "#60a5fa"][j % 5], label: (P[i] || {}).champ ? P[i].champ.name : "?" })), { fmt: v => v >= 1000 ? v / 1000 + "k" : v })}</div>`) : ""}
         ${sect("EVENTS", "kills, objectives and buildings in order", `<div class="card rp-events">${eventList(r).join("") || "<p class='st-empty'>No events.</p>"}</div>`)}`;
     }
     function eventList(r) {
@@ -1377,7 +1375,7 @@
         svg.innerHTML = `<rect width="${S}" height="${S}" fill="#0b2a22"/>${MAPIMG() ? `<image href="${MAPIMG()}" width="${S}" height="${S}" opacity="0.8"/>` : ""}
           ${kills.map(([k, x]) => x ? `<text x="${X(x[0])}" y="${Y(x[1]) + 5}" text-anchor="middle" font-size="16" fill="#fff">✖</text>` : "").join("")}
           ${row.map((pnt, k) => { const i = t.order[k], p = P[i]; if (!p) return ""; const img = champImg(p.champ);
-            return `<g><circle cx="${X(pnt[0])}" cy="${Y(pnt[1])}" r="13" fill="${p.team === 100 ? "#2563eb" : "#dc2626"}" stroke="${p.ace ? "#facc15" : "#0d0f14"}" stroke-width="${p.ace ? 3 : 1.5}"/>
+            return `<g><circle cx="${X(pnt[0])}" cy="${Y(pnt[1])}" r="13" fill="${p.team === 100 ? "#2563eb" : "#dc2626"}" stroke="${p.ace ? "#facc15" : "#0b0b10"}" stroke-width="${p.ace ? 3 : 1.5}"/>
               ${img ? `<image href="${img}" x="${X(pnt[0]) - 11}" y="${Y(pnt[1]) - 11}" width="22" height="22" clip-path="circle(11px)"/>` : ""}<title>${esc(p.champ.name)}</title></g>`; }).join("")}`;
         label.textContent = `${m}:00`;
         (t.lvl ? t.lvl[m] || [] : []).forEach((L, k) => { const el = document.getElementById(`rp-l${t.order[k]}`); if (el) el.textContent = `lvl ${L}${t.gpm && t.gpm[m] ? ` · ${n(t.gpm[m][k] / 1000, 1)}k` : ""}`; });
@@ -1634,7 +1632,7 @@
     const vsUsual = (v, u, d = 1, better = true, unit = "") => {
       if (v == null || u == null) return "";
       const diff = +(v - u).toFixed(d);                    // same as usual (after rounding) stays grey, not green
-      return `<em class="${!diff ? "" : diff * (better ? 1 : -1) > 0 ? "up" : "down"}" style="${diff ? "" : "color:#6b7280"}">${signed(v - u, d)}${unit} vs usual</em>`;
+      return `<em class="${!diff ? "" : diff * (better ? 1 : -1) > 0 ? "up" : "down"}" style="${diff ? "" : "color:#6c6a7c"}">${signed(v - u, d)}${unit} vs usual</em>`;
     };
     const games = k => `${n(k, 0)} game${k === 1 ? "" : "s"}`;
     function champHtml(d) {
