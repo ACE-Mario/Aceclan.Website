@@ -23,13 +23,13 @@ not in this repo. When it's offline pages say so; the home page falls back to ty
 | Path | URL | What it is | Data it reads |
 | --- | --- | --- | --- |
 | `index.html` | aceclan.lol | Home and public landing page: hero + live game banner, player cards (`const players = [` list, ~line 1237), Ladder (League solo/duo + Valorant), Recent games feed, By the numbers totals, player profiles (`#player/<id>`), game scoreboards (`#match/<id>`), tier list maker, Apply form, visitor counter | `/players`, `/player/<id>`, `/live`, `/v1/stats`, `/v1/deadlock`; forms + visit count via the relay |
-| `stats/` | /stats | Clan stats: records, leaderboards, tabs (`TABS` ~line 286: Overview, Games, What wins games, Champions, Builds & runes, Laning & leads, Jungle & support, Fighting, Objectives & vision, Teamwork & comms, Form & habits, Ranked/challenges/mastery, Highlights, #yearinlol), replays (`#replay/<match>`), games list (`#<member>/games`), champion pages (`#<member>/champ/<key>`), compare (`#compare/<a>/<b>`), Arena view | `/v1/members`, `/v1/members/<id>/stats`, `/v1/stats`, `/v1/matches/...`, `/v1/compare/...` |
+| `stats/` | /stats | Clan stats: records, leaderboards, tabs (`TABS` ~line 286: Overview, Games, What wins games, Champions, Builds & runes, Laning & leads, Jungle & support, Fighting, Objectives & vision, Teamwork & comms, Form & habits, Ranked/challenges/mastery, Highlights, #yearinlol), replays (`#replay/<match>`), games list (`#<member>/games`), champion pages (`#<member>/champ/<key>`), compare (`#compare/<a>/<b>`), Arena view | `/v1/members`, `/v1/members/<id>/stats`, `/v1/stats`, `/v1/matches/...`, `/v1/compare/...`; when the PC is off, the relay's hourly copy (`/snapshot/<group>`) with an "as of" note |
 | `combos/` | /combos | Duos & squads win rates | `/combos` |
 | `played-with/` | /played-with | Any player's games with or against ACE | `/v1/played-with`, `/v1/played-with/regulars` |
 | `deadlock/` | /deadlock | Deadlock ranks, heroes, games together, recent matches (Steam ids in the API's `data\deadlock.json`) | `/v1/deadlock` |
 | `download/` | /download | Unlisted downloads (keep `noindex`): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json` (deprecated app), Hypixel mod (reads hypixel.aceclan.lol/mod/latest.json) | static files |
 | `downloads/` | /downloads | Redirect to /download | |
-| `relay/worker.js` | not served | Cloudflare Worker "ace-relay": forwards tier lists + applications to Discord webhooks (Worker secrets), visit count + rate limits in KV `STATS`. Changes need pasting into Cloudflare by the person | |
+| `relay/worker.js` | not served | Cloudflare Worker "ace-relay": forwards tier lists + applications to Discord webhooks (Worker secrets), visit count + rate limits in KV `STATS`, hourly stats copy (cron `0 * * * *` reads riot `/v1/snapshot`, PC file `clan_snapshot.py`; served at `/snapshot/<group>`). Changes need pasting into Cloudflare by the person | |
 | `CNAME` | | GitHub Pages custom domain | |
 
 ## How other things land here
