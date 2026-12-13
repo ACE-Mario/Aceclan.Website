@@ -195,8 +195,20 @@
       });
     }
 
+    // Before /v1/valorant is installed on the clan PC: the roster and overlay ranks from /v1/members, no match stats.
+    const EMPTY = { games: 0, wins: 0, losses: 0, draws: 0, kills: 0, deaths: 0, assists: 0, winRate: null, acs: null, kd: null, hsPct: null, lastPlayed: 0 };
+    async function fallback() {
+      const j = await get("/v1/members");
+      const members = (j.members || []).filter(m => (m.games || []).includes("valorant")).map(m => ({
+        id: m.id, name: m.name, riotId: m.riotId, valorantId: m.valorantId || m.riotId, rank: null,
+        overlayRank: m.valorant ? { name: m.valorant.rank, tier: m.valorant.tier, at: m.valorant.at } : null,
+        totals: EMPTY, agents: [], rr: [], fallback: true }));
+      return { needsKey: true, fallback: true, members, clan: EMPTY, uniqueGames: 0, agents: [], maps: [], together: [] };
+    }
+
     async function load() {
-      const j = await get(`/v1/valorant?mode=${mode}`);
+      let j;
+      try { j = await get(`/v1/valorant?mode=${mode}`); } catch { j = await fallback(); }
       await artReady;
       data = j;
       byId = new Map((j.members || []).map(m => [m.id, m]));
@@ -320,7 +332,7 @@
       out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button>
         <div class="who"><div><h2>${esc(short(m.name))}</h2><span class="dim">${esc(m.valorantId)}${r?.peak?.tier ? ` · peak <b style="color:${tierColor(r.peak.tier)}">${esc(r.peak.name)}</b>${r.peak.season ? ` (${esc(r.peak.season.toUpperCase())})` : ""}` : ""}</span></div>
           ${rankHtml(m)}</div>
-        ${m.error && !t.games ? `<div class="banner">The Valorant stats site can't find ${esc(m.valorantId)} yet: ${esc(m.error)}.</div>` : ""}
+        ${m.error && !t.games && !m.fallback ? `<div class="banner">The Valorant stats site can't find ${esc(m.valorantId)} yet: ${esc(m.error)}.</div>` : ""}
         <div class="tiles">
           <div class="tile"><b>${t.games}</b><span>games · ${t.wins} won, ${t.losses} lost${t.draws ? `, ${t.draws} drawn` : ""}</span></div>
           <div class="tile"><b class="${wrClass(t.winRate, t.games)}">${t.winRate == null ? "-" : Math.round(t.winRate) + "%"}</b><span>win rate</span></div>
@@ -339,6 +351,7 @@
           <td>${s.games}</td><td>${s.wins}</td><td>${pct(s.wins, s.games)}%</td></tr>`).join("")}</tbody></table></div>` : `<p class="msg">No ranked seasons yet.</p>`;
 
       try {
+        if (m.fallback) throw new Error("not set up yet");
         const d = (await get(`/v1/valorant/${encodeURIComponent(m.id)}?mode=${mode}`)).member || {};
         if (!document.getElementById("rr")) return;
         rrChart(document.getElementById("rr"), d.rrHistory || []);
@@ -359,7 +372,7 @@
         gl.innerHTML = games.length ? `<div class="games"></div><button class="more">Show more</button>` : `<p class="msg">No matches saved yet.</p>`;
         if (games.length) { gl.querySelector(".more").onclick = more; more(); }
       } catch {
-        ["rr", "agents", "maps", "mates", "games"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<p class="msg">Couldn't load this right now.</p>`; });
+        ["rr", "agents", "maps", "mates", "games"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<p class="msg">${m.fallback ? "Match stats are being set up." : "Couldn't load this right now."}</p>`; });
       }
     }
 
