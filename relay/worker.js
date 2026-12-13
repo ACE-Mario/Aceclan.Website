@@ -3,6 +3,11 @@
 // The webhook links live in the Worker's secrets (TIERLIST_WEBHOOK, APPLY_WEBHOOK),
 // never in the public website code.
 // It also keeps the site's visit count in a KV namespace bound as STATS.
+//
+// Stats copy for when the clan PC is off: once an hour (Cron Trigger "0 * * * *") the Worker asks the
+// RIOT API for /v1/snapshot, a list of stat groups ("clan", "m-<member>") with a hash each, and copies
+// the groups that changed into KV (snap:<group>). aceclan.lol/stats reads GET /snapshot/<group> when
+// riot.aceclan.lol can't be reached. If the PC is off the cron just fails and the last copy stays.
 
 const ALLOWED_ORIGINS = ["https://aceclan.lol", "https://www.aceclan.lol", "http://127.0.0.1:8765"];
 const TIERS = ["S", "A", "B", "C", "D"];
@@ -11,6 +16,10 @@ const LIMIT = 5;               // max submissions per visitor...
 const WINDOW_MS = 60 * 60 * 1000; // ...per hour
 const DAILY_LIMIT = 60;        // max form posts to Discord per day, from everyone together
 const recent = new Map();
+const SNAPSHOT_SOURCE = "https://riot.aceclan.lol/v1/snapshot";
+const GROUP = /^[a-z0-9-]{1,48}$/;
+const MAX_GROUPS = 60;
+const MAX_GROUP_BYTES = 20 * 1024 * 1024; // KV's limit is 25 MiB per value
 
 function cors(origin) {
   return {
@@ -112,11 +121,58 @@ function applicationEmbed(body) {
   };
 }
 
+// Hourly: copy the stat groups that changed since last time. Only small JSON is parsed here (the index);
+// the groups themselves are stored as they arrive, so this stays inside the free plan's CPU limit.
+async function copySnapshot(env) {
+  if (!env.STATS) return "no KV";
+  const source = env.SNAPSHOT_SOURCE || SNAPSHOT_SOURCE;
+  const res = await fetch(source, { headers: { "User-Agent": "ace-relay" } });
+  if (!res.ok) return "source " + res.status;            // PC off: keep the old copy
+  const index = await res.json();
+  const at = Number(index && index.at);
+  const groups = index && index.groups && typeof index.groups === "object" ? index.groups : null;
+  if (!at || !groups) return "bad index";
+  const old = (await env.STATS.get("snap:index", { type: "json" })) || { groups: {} };
+  const names = Object.keys(groups).filter(g => GROUP.test(g)).slice(0, MAX_GROUPS);
+  const kept = {};
+  let copied = 0;
+  for (const g of names) {
+    const hash = String(groups[g]).slice(0, 80);
+    if (old.groups && old.groups[g] === hash) { kept[g] = hash; continue; }
+    const r = await fetch(`${source}/${g}`, { headers: { "User-Agent": "ace-relay" } });
+    if (!r.ok) { if (old.groups && old.groups[g]) kept[g] = old.groups[g]; continue; }
+    const body = await r.arrayBuffer();
+    if (body.byteLength > MAX_GROUP_BYTES) { if (old.groups && old.groups[g]) kept[g] = old.groups[g]; continue; }
+    await env.STATS.put("snap:" + g, body);
+    kept[g] = hash;
+    copied++;
+  }
+  // The index carries the time the PC built the copy, so "as of" stays honest. Written every hour
+  // (one KV write) so the time moves on even when nobody played.
+  await env.STATS.put("snap:index", JSON.stringify({ at, copied: Math.floor(Date.now() / 1000), groups: kept }));
+  return `copied ${copied} of ${names.length}`;
+}
+
+// GET /snapshot/<group>: {"at": <unix seconds>, "data": {"at":..., "paths": {"/v1/...": answer}}}
+async function serveSnapshot(env, origin, group) {
+  const headers = { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=300", "Vary": "Origin" };
+  if (!env.STATS || !GROUP.test(group)) return reply(origin, 404, "No copy");
+  const [index, body] = await Promise.all([env.STATS.get("snap:index", { type: "json" }), env.STATS.get("snap:" + group)]);
+  if (!index || !body || !(index.groups && group in index.groups)) return reply(origin, 404, "No copy");
+  return new Response(`{"at":${Number(index.at) || 0},"data":${body}}`, { headers });
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(copySnapshot(env).catch(() => {}));
+  },
+
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
     const path = new URL(request.url).pathname;
+
+    if (path.startsWith("/snapshot/") && request.method === "GET") return serveSnapshot(env, origin, path.slice(10));
 
     // Visit counter: GET reads it, POST (from the site) adds one visit.
     if (path === "/visits") {
