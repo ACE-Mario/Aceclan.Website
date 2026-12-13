@@ -1190,6 +1190,7 @@
       <a href="stats/">Stats</a>
       <a href="played-with/">Played with</a>
       <a href="deadlock/">Deadlock</a>
+      <a href="valorant/">Valorant</a>
       <a href="#contact">Apply</a>
     </nav>
   </div>
@@ -1334,6 +1335,7 @@
       ${p.agent ? `<div class="rank">Main agent: <strong class="agent">${p.agent}</strong></div>` : ""}
       <div class="links">
         ${p.games.includes("valorant") ? `<a href="https://tracker.gg/valorant/profile/riot/${riotId}/overview" target="_blank" rel="noopener">Tracker</a>` : ""}
+        ${p.games.includes("valorant") ? `<a class="val-link" href="valorant/#player/${encodeURIComponent(p.name.trim().replace(/^ace\s+/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""))}">Valorant</a>` : ""}
         ${p.games.includes("league") ? `<a href="https://op.gg/lol/summoners/${p.region}/${opgg}" target="_blank" rel="noopener">OP.GG</a>` : ""}
       </div>`;
     card.dataset.letter = p.name.replace(/^ACE\s*/i, "").charAt(0).toUpperCase();

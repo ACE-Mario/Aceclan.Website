@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACE Valorant stats</title>
+<meta name="description" content="Valorant stats for the ACE Clan: ranks, RR history, agents, maps and games together.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(ellipse at 50% -20%, rgba(255, 70, 85, 0.18), transparent 60%), #0d0f14;
+    background-attachment: fixed; color: #e8e8e8; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
+  a { color: #ff8a95; }
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1100px; margin: 0 auto; }
+  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
+    color: #e8e8e8; text-decoration: none; }
+  .nav .logo span { color: #a78bfa; }
+  .nav .links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
+  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; }
+  .nav .links a:hover, .nav .links a.on { color: #e8e8e8; }
+  main { max-width: 1000px; margin: 0 auto 80px; padding: 10px 16px 0; }
+  .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
+    font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 6px; }
+  .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
+    background: linear-gradient(90deg, transparent, #ff4655); }
+  .section-title::after { transform: scaleX(-1); }
+  .sub { color: #9ca3af; text-align: center; margin-bottom: 16px; }
+  .msg { color: #9ca3af; text-align: center; padding: 18px; }
+  .banner { background: rgba(255, 70, 85, 0.08); border: 1px solid rgba(255, 70, 85, 0.35); border-radius: 10px; padding: 10px 14px;
+    color: #fecdd3; font-size: 0.9rem; margin-bottom: 16px; text-align: center; }
+  .modes { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .modes button, .sortby button, .back { background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #9ca3af; font: inherit;
+    font-size: 0.82rem; padding: 3px 12px; cursor: pointer; letter-spacing: 0; }
+  .modes button.on, .modes button:hover, .sortby button.on, .sortby button:hover, .back:hover { color: #e8e8e8; border-color: #ff4655; }
+  h2 { font-size: 1.3rem; letter-spacing: 2px; margin: 30px 0 10px; color: #e8e8e8; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h2 small { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.8rem; color: #6b7280; letter-spacing: 0; font-weight: 400; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tile { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 12px 14px; }
+  .tile b { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.7rem; line-height: 1.1; }
+  .tile span { color: #9ca3af; font-size: 0.85rem; }
+  .good { color: #86efac; } .bad { color: #fca5a5; } .dim { color: #6b7280; }
+  .sortby { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+  .board { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: grid; grid-template-columns: 28px minmax(130px, 1.2fr) 150px repeat(4, minmax(56px, 0.55fr)) 110px 104px; gap: 10px;
+    align-items: center; background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 8px 12px; cursor: pointer;
+    color: inherit; text-decoration: none; }
+  .row:hover { border-color: #ff4655; }
+  .row .pos { font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; color: #6b7280; text-align: center; }
+  .row .nm b { display: block; font-size: 1.05rem; }
+  .row .nm span { color: #6b7280; font-size: 0.8rem; }
+  .rank { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; line-height: 1.2; }
+  .rank img { width: 38px; height: 38px; object-fit: contain; }
+  .rank small { display: block; color: #6b7280; font-size: 0.72rem; }
+  .stat b { display: block; font-family: 'Rajdhani', sans-serif; font-size: 1.25rem; line-height: 1.1; }
+  .stat span { color: #6b7280; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
+  .mini { display: flex; gap: 4px; }
+  .aicon { width: 32px; height: 32px; border-radius: 6px; background: #0d0f14; object-fit: cover; flex: none; }
+  .spark { width: 104px; height: 34px; display: block; }
+  .card { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 14px 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; color: #6b7280; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px;
+    padding: 6px 8px; border-bottom: 1px solid #2e2f3e; white-space: nowrap; }
+  td { padding: 6px 8px; border-bottom: 1px solid #1d2030; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .mapthumb { width: 64px; height: 32px; border-radius: 4px; object-fit: cover; background: #0d0f14; flex: none; }
+  .scroll { overflow-x: auto; }
+  .games { display: flex; flex-direction: column; gap: 6px; }
+  .game { display: grid; grid-template-columns: 6px 40px 1.5fr 0.9fr 0.6fr 0.6fr 0.6fr 1fr; gap: 12px; align-items: center; background: #151823;
+    border: 1px solid #2e2f3e; border-radius: 8px; padding: 6px 12px 6px 0; overflow: hidden; font-size: 0.9rem; }
+  .game .edge { align-self: stretch; background: #4b5563; }
+  .game.won .edge { background: #16a34a; } .game.lost .edge { background: #dc2626; }
+  .game .when { font-size: 0.8rem; color: #9ca3af; line-height: 1.3; }
+  .game .when b { display: block; color: #e8e8e8; font-size: 0.9rem; }
+  .game .k { color: #6b7280; font-size: 0.75rem; display: block; line-height: 1.1; }
+  .tag { display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 4px;
+    padding: 0 6px; background: rgba(255, 70, 85, 0.16); color: #ff8a95; }
+  .who { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 14px 0; }
+  .who h2 { margin: 0; font-size: 2rem; }
+  .who .rank { margin-left: auto; font-size: 1rem; }
+  .who .rank img { width: 64px; height: 64px; }
+  .mates { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .mate { background: #151823; border: 1px solid #2e2f3e; border-radius: 8px; padding: 8px 12px; }
+  .mate b { display: block; } .mate span { color: #9ca3af; font-size: 0.85rem; }
+  .more { display: block; margin: 12px auto 0; background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #e8e8e8;
+    font: inherit; padding: 6px 18px; cursor: pointer; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: 220px; display: block; }
+  .chart .tip { position: absolute; pointer-events: none; background: #0d0f14; border: 1px solid #2e2f3e; border-radius: 6px; padding: 4px 8px;
+    font-size: 0.8rem; white-space: nowrap; transform: translate(-50%, -110%); }
+  .note { color: #6b7280; font-size: 0.82rem; margin-top: 26px; text-align: center; }
+  @media (max-width: 760px) {
+    .section-title { font-size: 1.9rem; letter-spacing: 3px; gap: 10px; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .row { grid-template-columns: 1fr 1fr; }
+    .row .pos, .row .stat.opt, .row .spark { display: none; }
+    .row .mini { grid-column: 1 / -1; }
+    .game { grid-template-columns: 6px 40px 1fr 1fr; }
+    .game .opt { display: none; }
+    .nav .links { gap: 10px; }
+    .chart svg text { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
+  <div class="links"><a href="../stats/">League</a><a href="../deadlock/">Deadlock</a><a class="on" href="./">Valorant</a><a href="../">← Back to the site</a></div></div>
+
+<main>
+  <h1 class="section-title">VALORANT</h1>
+  <p class="sub" id="sub">Ranks, RR, agents, maps and who plays best together.</p>
+  <div id="banner" class="banner" hidden></div>
+  <div class="modes" id="modes"></div>
+  <div id="out"><p class="msg">Loading…</p></div>
+  <p class="note">Match data from the <a href="https://docs.henrikdev.xyz" target="_blank" rel="noopener">HenrikDev Valorant API</a> through the ACE API,
+    saved on the clan PC so it keeps growing. Pictures from <a href="https://valorant-api.com" target="_blank" rel="noopener">valorant-api.com</a>.
+    Win rates and averages leave out Deathmatch and Team Deathmatch. Not made or endorsed by Riot Games.</p>
+</main>
+
+<script>
+  // Valorant stats for ACE members, from the RIOT API's /v1/valorant (which reads HenrikDev in the background and saves every match).
+  (() => {
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
+    const MODES = { standard: "5v5 games", competitive: "Competitive", unrated: "Unrated", swiftplay: "Swiftplay", all: "Everything" };
+    const TIERS = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Immortal"];
+    const TIER_COLORS = { iron: "#8a8a8a", bronze: "#b97a45", silver: "#c0c8d0", gold: "#e8c25a", platinum: "#4fb3c2", diamond: "#c08cf2",
+      ascendant: "#2ec27e", immortal: "#d64a6c", radiant: "#f4e3a1" };
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const short = n => String(n).replace(/^ACE /i, "");
+    const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+    const fix = (n, d = 1) => Number.isFinite(n) ? n.toFixed(d) : "-";
+    const num = n => n == null ? "-" : String(n);
+    const ago = t => { if (!t) return "-"; const s = Date.now() / 1000 - t; if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`; if (s < 86400) return `${Math.round(s / 3600)}h ago`; const d = s / 86400; return d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} days ago` : new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); };
+    const tierName = t => t === 27 ? "Radiant" : t >= 3 && t <= 26 ? `${TIERS[Math.floor((t - 3) / 3)]} ${(t - 3) % 3 + 1}` : "Unranked";
+    const tierColor = t => TIER_COLORS[tierName(t).split(" ")[0].toLowerCase()] || "#6b7280";
+    const wrClass = (w, games) => !games ? "" : w >= 50 ? "good" : "bad";
+
+    // Pictures from valorant-api.com (agents by name/uuid, maps by name, rank icons by tier). Fails quietly: text still shows.
+    const ART = { agents: {}, maps: {}, tiers: {} };
+    const artReady = (async () => {
+      const grab = async u => { try { const r = await fetch(u); return r.ok ? (await r.json()).data : null; } catch { return null; } };
+      const [agents, maps, tiers] = await Promise.all([grab("https://valorant-api.com/v1/agents?isPlayableCharacter=true"),
+        grab("https://valorant-api.com/v1/maps"), grab("https://valorant-api.com/v1/competitivetiers")]);
+      for (const a of agents || []) ART.agents[a.displayName.toLowerCase()] = ART.agents[a.uuid] = a.displayIcon;
+      for (const m of maps || []) ART.maps[m.displayName.toLowerCase()] = m.listViewIcon;
+      const latest = (tiers || []).at(-1);
+      for (const t of latest?.tiers || []) ART.tiers[t.tier] = t.smallIcon;
+    })();
+    const agentImg = (name, id) => { const src = ART.agents[id] || ART.agents[String(name).toLowerCase()];
+      return src ? `<img class="aicon" src="${esc(src)}" alt="${esc(name)}" title="${esc(name)}" loading="lazy">` : `<span class="aicon" title="${esc(name)}"></span>`; };
+    const mapImg = name => { const src = ART.maps[String(name).toLowerCase()]; return src ? `<img class="mapthumb" src="${esc(src)}" alt="" loading="lazy">` : ""; };
+    const rankIcon = t => ART.tiers[t] ? `<img src="${esc(ART.tiers[t])}" alt="" loading="lazy">` : "";
+
+    // The rank to show: HenrikDev's (exact, with RR), else what the ACE Overlay last saw.
+    function rankHtml(m) {
+      const r = m.rank;
+      if (r && r.tier) return `<div class="rank">${rankIcon(r.tier)}<span><strong style="color:${tierColor(r.tier)}">${esc(r.name)}</strong>
+        <small>${r.rr ?? 0} RR${r.leaderboard ? ` · #${r.leaderboard} on the ladder` : ""}</small></span></div>`;
+      const o = m.overlayRank;
+      if (o) return `<div class="rank">${rankIcon(o.tier)}<span><strong style="color:${tierColor(o.tier)}">${esc(o.name)}</strong><small>overlay, ${ago(o.at)}</small></span></div>`;
+      return `<div class="rank"><span class="dim">Unranked${r && r.gamesNeeded ? `<small>${r.gamesNeeded} placement games to go</small>` : ""}</span></div>`;
+    }
+
+    // Small session cache so flicking between players doesn't refetch everything.
+    async function get(path, ttl = 2 * 60e3) {
+      const key = "val:" + path;
+      try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch {}
+      const r = await fetch(RIOT + path);
+      if (!r.ok) throw new Error(`${r.status}`);
+      const d = await r.json();
+      try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
+      return d;
+    }
+
+    const out = document.getElementById("out"), banner = document.getElementById("banner");
+    let mode = new URLSearchParams(location.search).get("mode") || "standard", data = null, byId = new Map(), sortKey = "rank";
+    if (!MODES[mode]) mode = "standard";
+
+    function drawModes() {
+      document.getElementById("modes").innerHTML = Object.entries(MODES).map(([k, l]) => `<button data-mode="${k}" class="${k === mode ? "on" : ""}">${l}</button>`).join("");
+      document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+        mode = b.dataset.mode;
+        const u = new URL(location.href); if (mode === "standard") u.searchParams.delete("mode"); else u.searchParams.set("mode", mode);
+        history.replaceState(null, "", u);
+        drawModes(); load();
+      });
+    }
+
+    async function load() {
+      const j = await get(`/v1/valorant?mode=${mode}`);
+      await artReady;
+      data = j;
+      byId = new Map((j.members || []).map(m => [m.id, m]));
+      banner.hidden = !(j.needsKey || j.problem);
+      banner.textContent = j.needsKey ? "Match stats are being set up. Ranks below come from the ACE Overlay until then."
+        : j.problem ? `Stats may be a little behind: ${j.problem}.` : "";
+      if (!(j.members || []).length) { out.innerHTML = `<p class="msg">Nobody on the site plays Valorant yet.</p>`; return; }
+      route();
+    }
+
+    // Tiny RR trend: elo over the last games, coloured by the latest rank.
+    function spark(rr) {
+      if (!rr || rr.length < 2) return `<svg class="spark"></svg>`;
+      const ys = rr.map(p => p.elo), lo = Math.min(...ys), hi = Math.max(...ys), span = Math.max(1, hi - lo);
+      const pts = ys.map((y, i) => `${(i / (ys.length - 1) * 100).toFixed(1)},${(30 - (y - lo) / span * 26).toFixed(1)}`).join(" ");
+      const ch = ys.at(-1) - ys[0];
+      return `<svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none"><title>RR over the last ${ys.length} competitive games: ${ch >= 0 ? "+" : ""}${ch}</title>
+        <polyline points="${pts}" fill="none" stroke="${tierColor(rr.at(-1).tier)}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+    }
+
+    const rankScore = m => m.rank?.tier ? m.rank.elo ?? m.rank.tier * 100 : m.overlayRank ? m.overlayRank.tier * 100 : -1;
+    const SORTS = { rank: ["Rank", rankScore], games: ["Games", m => m.totals.games], wr: ["Win rate", m => m.totals.winRate ?? -1],
+      acs: ["ACS", m => m.totals.acs ?? -1], kd: ["K/D", m => m.totals.games ? m.totals.kd : -1], hs: ["Headshot %", m => m.totals.hsPct ?? -1] };
+
+    function statTable(list, key, showWho) {
+      if (!list.length) return `<p class="msg">No games yet.</p>`;
+      const label = key === "agent" ? "Agent" : "Map";
+      return `<div class="card scroll"><table><thead><tr><th>${label}</th><th>Games</th><th>Win rate</th><th>ACS</th><th>K/D</th><th>K / D / A per game</th>
+        <th>ADR</th><th>HS %</th><th>Last played</th></tr></thead><tbody>
+        ${list.map(t => `<tr><td class="name">${key === "agent" ? agentImg(t.agent) : mapImg(t.map)}${esc(t[key])}</td><td>${t.games}</td>
+          <td class="${t.winRate == null ? "" : t.winRate >= 55 ? "good" : t.winRate <= 45 ? "bad" : ""}">${t.winRate == null ? "-" : Math.round(t.winRate) + "%"}</td>
+          <td>${num(t.acs)}</td><td>${fix(t.kd, 2)}</td><td>${fix(t.kills / t.games)} / ${fix(t.deaths / t.games)} / ${fix(t.assists / t.games)}</td>
+          <td>${num(t.adr)}</td><td>${t.hsPct == null ? "-" : Math.round(t.hsPct) + "%"}</td><td class="dim">${ago(t.lastPlayed)}</td></tr>`).join("")}
+        </tbody></table></div>`;
+    }
+
+    function renderBoard() {
+      document.title = "ACE Valorant stats";
+      const c = data.clan || {}, members = data.members, agents = data.agents || [], maps = data.maps || [];
+      const [, fn] = SORTS[sortKey];
+      const list = [...members].sort((x, y) => fn(y) - fn(x));
+      const bestMap = maps.filter(m => m.games >= 5 && m.winRate != null).sort((a, b) => b.winRate - a.winRate)[0];
+      const pairs = (data.together || []).filter(p => p.games >= 2);
+      out.innerHTML = `
+        <div class="tiles">
+          <div class="tile"><b>${data.uniqueGames ?? 0}</b><span>games with ACE in them${c.games ? ` (${c.games} member games)` : ""}</span></div>
+          <div class="tile"><b class="${wrClass(c.winRate, c.games)}">${c.winRate == null ? "-" : Math.round(c.winRate) + "%"}</b><span>win rate across member games</span></div>
+          <div class="tile"><b>${agents[0] ? esc(agents[0].agent) : "-"}</b><span>most played agent${agents[0] ? ` · ${agents[0].games} games` : ""}</span></div>
+          <div class="tile"><b>${bestMap ? esc(bestMap.map) : "-"}</b><span>best map${bestMap ? ` · ${Math.round(bestMap.winRate)}% of ${bestMap.games}` : " (5+ games)"}</span></div>
+        </div>
+        <h2>THE SQUAD <small>click someone for their games, agents and RR</small>
+          <span class="sortby">${Object.entries(SORTS).map(([key, [l]]) => `<button data-sort="${key}" class="${key === sortKey ? "on" : ""}">${l}</button>`).join("")}</span></h2>
+        <div class="board">${list.map((m, i) => { const t = m.totals; return `
+          <a class="row" href="#player/${esc(m.id)}">
+            <span class="pos">${i + 1}</span>
+            <div class="nm"><b>${esc(short(m.name))}</b><span>${m.valorantId !== m.riotId ? esc(m.valorantId) + " · " : ""}${t.lastPlayed ? ago(t.lastPlayed) : m.error ? "not found yet" : "no games yet"}</span></div>
+            ${rankHtml(m)}
+            <div class="stat"><b>${t.games}</b><span>Games</span></div>
+            <div class="stat"><b class="${wrClass(t.winRate, t.games)}">${t.winRate == null ? "-" : Math.round(t.winRate) + "%"}</b><span>Win rate</span></div>
+            <div class="stat opt"><b>${num(t.acs)}</b><span>ACS</span></div>
+            <div class="stat opt"><b>${t.games ? fix(t.kd, 2) : "-"}</b><span>K/D</span></div>
+            <div class="mini">${(m.agents || []).slice(0, 3).map(a => agentImg(a.agent)).join("")}</div>
+            ${spark(m.rr)}
+          </a>`; }).join("")}</div>
+        <h2>BEST TOGETHER <small>pairs on the same team, 2+ games</small></h2>
+        ${pairs.length ? `<div class="mates">${pairs.slice(0, 12).map(p => `<div class="mate">
+          <b><a href="#player/${esc(p.a)}">${esc(short(byId.get(p.a)?.name || p.a))}</a> + <a href="#player/${esc(p.b)}">${esc(short(byId.get(p.b)?.name || p.b))}</a></b>
+          <span>${p.games} games · <span class="${wrClass(pct(p.wins, p.wins + p.losses), p.wins + p.losses)}">${p.wins + p.losses ? pct(p.wins, p.wins + p.losses) + "% won" : "no winner"}</span></span></div>`).join("")}</div>`
+          : `<p class="msg">No games with two of us on the same team yet.</p>`}
+        <h2>CLAN AGENTS <small>every ACE game added together</small></h2>${statTable(agents, "agent")}
+        <h2>MAPS</h2>${statTable(maps, "map")}`;
+      out.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sortKey = b.dataset.sort; renderBoard(); });
+    }
+
+    // RR history: elo (rank x 100 + RR) per competitive game, with a hover readout.
+    function rrChart(el, hist) {
+      if (hist.length < 2) { el.innerHTML = `<p class="msg">Not enough competitive games saved yet.</p>`; return; }
+      const W = 1000, H = 220, L = 70, R = 10, T = 12, B = 22;
+      const ys = hist.map(h => h.elo), lo = Math.floor(Math.min(...ys) / 100) * 100, hi = Math.ceil((Math.max(...ys) + 1) / 100) * 100;
+      const x = i => L + i / (hist.length - 1) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+      let grid = "";
+      for (let v = lo; v <= hi; v += 100) {
+        const tier = Math.floor(v / 100);
+        grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#262938" stroke-width="1"/>`;
+        if (v < hi) grid += `<text x="${L - 8}" y="${(y(v) + y(v + 100)) / 2 + 4}" text-anchor="end" fill="#9ca3af" font-size="12">${esc(tierName(tier))}</text>`;
+      }
+      const pts = hist.map((h, i) => `${x(i).toFixed(1)},${y(h.elo).toFixed(1)}`).join(" ");
+      el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="RR over ${hist.length} competitive games">
+        ${grid}<polyline points="${pts}" fill="none" stroke="#ff4655" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+        <line class="cross" y1="${T}" y2="${H - B}" stroke="#6b7280" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden"/>
+        <circle class="dot" r="5" fill="#ff4655" stroke="#151823" stroke-width="2" visibility="hidden"/>
+        <rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg><div class="tip" hidden></div></div>
+        <p class="dim" style="font-size:.8rem;margin-top:6px">${hist.length} competitive games, oldest on the left. ${ago(hist[0].at)} to ${ago(hist.at(-1).at)}.</p>`;
+      const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), cross = el.querySelector(".cross"), dot = el.querySelector(".dot");
+      svg.addEventListener("pointermove", e => {
+        const box = svg.getBoundingClientRect(), vx = (e.clientX - box.left) / box.width * W;
+        const i = Math.max(0, Math.min(hist.length - 1, Math.round((vx - L) / (W - L - R) * (hist.length - 1)))), h = hist[i];
+        cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(h.elo));
+        cross.setAttribute("visibility", "visible"); dot.setAttribute("visibility", "visible");
+        tip.hidden = false; tip.style.left = `${x(i) / W * 100}%`; tip.style.top = `${y(h.elo) / H * 100}%`;
+        tip.innerHTML = `<b>${esc(h.name)}</b> ${h.rr} RR · <span class="${h.change >= 0 ? "good" : "bad"}">${h.change >= 0 ? "+" : ""}${h.change}</span> · ${esc(h.map || "")} · ${ago(h.at)}`;
+      });
+      svg.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+    }
+
+    function gameRow(g) {
+      const result = g.won === 1 ? "Win" : g.won === 0 ? "Loss" : g.queue === "deathmatch" || g.queue === "tdm" ? "Played" : "Draw";
+      const score = g.roundsWon != null && g.roundsLost != null ? ` ${g.roundsWon}–${g.roundsLost}` : "";
+      return `<div class="game ${g.won === 1 ? "won" : g.won === 0 ? "lost" : ""}"><span class="edge"></span>${agentImg(g.agent, g.agentId)}
+        <div class="when"><b>${result}${score} · ${esc(g.map)}</b>${ago(g.start)} · ${esc(g.agent)}${g.queue !== "competitive" ? ` <span class="tag">${esc(g.queueName)}</span>` : ""}</div>
+        <div><span class="k">K / D / A</span>${num(g.kills)} / ${num(g.deaths)} / ${num(g.assists)}</div>
+        <div><span class="k">ACS</span>${num(g.acs)}</div>
+        <div class="opt"><span class="k">ADR</span>${num(g.adr)}</div>
+        <div class="opt"><span class="k">HS %</span>${g.hsPct == null ? "-" : g.hsPct + "%"}</div>
+        <div class="opt"><span class="k">With ACE</span>${g.withAce.length ? g.withAce.map(id => esc(short(byId.get(id)?.name || id))).join(", ") : '<span class="dim">solo</span>'}</div></div>`;
+    }
+
+    async function renderPlayer(m) {
+      document.title = `${short(m.name)} · ACE Valorant stats`;
+      const t = m.totals, r = m.rank;
+      out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button>
+        <div class="who"><div><h2>${esc(short(m.name))}</h2><span class="dim">${esc(m.valorantId)}${r?.peak?.tier ? ` · peak <b style="color:${tierColor(r.peak.tier)}">${esc(r.peak.name)}</b>${r.peak.season ? ` (${esc(r.peak.season.toUpperCase())})` : ""}` : ""}</span></div>
+          ${rankHtml(m)}</div>
+        ${m.error && !t.games ? `<div class="banner">The Valorant stats site can't find ${esc(m.valorantId)} yet: ${esc(m.error)}.</div>` : ""}
+        <div class="tiles">
+          <div class="tile"><b>${t.games}</b><span>games · ${t.wins} won, ${t.losses} lost${t.draws ? `, ${t.draws} drawn` : ""}</span></div>
+          <div class="tile"><b class="${wrClass(t.winRate, t.games)}">${t.winRate == null ? "-" : Math.round(t.winRate) + "%"}</b><span>win rate</span></div>
+          <div class="tile"><b>${num(t.acs)}</b><span>ACS · ${num(t.adr)} ADR</span></div>
+          <div class="tile"><b>${t.games ? fix(t.kd, 2) : "-"}</b><span>K/D${t.hsPct != null ? ` · ${Math.round(t.hsPct)}% headshots` : ""}${t.fbPerRound != null ? ` · ${Math.round(t.fbPerRound * 100)}% first bloods` : ""}</span></div>
+        </div>
+        <h2>RR HISTORY</h2><div class="card" id="rr"><p class="msg">Loading…</p></div>
+        <h2>SEASONS</h2><div id="seasons"></div>
+        <h2>AGENTS</h2><div id="agents"><p class="msg">Loading…</p></div>
+        <h2>MAPS</h2><div id="maps"><p class="msg">Loading…</p></div>
+        <h2>PLAYED WITH ACE <small>games on the same team as another ACE member</small></h2><div id="mates"><p class="msg">Loading…</p></div>
+        <h2>MATCHES <small>every mode, newest first</small></h2><div id="games"><p class="msg">Loading…</p></div>`;
+      const seasons = (r?.seasons || []).filter(s => s.games).reverse();
+      document.getElementById("seasons").innerHTML = seasons.length ? `<div class="card scroll"><table><thead><tr><th>Season</th><th>Ended at</th><th>Games</th><th>Wins</th><th>Win rate</th></tr></thead><tbody>
+        ${seasons.map(s => `<tr><td>${esc(String(s.season || "").toUpperCase())}</td><td class="name">${rankIcon(s.tier).replace("<img", '<img style="width:26px;height:26px"')}<span style="color:${tierColor(s.tier)}">${esc(s.name)}</span></td>
+          <td>${s.games}</td><td>${s.wins}</td><td>${pct(s.wins, s.games)}%</td></tr>`).join("")}</tbody></table></div>` : `<p class="msg">No ranked seasons yet.</p>`;
+
+      try {
+        const d = (await get(`/v1/valorant/${encodeURIComponent(m.id)}?mode=${mode}`)).member || {};
+        if (!document.getElementById("rr")) return;
+        rrChart(document.getElementById("rr"), d.rrHistory || []);
+        document.getElementById("agents").innerHTML = statTable(d.agents || [], "agent");
+        document.getElementById("maps").innerHTML = statTable(d.maps || [], "map");
+        const mates = d.withAce || [];
+        document.getElementById("mates").innerHTML = mates.length ? `<div class="mates">${mates.map(p => `<div class="mate">
+          <b><a href="#player/${esc(p.member)}">${esc(short(byId.get(p.member)?.name || p.member))}</a></b>
+          <span>${p.games} ${p.games === 1 ? "game" : "games"} together · <span class="${wrClass(pct(p.wins, p.wins + p.losses), p.wins + p.losses)}">${p.wins + p.losses ? pct(p.wins, p.wins + p.losses) + "% won" : "no winner"}</span></span></div>`).join("")}</div>`
+          : `<p class="msg">No games with another ACE member yet.</p>`;
+        const games = d.matches || [], gl = document.getElementById("games");
+        let shown = 0;
+        const more = () => {
+          const next = games.slice(shown, shown + 20); shown += next.length;
+          gl.querySelector(".games").insertAdjacentHTML("beforeend", next.map(gameRow).join(""));
+          gl.querySelector(".more").hidden = shown >= games.length;
+        };
+        gl.innerHTML = games.length ? `<div class="games"></div><button class="more">Show more</button>` : `<p class="msg">No matches saved yet.</p>`;
+        if (games.length) { gl.querySelector(".more").onclick = more; more(); }
+      } catch {
+        ["rr", "agents", "maps", "mates", "games"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<p class="msg">Couldn't load this right now.</p>`; });
+      }
+    }
+
+    function route() {
+      if (!data) return;
+      const s = (location.hash.match(/^#player\/(.+)$/) || [])[1];
+      const m = s && byId.get(decodeURIComponent(s));
+      if (m) renderPlayer(m); else renderBoard();
+      window.scrollTo(0, 0);
+    }
+    addEventListener("hashchange", route);
+    drawModes();
+    load().catch(e => { console.error(e); out.innerHTML = `<p class="msg">Live stats are offline right now. Try again later.</p>`; });
+  })();
+</script>
+</body>
+</html>

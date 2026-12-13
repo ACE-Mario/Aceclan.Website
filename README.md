@@ -10,6 +10,7 @@ self-contained `index.html` (its CSS and JS inside it).
 | `combos/` | /combos | Duos & squads win rates |
 | `played-with/` | /played-with | Anyone's games with or against ACE |
 | `deadlock/` | /deadlock | Deadlock stats (ranks, heroes, games with other ACE members, recent matches), from the RIOT API's `/v1/deadlock` (it reads deadlock-api.com). Who's on it: `data\deadlock.json` in the RIOT API on the clan PC |
+| `valorant/` | /valorant | Valorant stats (rank + RR history, seasons, agents, maps, best pairs, every saved match), from the RIOT API's `/v1/valorant` (it reads the HenrikDev API in the background and saves matches in riot.db). Needs a HenrikDev key in `data\henrik_key.txt` on the clan PC; without one it shows overlay ranks only. Who's on it: everyone in the home page `players` list with "valorant" in games |
 | `download/` | /download | Unlisted downloads page (noindex): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json`, and the Hypixel mod (read from hypixel.aceclan.lol/mod/latest.json) |
 | `downloads/` | /downloads | Redirect to /download (common typo) |
 | `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord and keeps the visit count. Changes here need redeploying in Cloudflare |
