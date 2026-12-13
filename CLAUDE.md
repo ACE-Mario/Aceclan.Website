@@ -27,7 +27,7 @@ not in this repo. When it's offline pages say so; the home page falls back to ty
 | `combos/` | /combos | Duos & squads win rates | `/combos` |
 | `played-with/` | /played-with | Any player's games with or against ACE | `/v1/played-with`, `/v1/played-with/regulars` |
 | `web/` | /web | The ACE web: 3D canvas map of everyone ACE played with (orbits, crews, strongest links, Grow replay); `web/sample.json` = made-up data, only via `?sample` or the offline button | `/v1/played-with/web` (route in played_with.py) |
-| `deadlock/` | /deadlock | Deadlock ranks, heroes, games together, recent matches (Steam ids in the API's `data\deadlock.json`) | `/v1/deadlock` |
+| `deadlock/` | /deadlock | Deadlock ranks, heroes, games together, recent matches, Builds you win with (per hero), match pages (`#match/<id>`: souls graph, scoreboards, item timeline, ability order). Steam ids in the API's `data\deadlock.json` | `/v1/deadlock`, `/v1/deadlock/<member>`, `/v1/deadlock/match/<id>` + `/v1/deadlock/builds/<member>` (deadlock_match.py on the PC) |
 | `chess/` | /chess | Chess.com stats: squad board per time control, rating history chart (12 months / all time), ACE head-to-head, player pages (`#player/<slug>`: openings, how games end, vs ACE, recent games), look up any username (`#u/<name>`). Browser calls api.chess.com directly (no key, no PC part); game months cached in localStorage | players with `chesscom` from `/v1/players`, fallback `chess/players.json`; api.chess.com |
 | `download/` | /download | Unlisted downloads (keep `noindex`): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json` (deprecated app), Hypixel mod (reads hypixel.aceclan.lol/mod/latest.json) | static files |
 | `downloads/` | /downloads | Redirect to /download | |
