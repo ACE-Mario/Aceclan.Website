@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The ACE web</title>
+<meta name="description" content="A 3D map of everyone ACE Clan has played League with: crews, strongest links and how the web grew.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(ellipse at 50% -20%, rgba(124, 58, 237, 0.22), transparent 60%), #0d0f14;
+    background-attachment: fixed; color: #e8e8e8; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.5;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  h1, h2, h3 { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; }
+  a { color: #c4b5fd; }
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; max-width: 1280px; margin: 0 auto; }
+  .nav .logo { font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-weight: 700; font-size: 1.4rem; letter-spacing: 3px;
+    color: #e8e8e8; text-decoration: none; }
+  .nav .logo span { color: #a78bfa; }
+  .nav .links { display: flex; gap: 18px; }
+  .nav .links a { color: #9ca3af; text-decoration: none; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.9rem; white-space: nowrap; }
+  .nav .links a:hover, .nav .links a.on { color: #e8e8e8; }
+  main { max-width: 1280px; margin: 0 auto 60px; padding: 0 16px; }
+  .section-title { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center;
+    font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 4px; }
+  .section-title::before, .section-title::after { content: ""; height: 2px; width: min(80px, 15vw);
+    background: linear-gradient(90deg, transparent, #7c3aed); }
+  .section-title::after { transform: scaleX(-1); }
+  .sub { color: #9ca3af; text-align: center; margin-bottom: 16px; }
+  .banner { max-width: 760px; margin: 0 auto 14px; text-align: center; background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.4);
+    color: #fde68a; border-radius: 8px; padding: 8px 14px; font-size: 0.9rem; }
+  .msg { color: #9ca3af; text-align: center; padding: 40px 18px; }
+  .btn { background: #1a1d29; border: 1px solid #2e2f3e; border-radius: 6px; color: #e8e8e8; font: inherit; font-weight: 600;
+    padding: 6px 14px; cursor: pointer; font-size: 0.85rem; }
+  .btn:hover { border-color: #7c3aed; }
+  .btn.on { background: #7c3aed; border-color: #7c3aed; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  .tile { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 10px 14px; }
+  .tile b { display: block; font-family: 'Rajdhani', 'Segoe UI', Arial, sans-serif; font-size: 1.7rem; line-height: 1.1; }
+  .tile span { color: #9ca3af; font-size: 0.82rem; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+  .stage { position: relative; background: radial-gradient(circle at 50% 45%, #171a2a, #0a0b10 75%); border: 1px solid #2e2f3e;
+    border-radius: 12px; overflow: hidden; height: min(72vh, 760px); min-height: 420px; touch-action: none; user-select: none; }
+  .stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  .stage canvas.drag { cursor: grabbing; }
+  .stage canvas.point { cursor: pointer; }
+  .bar { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; pointer-events: none; }
+  .bar > * { pointer-events: auto; }
+  .bar input, .bar select { background: rgba(21, 24, 35, 0.92); border: 1px solid #2e2f3e; border-radius: 6px; color: #e8e8e8; font: inherit;
+    font-size: 0.85rem; padding: 5px 10px; }
+  .bar input { width: 190px; }
+  .bar input:focus, .bar select:focus { outline: none; border-color: #7c3aed; }
+  .bar .btn { background: rgba(26, 29, 41, 0.92); }
+  .bar .btn.on { background: #7c3aed; }
+  .bar .gap { flex: 1; }
+  .tip { position: absolute; pointer-events: none; background: rgba(13, 15, 20, 0.95); border: 1px solid #3b3d52; border-radius: 6px;
+    padding: 5px 9px; font-size: 0.8rem; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); }
+  .tip small { color: #9ca3af; display: block; }
+  .time { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 10px; align-items: center; background: rgba(13, 15, 20, 0.85);
+    border: 1px solid #2e2f3e; border-radius: 8px; padding: 6px 10px; }
+  .time input[type=range] { flex: 1; accent-color: #7c3aed; min-width: 0; }
+  .time .when { font-size: 0.85rem; color: #c4b5fd; min-width: 150px; text-align: right; white-space: nowrap; }
+  .legend { position: absolute; right: 10px; bottom: 58px; font-size: 0.75rem; color: #9ca3af; background: rgba(13, 15, 20, 0.8);
+    border-radius: 6px; padding: 4px 8px; pointer-events: none; }
+  .legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin: 0 4px 0 8px; }
+  .help { position: absolute; left: 12px; bottom: 58px; font-size: 0.75rem; color: #6b7280; pointer-events: none; }
+
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  .card { background: #151823; border: 1px solid #2e2f3e; border-radius: 10px; padding: 12px 14px; }
+  .card h2 { font-size: 1.1rem; letter-spacing: 2px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  .card h2 small { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.75rem; color: #6b7280; letter-spacing: 0; font-weight: 400; }
+  .card p.none { color: #6b7280; font-size: 0.85rem; }
+  .rows { display: flex; flex-direction: column; gap: 4px; }
+  .row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: none; border: 0; color: #e8e8e8;
+    font: inherit; font-size: 0.85rem; text-align: left; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  .row:hover { background: #1d2030; }
+  .row .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .n { color: #9ca3af; font-size: 0.8rem; white-space: nowrap; }
+  .who h3 { font-size: 1.5rem; line-height: 1.15; overflow-wrap: anywhere; }
+  .who .tag { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 4px;
+    padding: 0 6px; margin: 4px 0 8px; background: #2e2f3e; color: #c4b5fd; }
+  .who .tag.ace { background: #7c3aed; color: #fff; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 0.85rem; margin-bottom: 8px; }
+  .kv span { color: #9ca3af; } .kv b { font-weight: 600; text-align: right; }
+  .kv .g { color: #86efac; } .kv .r { color: #fca5a5; }
+  .who .links { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; margin-top: 8px; }
+  .x { float: right; background: none; border: 0; color: #6b7280; font-size: 1.2rem; cursor: pointer; line-height: 1; }
+  .x:hover { color: #e8e8e8; }
+  canvas.spark { width: 100%; height: 70px; display: block; }
+  .growth-note { font-size: 0.8rem; color: #9ca3af; margin-top: 4px; }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .section-title { font-size: 1.8rem; letter-spacing: 3px; gap: 10px; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .nav .links { gap: 10px; } .nav .links a { font-size: 0.78rem; }
+    .stage { height: 64vh; }
+    .bar input { width: 130px; }
+    .help, .legend { display: none; }
+    .time .when { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="nav"><a class="logo" href="../">ACE<span>.</span></a>
+  <div class="links"><a href="../stats/">Stats</a><a href="../played-with/">Played with</a><a class="on" href="./">Web</a><a href="../">← Back</a></div></div>
+
+<main>
+  <h1 class="section-title">THE ACE WEB</h1>
+  <p class="sub">Everyone we've played League with, in one map. Big dots are us. Lines are games shared, thicker for more.</p>
+  <div class="banner" id="banner" hidden></div>
+  <div id="app"><p class="msg">Loading the web…</p></div>
+</main>
+
+<script>
+  // The ACE web: every saved League game's ACE members and the people with them, drawn as a 3D graph on a plain canvas.
+  // Data: the RIOT API's /v1/played-with/web (nodes = members + regular outsiders, links = the day of every shared game).
+  (() => {
+    const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
+    const params = new URLSearchParams(location.search);
+    const app = document.getElementById("app"), banner = document.getElementById("banner");
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const nick = rid => String(rid).split("#")[0].replace(/^ACE /, "");
+    const plural = (n, w) => `${n} ${n === 1 ? w : w === "person" ? "people" : w + "s"}`;
+    const wl = r => `${r.wins}W ${r.losses}L`;
+    // One colour per member; their "orbit" (the outsiders who mostly play with them) shares it.
+    const HUES = ["#a78bfa", "#38bdf8", "#f472b6", "#fbbf24", "#34d399", "#fb923c", "#f87171", "#2dd4bf", "#c084fc", "#a3e635"];
+
+    async function load() {
+      if (params.has("sample")) return sample();
+      try {
+        const r = await fetch(`${RIOT}/v1/played-with/web`);
+        if (!r.ok) throw new Error(r.status);
+        const d = await r.json();
+        if (!d.nodes) throw new Error("bad");
+        return d;
+      } catch {
+        app.innerHTML = `<p class="msg">Live stats are offline right now, so the web can't be drawn. Try again later.<br><br>
+          <button class="btn" id="try-sample">Show it with made-up sample data</button></p>`;
+        document.getElementById("try-sample").onclick = () => { history.replaceState(null, "", "?sample"); sample().then(start); };
+        return null;
+      }
+    }
+    async function sample() {
+      banner.hidden = false;
+      banner.textContent = "Sample data: every outsider here is made up, so you can see how the map works while live stats are offline.";
+      return (await fetch("sample.json")).json();
+    }
+
+    function start(d) {
+      if (!d) return;
+      if (!d.nodes.length) { app.innerHTML = `<p class="msg">No saved games yet.</p>`; return; }
+      const byId = new Map(d.nodes.map(n => [n.id, n]));
+      const links = d.links.filter(L => byId.has(L.s) && byId.has(L.t));
+      const day0 = d.since * 1000, lastDay = d.days - 1;
+      const dateOf = k => new Date(day0 + k * 86400000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+      const members = d.nodes.filter(n => n.ace).sort((a, b) => b.games - a.games);
+      members.forEach((m, i) => { m.hue = HUES[i % HUES.length]; });
+
+      // Per node: its links, and for members the games they share with other members.
+      d.nodes.forEach(n => { n.adj = []; });
+      for (const L of links) {
+        L.a = byId.get(L.s); L.b = byId.get(L.t); L.n = L.w.length + L.x.length;
+        L.a.adj.push(L); L.b.adj.push(L);
+        L.mm = L.a.ace && L.b.ace;
+      }
+      const other = (L, n) => L.a === n ? L.b : L.a;
+
+      // Orbits: each outsider starts with the member they share most games with, then friend groups pull together
+      // (a weighted vote over their outsider links), so a crew that plays with two of us lands in one orbit.
+      for (const n of d.nodes) {
+        if (n.ace) { n.orbit = n; continue; }
+        let best = null, bw = -1;
+        for (const L of n.adj) { const o = other(L, n); if (o.ace && L.n > bw) { bw = L.n; best = o; } }
+        n.orbit = best || byId.get(n.bridge) || members[0];
+      }
+      for (let it = 0; it < 6; it++) {
+        for (const n of d.nodes) {
+          if (n.ace) continue;
+          const vote = new Map();
+          for (const L of n.adj) { const o = other(L, n); const k = o.ace ? o : o.orbit; vote.set(k, (vote.get(k) || 0) + L.w.length * (o.ace ? 1 : 1.5) + L.x.length * 0.3); }
+          let best = n.orbit, bw = -1;
+          for (const [k, w] of vote) if (w > bw) { bw = w; best = k; }
+          n.orbit = best;
+        }
+      }
+      // Crews: outsiders who keep queueing together (2+ games on the same team), as connected groups.
+      const crews = [];
+      { const seen = new Set();
+        for (const n of d.nodes) {
+          if (n.ace || seen.has(n)) continue;
+          const group = [], stack = [n]; seen.add(n);
+          while (stack.length) {
+            const c = stack.pop(); group.push(c);
+            for (const L of c.adj) { const o = other(L, c); if (!o.ace && L.w.length >= 2 && !seen.has(o)) { seen.add(o); stack.push(o); } }
+          }
+          if (group.length >= 2) {
+            const tally = new Map(); group.forEach(g => tally.set(g.orbit, (tally.get(g.orbit) || 0) + 1));
+            const home = [...tally].sort((a, b) => b[1] - a[1])[0][0];
+            const games = group.reduce((s, g) => s + g.games, 0);
+            crews.push({ people: group.sort((a, b) => b.games - a.games), home, games });
+            group.forEach(g => { g.crew = crews[crews.length - 1]; });
+          }
+        }
+        crews.sort((a, b) => b.people.length - a.people.length || b.games - a.games); }
+
+      const outsiders = d.nodes.filter(n => !n.ace);
+      app.innerHTML = `
+        <div class="tiles">
+          <div class="tile"><b>${outsiders.length}</b><span>people outside ACE in 2+ of our games</span></div>
+          <div class="tile"><b>${d.games.toLocaleString()}</b><span>games looked at, since ${new Date(day0).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span></div>
+          <div class="tile"><b>${links.length.toLocaleString()}</b><span>links between people</span></div>
+          <div class="tile"><b>${crews.length}</b><span>${crews.length === 1 ? "crew" : "crews"} that queue together and keep finding us</span></div>
+        </div>
+        <div class="layout">
+          <div class="stage" id="stage">
+            <canvas id="cv"></canvas>
+            <div class="bar">
+              <input id="find" list="names" placeholder="Find someone…" autocomplete="off" spellcheck="false" aria-label="Find someone">
+              <datalist id="names">${d.nodes.map(n => `<option value="${esc(n.riotId)}">`).join("")}</datalist>
+              <button class="btn on" id="k-with" title="Show games on the same team">Together</button>
+              <button class="btn on" id="k-against" title="Show games on opposite teams">Against</button>
+              <select id="least" aria-label="Who to show"><option value="2">Everyone</option><option value="3">3+ games</option>
+                <option value="5">5+ games</option><option value="10">10+ games</option><option value="999">Just ACE</option></select>
+              <span class="gap"></span>
+              <button class="btn on" id="spin" title="Slowly turn the map">Spin</button>
+              <button class="btn" id="reset" title="Back to the start view">Reset</button>
+            </div>
+            <div class="tip" id="tip" hidden></div>
+            <div class="help">Drag to turn · scroll or pinch to zoom · click someone</div>
+            <div class="legend"><i style="background:#c4b5fd"></i>together<i style="background:#f87171"></i>against</div>
+            <div class="time">
+              <button class="btn" id="play" title="Replay how the web grew">▶ Grow</button>
+              <input type="range" id="t" min="0" max="${lastDay}" value="${lastDay}" aria-label="Date">
+              <span class="when" id="when"></span>
+            </div>
+          </div>
+          <div class="side">
+            <div class="card who" id="who" hidden></div>
+            <div class="card"><h2>STRONGEST LINKS <small>most games together</small></h2><div class="rows" id="strong"></div></div>
+            <div class="card"><h2>ORBITS <small>who mostly plays with whom</small></h2><div class="rows" id="orbits"></div></div>
+            <div class="card"><h2>CREWS <small>outsiders who queue together</small></h2><div class="rows" id="crews"></div></div>
+            <div class="card"><h2>HOW IT GREW <small>people met so far</small></h2><canvas class="spark" id="spark"></canvas><p class="growth-note" id="growth"></p></div>
+          </div>
+        </div>`;
+
+      const $ = id => document.getElementById(id);
+      const cv = $("cv"), ctx = cv.getContext("2d"), stage = $("stage"), tip = $("tip");
+      const st = { with: true, against: true, least: 2, T: lastDay, sel: null, hover: null, spin: true, playing: null };
+      const count = (arr, T) => { let c = 0; for (const v of arr) if (v <= T) c++; return c; };
+      const shown = n => n.first <= st.T && (n.ace || n.games >= st.least);
+      const weight = L => (st.with ? count(L.w, st.T) : 0) + (st.against ? count(L.x, st.T) : 0);
+
+      // ---- Layout: a small 3D force simulation (members are heavy anchors on a ring, springs shorten with games) ----
+      const N = d.nodes;
+      N.forEach((n, i) => {
+        if (n.ace) {
+          // members sit on a loose ring so their orbits can spread around them instead of piling into the middle
+          const i = members.indexOf(n), a = i / members.length * Math.PI * 2, R = 70 + members.length * 16;
+          n.ax = Math.cos(a) * R; n.ay = (i % 2 ? 30 : -30); n.az = Math.sin(a) * R;
+          n.x = n.ax; n.y = n.ay; n.z = n.az;
+        } else {
+          const o = n.orbit, r = 40 + Math.random() * 60, u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1);
+          n.x = o.x * 1.8 + r * Math.sin(v) * Math.cos(u); n.y = o.y * 1.8 + r * Math.cos(v); n.z = o.z * 1.8 + r * Math.sin(v) * Math.sin(u);
+        }
+        n.vx = n.vy = n.vz = 0;
+        n.mass = n.ace ? 6 : 1;
+        n.r = n.ace ? 9 + Math.sqrt(n.games) * 0.7 : 2.2 + Math.sqrt(n.games) * 0.9;
+      });
+      let alpha = 1, fitted = false;
+      const home = { cx: 0, cy: 0, cz: 0, dist: 520 };
+      function tick() {
+        const k = alpha;
+        for (let i = 0; i < N.length; i++) {
+          const a = N[i];
+          for (let j = i + 1; j < N.length; j++) {
+            const b = N[j];
+            let dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z, d2 = dx * dx + dy * dy + dz * dz + 1;
+            if (d2 > 160000) continue;
+            const f = (a.ace && b.ace ? 2600 : a.ace || b.ace ? 500 : 140) * k / d2, inv = 1 / Math.sqrt(d2);
+            dx *= f * inv; dy *= f * inv; dz *= f * inv;
+            a.vx += dx / a.mass; a.vy += dy / a.mass; a.vz += dz / a.mass;
+            b.vx -= dx / b.mass; b.vy -= dy / b.mass; b.vz -= dz / b.mass;
+          }
+        }
+        for (const L of links) {
+          const a = L.a, b = L.b, w = L.w.length + L.x.length * 0.35;
+          const len = L.mm ? 110 : a.ace || b.ace ? 70 / (1 + Math.log2(1 + w) * 0.4) : 22;
+          const s = (L.mm ? 0.004 : 0.012) * Math.min(1, 0.4 + Math.log2(1 + w) * 0.3) * k;
+          let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, f = (dist - len) / dist * s;
+          dx *= f; dy *= f; dz *= f;
+          a.vx += dx / a.mass; a.vy += dy / a.mass; a.vz += dz / a.mass;
+          b.vx -= dx / b.mass; b.vy -= dy / b.mass; b.vz -= dz / b.mass;
+        }
+        for (const n of N) {
+          if (n.ace) { n.vx += (n.ax - n.x) * 0.05; n.vy += (n.ay - n.y) * 0.05; n.vz += (n.az - n.z) * 0.05; }
+          else { const g = 0.0015 * k; n.vx -= n.x * g; n.vy -= n.y * g; n.vz -= n.z * g; }
+          n.vx *= 0.6; n.vy *= 0.6; n.vz *= 0.6;
+          if (n === drag.node) continue;
+          n.x += n.vx; n.y += n.vy; n.z += n.vz;
+        }
+        alpha = Math.max(0, alpha * 0.985 - 0.0005);
+        if (alpha < 0.08 && !fitted) {             // once settled, frame the whole web
+          fitted = true;
+          const r = N.map(n => Math.hypot(n.x, n.y, n.z)).sort((a, b) => a - b)[Math.floor(N.length * 0.95)] || 200;
+          home.dist = Math.max(200, r * 1.6);
+          if (!st.sel) cam.goal = { ...home };
+        }
+      }
+
+      // ---- Camera and drawing --------------------------------------------------------------------------------
+      const cam = { yaw: 0.6, pitch: 0.35, dist: 520, cx: 0, cy: 0, cz: 0, goal: null };
+      let W = 0, H = 0, dpr = 1;
+      function size() {
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        W = stage.clientWidth; H = stage.clientHeight;
+        cv.width = W * dpr; cv.height = H * dpr;
+      }
+      new ResizeObserver(size).observe(stage); size();
+      function project(n) {
+        const x = n.x - cam.cx, y = n.y - cam.cy, z = n.z - cam.cz;
+        const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+        const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+        const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+        const depth = cam.dist + z2;
+        if (depth < 20) { n.vis = false; return; }
+        const f = Math.min(W, H) * 0.9 / depth;
+        n.sx = W / 2 + x1 * f; n.sy = H / 2 - y2 * f; n.f = f; n.depth = depth; n.vis = true;
+      }
+      const near = n => st.sel && (n === st.sel || st.sel.adj.some(L => other(L, st.sel) === n && weight(L) > 0));
+      function hexA(h, a) { const v = parseInt(h.slice(1), 16); return `rgba(${v >> 16},${v >> 8 & 255},${v & 255},${a})`; }
+
+      function draw() {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        for (const n of N) project(n);
+        const fog = n => Math.max(0.18, Math.min(1, 1.35 - n.depth / (cam.dist * 1.6)));
+        // links
+        ctx.lineCap = "round";
+        for (const L of links) {
+          const a = L.a, b = L.b;
+          if (!a.vis || !b.vis || !shown(a) || !shown(b)) continue;
+          const tw = st.with ? count(L.w, st.T) : 0, ta = st.against ? count(L.x, st.T) : 0;
+          if (!tw && !ta) continue;
+          const lit = st.sel ? (a === st.sel || b === st.sel) : st.hover ? (a === st.hover || b === st.hover) : null;
+          const base = lit === false ? 0.04 : lit ? 0.85 : L.mm ? 0.5 : 0.22;
+          const f = Math.min(fog(a), fog(b)) * base, z = (a.f + b.f) / 2;
+          const col = tw >= ta ? (L.mm ? "#fde68a" : (a.ace ? a : b.ace ? b : a.orbit).hue || "#c4b5fd") : "#f87171";
+          ctx.strokeStyle = hexA(col, f);
+          ctx.lineWidth = Math.max(0.5, Math.min(7, (0.5 + Math.log2(1 + tw + ta) * (L.mm ? 0.9 : 0.6)) * z * 1.4));
+          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+        }
+        // nodes, far to near
+        const vis = N.filter(n => n.vis && shown(n)).sort((a, b) => b.depth - a.depth);
+        for (const n of vis) {
+          const r = Math.max(1.2, Math.min(30, n.r * n.f * 1.3)), col = n.ace ? n.hue : n.orbit.hue;
+          const dim = st.sel && !near(n) ? 0.12 : 1, a = fog(n) * dim;
+          const fresh = st.playing && st.T - n.first < 2;
+          if (n.ace || fresh || n === st.sel || n === st.hover) {
+            const g = ctx.createRadialGradient(n.sx, n.sy, 0, n.sx, n.sy, r * (fresh ? 4 : 3));
+            g.addColorStop(0, hexA(col, (fresh ? 0.7 : 0.45) * a)); g.addColorStop(1, hexA(col, 0));
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.sx, n.sy, r * (fresh ? 4 : 3), 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = hexA(col, a);
+          ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, Math.PI * 2); ctx.fill();
+          if (n.ace) { ctx.strokeStyle = `rgba(255,255,255,${0.8 * a})`; ctx.lineWidth = 1.5; ctx.stroke(); }
+          if (n === st.sel) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + 4, 0, Math.PI * 2); ctx.stroke(); }
+        }
+        // labels: always for members, for the selected person's links, and the hovered dot
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        for (const n of vis) {
+          const label = n.ace || n === st.sel || n === st.hover || (st.sel && near(n) && st.sel.ace === false);
+          if (!label) continue;
+          const r = Math.max(1.2, Math.min(30, n.r * n.f * 1.3)), a = fog(n) * (st.sel && !near(n) ? 0.25 : 1);
+          ctx.font = n.ace ? `700 ${Math.round(13 + n.f * 3)}px Rajdhani, Segoe UI, sans-serif` : "600 11px Segoe UI, sans-serif";
+          const t = n.ace ? nick(n.riotId) : n.riotId.split("#")[0];
+          ctx.lineWidth = 3; ctx.strokeStyle = `rgba(10,11,16,${0.9 * a})`; ctx.strokeText(t, n.sx, n.sy + r + 4);
+          ctx.fillStyle = `rgba(232,232,232,${a})`; ctx.fillText(t, n.sx, n.sy + r + 4);
+        }
+      }
+
+      // ---- Input: drag to turn, wheel / pinch to zoom, click to pick, drag a dot to move it ----------------------
+      const drag = { on: false, moved: false, x: 0, y: 0, node: null };
+      const pts = new Map();
+      let pinch0 = 0, touched = 0;
+      const pickAt = (x, y) => {
+        let best = null, bd = 1e9;
+        for (const n of N) {
+          if (!n.vis || !shown(n)) continue;
+          const r = Math.max(6, Math.min(30, n.r * n.f * 1.3) + 4), dx = n.sx - x, dy = n.sy - y, dd = dx * dx + dy * dy;
+          if (dd < r * r && n.depth < bd + (dd < 16 ? 1e9 : 0)) { bd = n.depth; best = n; }
+        }
+        return best;
+      };
+      const xy = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+      cv.addEventListener("pointerdown", e => {
+        cv.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, xy(e));
+        if (pts.size === 2) { const [p, q] = [...pts.values()]; pinch0 = Math.hypot(p[0] - q[0], p[1] - q[1]); drag.on = false; return; }
+        [drag.x, drag.y] = xy(e); drag.on = true; drag.moved = false; drag.node = null;
+        stopSpin();
+      });
+      cv.addEventListener("pointermove", e => {
+        const [x, y] = xy(e);
+        if (pts.has(e.pointerId)) pts.set(e.pointerId, [x, y]);
+        if (pts.size === 2) {
+          const [p, q] = [...pts.values()], dd = Math.hypot(p[0] - q[0], p[1] - q[1]);
+          if (pinch0) cam.dist = Math.max(120, Math.min(1600, cam.dist * pinch0 / dd));
+          pinch0 = dd; touched = performance.now(); return;
+        }
+        if (drag.on) {
+          const dx = x - drag.x, dy = y - drag.y;
+          if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+          if (drag.moved) {
+            cam.yaw += dx * 0.006; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + dy * 0.006));
+            cam.goal = null; cv.classList.add("drag");
+          }
+          drag.x = x; drag.y = y; tip.hidden = true; return;
+        }
+        const n = pickAt(x, y);
+        st.hover = n; cv.classList.toggle("point", !!n);
+        if (n) {
+          tip.hidden = false; tip.style.left = n.sx + "px"; tip.style.top = (n.sy - n.r * n.f) + "px";
+          tip.innerHTML = `${esc(n.riotId)}<small>${n.ace ? `ACE · ${plural(n.games, "game")}` : `${plural(n.games, "game")} with us · ${n.orbit.ace ? `mostly with ${esc(nick(n.orbit.riotId))}` : ""}`}</small>`;
+        } else tip.hidden = true;
+      });
+      const up = e => {
+        pts.delete(e.pointerId);
+        if (pts.size < 2) pinch0 = 0;
+        if (drag.on && !drag.moved && performance.now() - touched > 300) { const [x, y] = xy(e); select(pickAt(x, y), false); }
+        drag.on = false; cv.classList.remove("drag");
+      };
+      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+      cv.addEventListener("pointerleave", () => { st.hover = null; tip.hidden = true; });
+      cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(120, Math.min(1600, cam.dist * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+
+      function stopSpin() { st.spin = false; $("spin").classList.remove("on"); }
+      $("spin").onclick = () => { st.spin = !st.spin; $("spin").classList.toggle("on", st.spin); };
+      $("reset").onclick = () => { select(null); cam.goal = { ...home }; cam.pitch = 0.35; };
+      $("k-with").onclick = () => { st.with = !st.with || !st.against; $("k-with").classList.toggle("on", st.with); side(); };
+      $("k-against").onclick = () => { st.against = !st.against || !st.with; $("k-against").classList.toggle("on", st.against); side(); };
+      $("least").onchange = e => { st.least = +e.target.value; if (st.sel && !shown(st.sel)) select(null); side(); };
+      $("find").addEventListener("change", e => {
+        const q = e.target.value.trim().toLowerCase();
+        const n = N.find(n => n.riotId.toLowerCase() === q) || N.find(n => n.riotId.toLowerCase().startsWith(q)) || N.find(n => n.riotId.toLowerCase().includes(q));
+        if (n) { if (!shown(n)) { st.least = 2; $("least").value = "2"; setT(lastDay); } select(n); e.target.blur(); }
+      });
+
+      // ---- Timeline -------------------------------------------------------------------------------------------
+      const tIn = $("t");
+      function setT(T) {
+        st.T = T; tIn.value = T;
+        const people = outsiders.filter(n => n.first <= T).length;
+        $("when").textContent = T >= lastDay ? `Today · ${people} people` : `${dateOf(T)} · ${people} people`;
+        side();
+      }
+      tIn.oninput = () => { pause(); setT(+tIn.value); };
+      function pause() { clearInterval(st.playing); st.playing = null; $("play").textContent = "▶ Grow"; }
+      $("play").onclick = () => {
+        if (st.playing) return pause();
+        if (st.T >= lastDay) setT(0);
+        $("play").textContent = "❚❚ Pause";
+        st.playing = setInterval(() => { if (st.T >= lastDay) return pause(); setT(st.T + 1); }, Math.max(120, 9000 / d.days));
+      };
+
+      // ---- Side panels ----------------------------------------------------------------------------------------
+      const row = (n, label, val, hue) => `<button class="row" data-id="${n.id}"><span class="dot" style="background:${hue || (n.ace ? n.hue : n.orbit.hue)}"></span>
+        <span class="nm">${label}</span><span class="n">${val}</span></button>`;
+      function side() {
+        const live = links.filter(L => shown(L.a) && shown(L.b)).map(L => ({ L, w: count(L.w, st.T), x: count(L.x, st.T) }))
+          .filter(o => (st.with && o.w) || (st.against && o.x));
+        const top = live.map(o => ({ ...o, v: (st.with ? o.w : 0) + (st.against ? o.x : 0) })).sort((a, b) => b.v - a.v).slice(0, 8);
+        $("strong").innerHTML = top.length ? top.map(o => row(o.L.a, `${esc(o.L.a.ace ? nick(o.L.a.riotId) : o.L.a.riotId.split("#")[0])} &amp; ${esc(o.L.b.ace ? nick(o.L.b.riotId) : o.L.b.riotId.split("#")[0])}`,
+          [st.with && o.w ? `${o.w} together` : "", st.against && o.x ? `${o.x} vs` : ""].filter(Boolean).join(" · "), o.L.mm ? "#fde68a" : null)).join("") : `<p class="none">Nothing yet.</p>`;
+        $("orbits").innerHTML = members.filter(shown).map(m => ({ m, c: outsiders.filter(n => n.orbit === m && shown(n)).length }))
+          .sort((a, b) => b.c - a.c).map(({ m, c }) => row(m, esc(nick(m.riotId)), plural(c, "person"))).join("") || `<p class="none">Nobody yet.</p>`;
+        const cs = crews.map(c => ({ c, p: c.people.filter(shown) })).filter(o => o.p.length >= 2).slice(0, 8);
+        $("crews").innerHTML = cs.length ? cs.map(({ c, p }) => row(p[0], esc(p.slice(0, 3).map(n => n.riotId.split("#")[0]).join(", ") + (p.length > 3 ? ` +${p.length - 3}` : "")),
+          `${p.length} · ${esc(nick(c.home.riotId))}`)).join("") : `<p class="none">No crews ${st.least > 2 ? "at this filter" : "yet"}.</p>`;
+        spark();
+        if (st.sel) who(st.sel);
+      }
+      document.querySelector(".side").addEventListener("click", e => {
+        const b = e.target.closest(".row[data-id]");
+        if (b) select(byId.get(+b.dataset.id));
+        if (e.target.closest(".x")) select(null);
+      });
+
+      // people met per day, cumulative, with today's slider position
+      const firsts = new Array(d.days).fill(0); outsiders.forEach(n => firsts[n.first]++);
+      const cum = []; firsts.reduce((s, v, i) => (cum[i] = s + v), 0);
+      function spark() {
+        const c = $("spark"), w = c.clientWidth, h = c.clientHeight, r = Math.min(2, devicePixelRatio || 1);
+        c.width = w * r; c.height = h * r;
+        const g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0);
+        const max = cum[cum.length - 1] || 1, X = i => 4 + i / Math.max(1, lastDay) * (w - 8), Y = v => h - 4 - v / max * (h - 12);
+        g.beginPath(); cum.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)));
+        g.strokeStyle = "#4b5563"; g.lineWidth = 1.5; g.stroke();
+        g.beginPath(); cum.slice(0, st.T + 1).forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)));
+        g.strokeStyle = "#a78bfa"; g.lineWidth = 2; g.stroke();
+        g.fillStyle = "#c4b5fd"; g.beginPath(); g.arc(X(st.T), Y(cum[st.T]), 3.5, 0, Math.PI * 2); g.fill();
+        const week = cum[st.T] - (cum[Math.max(0, st.T - 7)] || 0);
+        const busiest = firsts.indexOf(Math.max(...firsts));
+        $("growth").textContent = `${cum[st.T]} people by ${st.T >= lastDay ? "today" : dateOf(st.T)}, ${week} new in the week before. ` +
+          `Most new faces in one day: ${firsts[busiest]} on ${dateOf(busiest)}.`;
+      }
+
+      function who(n) {
+        const box = $("who"); box.hidden = false;
+        const ls = n.adj.map(L => ({ o: other(L, n), w: count(L.w, st.T), x: count(L.x, st.T), L }))
+          .filter(o => shown(o.o) && ((st.with && o.w) || (st.against && o.x)))
+          .sort((a, b) => (b.w + b.x) - (a.w + a.x));
+        const bridge = n.bridge != null ? byId.get(n.bridge) : null;
+        let stats;
+        if (n.ace) {
+          const tm = ls.filter(o => o.o.ace), wins = tm.reduce((s, o) => s + o.L.wins, 0);
+          stats = `<span>Games saved</span><b>${n.games}</b>
+            <span>People met (2+ games)</span><b>${ls.filter(o => !o.o.ace).length}</b>
+            <span>In their orbit</span><b>${outsiders.filter(o => o.orbit === n && shown(o)).length}</b>
+            <span>First game tracked</span><b>${dateOf(n.first)}</b>
+            ${bridge ? `<span>First queued with</span><b>${esc(nick(bridge.riotId))}</b>` : ""}`;
+        } else {
+          stats = `<span>Games with ACE in them</span><b>${n.games}</b>
+            <span>Teamed up with us</span><b class="g">${n.with.games ? wl(n.with) : "never"}</b>
+            <span>Against us (ACE's result)</span><b class="r">${n.against.games ? wl(n.against) : "never"}</b>
+            <span>First seen</span><b>${dateOf(n.first)}</b><span>Last seen</span><b>${dateOf(n.last)}</b>
+            ${bridge ? `<span>Brought in by</span><b>${esc(nick(bridge.riotId))}</b>` : `<span>Brought in by</span><b>only met us as an enemy</b>`}
+            ${n.crew ? `<span>Crew</span><b>${n.crew.people.length} people</b>` : ""}`;
+        }
+        box.innerHTML = `<button class="x" title="Close">×</button><h3>${esc(n.ace ? nick(n.riotId) : n.riotId)}</h3>
+          <span class="tag ${n.ace ? "ace" : ""}">${n.ace ? "ACE" : `${esc(nick(n.orbit.riotId))}'s orbit`}</span>
+          <div class="kv">${stats}</div>
+          <h2>LINKS <small>${ls.length}</small></h2>
+          <div class="rows">${ls.slice(0, 8).map(o => row(o.o, esc(o.o.ace ? nick(o.o.riotId) : o.o.riotId),
+            [st.with && o.w ? `${o.w} together` : "", st.against && o.x ? `${o.x} vs` : ""].filter(Boolean).join(" · "))).join("") || `<p class="none">No links at this date.</p>`}</div>
+          <div class="links">${n.ace ? `<a href="../#player/${encodeURIComponent(n.riotId)}">Profile</a><a href="../stats/#${encodeURIComponent(n.member || "")}/overview">Stats</a>`
+            : banner.hidden ? `<a href="../played-with/?riotId=${encodeURIComponent(n.riotId)}">Every game they played with or against us →</a>` : ""}</div>`;
+      }
+      function select(n, fly = true) {
+        st.sel = n || null;
+        if (!n) { $("who").hidden = true; return; }
+        who(n);
+        if (fly) cam.goal = { cx: n.x, cy: n.y, cz: n.z, dist: home.dist * (n.ace ? 0.7 : 0.55) };
+        stopSpin();
+        if (innerWidth <= 980) $("who").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      // ---- Loop -----------------------------------------------------------------------------------------------
+      let last = performance.now();
+      function frame(now) {
+        const dt = Math.min(50, now - last); last = now;
+        if (alpha > 0.002) for (let i = 0; i < 3; i++) tick();
+        if (st.spin) cam.yaw += dt * 0.00012;
+        if (cam.goal) {
+          const g = cam.goal, e = 1 - Math.pow(0.004, dt / 1000);
+          cam.cx += (g.cx - cam.cx) * e; cam.cy += (g.cy - cam.cy) * e; cam.cz += (g.cz - cam.cz) * e; cam.dist += (g.dist - cam.dist) * e;
+          if (Math.abs(g.dist - cam.dist) < 1 && Math.hypot(g.cx - cam.cx, g.cy - cam.cy, g.cz - cam.cz) < 1) cam.goal = null;
+        }
+        if (!document.hidden) draw();
+        requestAnimationFrame(frame);
+      }
+      setT(lastDay);
+      const pick = params.get("who");
+      if (pick) { const n = N.find(n => n.riotId.toLowerCase() === pick.toLowerCase()); if (n) setTimeout(() => select(n), 1500); }
+      requestAnimationFrame(frame);
+    }
+
+    load().then(start);
+  })();
+</script>
+</body>
+</html>
