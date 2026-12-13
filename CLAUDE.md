@@ -23,7 +23,7 @@ not in this repo. When it's offline pages say so; the home page falls back to ty
 | Path | URL | What it is | Data it reads |
 | --- | --- | --- | --- |
 | `index.html` | aceclan.lol | Home and public landing page: hero + live game banner, player cards (`const players = [` list, ~line 1237), Ladder (League solo/duo + Valorant), Recent games feed, By the numbers totals, player profiles (`#player/<id>`), game scoreboards (`#match/<id>`), tier list maker, Apply form, visitor counter | `/players`, `/player/<id>`, `/live`, `/v1/stats`, `/v1/deadlock`; forms + visit count via the relay |
-| `stats/` | /stats | Clan stats: records, leaderboards, tabs (`TABS` ~line 286: Overview, Games, What wins games, Champions, Builds & runes, Laning & leads, Jungle & support, Fighting, Objectives & vision, Teamwork & comms, Form & habits, Ranked/challenges/mastery, Highlights, #yearinlol), replays (`#replay/<match>`), games list (`#<member>/games`), champion pages (`#<member>/champ/<key>`), compare (`#compare/<a>/<b>`), Arena view | `/v1/members`, `/v1/members/<id>/stats`, `/v1/stats`, `/v1/matches/...`, `/v1/compare/...`; when the PC is off, the relay's hourly copy (`/snapshot/<group>`) with an "as of" note |
+| `stats/` | /stats | Clan stats: records, leaderboards, tabs (`TABS` ~line 286: Overview, Games, What wins games, Champions, Builds & runes, Laning & leads, Jungle & support, Fighting, Objectives & vision, Teamwork & comms, Form & habits, Ranked/challenges/mastery, Highlights, #yearinlol), replays (`#replay/<match>`), games list (`#<member>/games`), champion pages (`#<member>/champ/<key>`), compare (`#compare/<a>/<b>`), Riot Challenges board (`#challenges`), season finish predictions, Arena view | `/v1/members`, `/v1/members/<id>/stats`, `/v1/stats`, `/v1/matches/...`, `/v1/compare/...`; when the PC is off, the relay's hourly copy (`/snapshot/<group>`) with an "as of" note |
 | `combos/` | /combos | Duos & squads win rates | `/combos` |
 | `played-with/` | /played-with | Any player's games with or against ACE | `/v1/played-with`, `/v1/played-with/regulars` |
 | `web/` | /web | The ACE web: 3D canvas map of everyone ACE played with (orbits, crews, strongest links, Grow replay); `web/sample.json` = made-up data, only via `?sample` or the offline button | `/v1/played-with/web` (route in played_with.py) |
@@ -37,6 +37,7 @@ not in this repo. When it's offline pages say so; the home page falls back to ty
 | `download/` | /download | Unlisted downloads (keep `noindex`): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json` (deprecated app), Hypixel mod (reads hypixel.aceclan.lol/mod/latest.json) | static files |
 | `downloads/` | /downloads | Redirect to /download | |
 | `relay/worker.js` | not served | Cloudflare Worker "ace-relay": forwards tier lists + applications to Discord webhooks (Worker secrets), visit count + rate limits in KV `STATS`, hourly stats copy (cron `0 * * * *` reads riot `/v1/snapshot`, PC file `clan_snapshot.py`; served at `/snapshot/<group>`). Changes need pasting into Cloudflare by the person | |
+| `shared/ace.css`, `shared/fonts/` | every page | Shared "matte game night" tokens and fonts (same as the games and Hypixel sites); load before a page's own style | |
 | `CNAME` | | GitHub Pages custom domain | |
 
 ## How other things land here
