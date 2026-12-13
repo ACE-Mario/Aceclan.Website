@@ -26,6 +26,7 @@ not in this repo. When it's offline pages say so; the home page falls back to ty
 | `stats/` | /stats | Clan stats: records, leaderboards, tabs (`TABS` ~line 286: Overview, Games, What wins games, Champions, Builds & runes, Laning & leads, Jungle & support, Fighting, Objectives & vision, Teamwork & comms, Form & habits, Ranked/challenges/mastery, Highlights, #yearinlol), replays (`#replay/<match>`), games list (`#<member>/games`), champion pages (`#<member>/champ/<key>`), compare (`#compare/<a>/<b>`), Arena view | `/v1/members`, `/v1/members/<id>/stats`, `/v1/stats`, `/v1/matches/...`, `/v1/compare/...` |
 | `combos/` | /combos | Duos & squads win rates | `/combos` |
 | `played-with/` | /played-with | Any player's games with or against ACE | `/v1/played-with`, `/v1/played-with/regulars` |
+| `web/` | /web | The ACE web: 3D canvas map of everyone ACE played with (orbits, crews, strongest links, Grow replay); `web/sample.json` = made-up data, only via `?sample` or the offline button | `/v1/played-with/web` (route in played_with.py) |
 | `deadlock/` | /deadlock | Deadlock ranks, heroes, games together, recent matches (Steam ids in the API's `data\deadlock.json`) | `/v1/deadlock` |
 | `download/` | /download | Unlisted downloads (keep `noindex`): ACE Overlay exe + `overlay.json`, ACE Remote apk + `remote-app.json` (deprecated app), Hypixel mod (reads hypixel.aceclan.lol/mod/latest.json) | static files |
 | `downloads/` | /downloads | Redirect to /download | |
