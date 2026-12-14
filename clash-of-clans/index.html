@@ -427,7 +427,7 @@
         <h2>SPELLS <small>${maxed(a.spells)}%</small></h2>${unitGrid(a.spells)}
         ${a.sieges?.length ? `<h2>SIEGE MACHINES</h2>${unitGrid(a.sieges)}` : ""}
         ${a.pets?.length ? `<h2>PETS</h2>${unitGrid(a.pets)}` : ""}
-        ${a.superTroops?.length ? `<h2>SUPER TROOPS <small>unlocked</small></h2>${unitGrid(a.superTroops)}` : ""}
+        ${a.superTroops?.length ? `<h2>SUPER TROOPS <small>boosted right now</small></h2>${unitGrid(a.superTroops)}` : ""}
         ${a.raids?.length ? `<h2>RAID WEEKENDS</h2><div class="card scroll"><table><thead><tr><th>Weekend</th><th>Gold looted</th><th>Attacks</th></tr></thead><tbody>
           ${a.raids.map(r => `<tr><td>${day(r.start)} – ${day(r.end)}</td><td>${num(r.loot)}</td><td>${r.attacks} / ${r.limit}</td></tr>`).join("")}</tbody></table></div>` : ""}
         ${a.builderHall ? `<h2>BUILDER BASE <small>Builder Hall ${a.builderHall} · ${num(a.builderTrophies)} trophies</small></h2>${unitGrid([...(a.builderHeroes || []), ...(a.builderTroops || [])])}` : ""}`;
