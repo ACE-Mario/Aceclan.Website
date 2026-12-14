@@ -7,6 +7,6 @@
     { "id": "deadlock",       "on": true,  "name": "Deadlock",                                    "color": "#d4a24c", "path": "deadlock/" },
     { "id": "clash-royale",   "on": false, "name": "Clash Royale",                                "color": "#4a90e2", "path": "clash-royale/" },
     { "id": "clash-of-clans", "on": false, "name": "Clash of Clans",                              "color": "#f59e0b", "path": "clash-of-clans/" },
-    { "id": "chess",          "on": false, "name": "Chess",          "full": "Chess.com",         "color": "#7cb35b", "path": "chess/" }
+    { "id": "chess",          "on": true,  "name": "Chess",          "full": "Chess.com",         "color": "#7cb35b", "path": "chess/" }
   ]
 }
