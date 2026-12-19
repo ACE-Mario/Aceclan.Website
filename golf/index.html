@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">   <!-- unlisted: a personal tool, not a clan page -->
+<title>Highercombe Golf</title>
+<meta name="theme-color" content="#0b0b10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Highercombe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="../shared/ace.css?v=20261213a">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body, Manrope, system-ui, sans-serif);
+    display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+  /* top: which hole */
+  #top { display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
+    background: var(--surface-1); border-bottom: 1px solid var(--line); z-index: 5; }
+  .step { width: 46px; height: 46px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line);
+    font-size: 1.5rem; line-height: 1; flex: none; }
+  .step:active { background: var(--surface-3); }
+  #holebox { flex: 1; min-width: 0; text-align: center; }
+  #holename { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 1.9rem; line-height: 1; letter-spacing: 1px; }
+  #holeinfo { color: var(--muted); font-size: .82rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #auto { flex: none; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2);
+    font-weight: 700; font-size: .78rem; letter-spacing: .5px; color: var(--muted); }
+  #auto.on { color: var(--good-2, #6fd6a2); border-color: rgba(69, 197, 138, .45); background: rgba(69, 197, 138, .1); }
+
+  /* map */
+  #mapwrap { position: relative; flex: 1; min-height: 0; }
+  #map { position: absolute; inset: 0; background: #10130f; }
+  .leaflet-container { font-family: inherit; background: #10130f; }
+  .mapbtns { position: absolute; right: 10px; top: 10px; z-index: 500; display: flex; flex-direction: column; gap: 8px; }
+  .mapbtn { width: 46px; height: 46px; border-radius: 12px; background: rgba(20, 20, 27, .92); border: 1px solid var(--line-strong);
+    display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+  .mapbtn svg { width: 22px; height: 22px; stroke: var(--text); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mapbtn.on { border-color: var(--accent); background: rgba(40, 34, 84, .95); }
+  #status { position: absolute; left: 10px; top: 10px; z-index: 500; max-width: calc(100% - 76px); padding: 7px 11px; border-radius: 10px;
+    background: rgba(20, 20, 27, .92); border: 1px solid var(--line-strong); font-size: .8rem; color: var(--text-2);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+  #status.bad { border-color: rgba(255, 79, 94, .6); color: #ffc9ce; }
+  #status:empty { display: none; }
+  #measure { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 500; padding: 7px 12px; border-radius: 10px;
+    background: rgba(20, 20, 27, .94); border: 1px solid var(--gold); color: var(--gold); font-weight: 700; font-size: .9rem; white-space: nowrap; }
+  #measure[hidden] { display: none; }
+  #bar { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 600; padding: 10px; border-radius: 14px;
+    background: rgba(20, 20, 27, .96); border: 1px solid var(--accent); box-shadow: 0 6px 20px rgba(0, 0, 0, .55); }
+  #bar[hidden] { display: none; }
+  #bar p { font-size: .88rem; color: var(--text-2); margin-bottom: 8px; line-height: 1.35; }
+  #bar p b { color: var(--text); }
+  #bar .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  #bar button { flex: 1; min-height: 42px; padding: 0 10px; border-radius: 10px; background: var(--surface-3); border: 1px solid var(--line-strong); font-weight: 700; font-size: .85rem; white-space: nowrap; }
+  #bar button.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #bar button.go { background: rgba(69, 197, 138, .16); border-color: rgba(69, 197, 138, .5); color: var(--good-2, #6fd6a2); }
+  body.setup #measure { display: none; }
+  .holenum { background: none; border: 0; }
+  .holenum b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(11, 11, 16, .82);
+    border: 1.5px solid #fff; color: #fff; font: 700 12px/1 Manrope, sans-serif; }
+  .holenum.cur b { background: var(--accent); border-color: #fff; width: 26px; height: 26px; margin: -2px; font-size: 13px; }
+  .me { background: none; border: 0; }
+  .me i { display: block; width: 18px; height: 18px; border-radius: 50%; background: #3b9dff; border: 3px solid #fff;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .5); }
+  .me.stale i { background: #8f8da0; }
+  .flag { background: none; border: 0; font-size: 22px; line-height: 1; filter: drop-shadow(0 1px 2px #000); }
+
+  /* bottom: distances */
+  #bottom { background: var(--surface-1); border-top: 1px solid var(--line); padding: 10px 10px calc(env(safe-area-inset-bottom) + 10px); z-index: 5; }
+  #dist { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 8px; align-items: stretch; }
+  .d { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 8px 6px; text-align: center; }
+  .d small { display: block; color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .d b { display: block; font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 1.8rem; line-height: 1.05; }
+  .d.mid b { font-size: 2.9rem; color: var(--good-2, #6fd6a2); }
+  .d.mid { border-color: rgba(69, 197, 138, .35); }
+  .d b span { font-size: .45em; color: var(--muted); margin-left: 2px; font-family: inherit; }
+  #row2 { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  #score { display: flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 5px; }
+  #score button { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-3); font-size: 1.4rem; line-height: 1; }
+  #score div { min-width: 64px; text-align: center; }
+  #score small { display: block; color: var(--muted); font-size: .65rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  #score b { font-family: Rajdhani, sans-serif; font-size: 1.4rem; line-height: 1; }
+  #sum { flex: 1; min-width: 0; text-align: left; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 7px 12px; height: 52px; }
+  #sum small { display: block; color: var(--muted); font-size: .65rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  #sum b { font-size: .95rem; white-space: nowrap; }
+
+  /* sheets */
+  .sheet { position: fixed; inset: 0; z-index: 2000; background: rgba(5, 5, 9, .7); display: flex; align-items: flex-end; }
+  .sheet[hidden] { display: none; }
+  .sheet > div { width: 100%; max-height: 88%; overflow: auto; background: var(--surface-1); border-top: 1px solid var(--line-strong);
+    border-radius: 18px 18px 0 0; padding: 16px 14px calc(env(safe-area-inset-bottom) + 16px); user-select: text; }
+  .sheet h2 { font-family: Rajdhani, sans-serif; font-size: 1.4rem; letter-spacing: 1px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet h2 button { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); font-size: 1.2rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { padding: 7px 4px; text-align: center; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; }
+  tr.cur td { background: var(--accent-soft); }
+  tr.tot td { font-weight: 800; border-top: 1px solid var(--line-strong); }
+  td.u { color: var(--good-2, #6fd6a2); } td.o { color: #ff9aa3; }
+  .opt { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 13px 12px; margin-top: 8px; border-radius: 12px;
+    background: var(--surface-2); border: 1px solid var(--line); text-align: left; font-weight: 600; }
+  .opt span { color: var(--muted); font-weight: 500; font-size: .85rem; text-align: right; }
+  .opt.danger { color: #ff9aa3; }
+  .note { color: var(--muted); font-size: .82rem; margin-top: 12px; line-height: 1.5; }
+  .note a { color: var(--accent-2); }
+</style>
+</head>
+<body>
+
+<div id="top">
+  <button class="step" id="prev" aria-label="Previous hole">&#8249;</button>
+  <div id="holebox">
+    <div id="holename">Highercombe</div>
+    <div id="holeinfo">Loading the course...</div>
+  </div>
+  <button id="auto" class="on" aria-pressed="true">AUTO</button>
+  <button class="step" id="next" aria-label="Next hole">&#8250;</button>
+</div>
+
+<div id="mapwrap">
+  <div id="map"></div>
+  <div id="status"></div>
+  <div class="mapbtns">
+    <button class="mapbtn" id="bMe" aria-label="Follow me"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    <button class="mapbtn" id="bHole" aria-label="Show this hole"><svg viewBox="0 0 24 24"><path d="M6 21V4l10 4-10 4"/><path d="M4 21h10"/></svg></button>
+    <button class="mapbtn" id="bAll" aria-label="Show whole course"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="mapbtn" id="bMenu" aria-label="More"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </div>
+  <div id="measure" hidden></div>
+  <div id="bar" hidden></div>
+</div>
+
+<div id="bottom">
+  <div id="dist">
+    <div class="d"><small>From tee</small><b id="dF">--</b></div>
+    <div class="d mid"><small id="dMl">To the green</small><b id="dM">--</b></div>
+    <div class="d"><small>Hole</small><b id="dB">--</b></div>
+  </div>
+  <div id="row2">
+    <div id="score">
+      <button id="sMinus" aria-label="One less stroke">&minus;</button>
+      <div><small>Strokes</small><b id="sVal">-</b></div>
+      <button id="sPlus" aria-label="One more stroke">+</button>
+    </div>
+    <button id="sum"><small>Round</small><b id="sumTxt">Tap for scorecard</b></button>
+  </div>
+</div>
+
+<div class="sheet" id="cardSheet" hidden><div>
+  <h2>Scorecard <button data-close>&#10005;</button></h2>
+  <table id="card"></table>
+  <button class="opt danger" id="newRound">Start a new round <span>clears strokes and your walked trail</span></button>
+</div></div>
+
+<div class="sheet" id="menuSheet" hidden><div>
+  <h2>Highercombe Golf <button data-close>&#10005;</button></h2>
+  <button class="opt" id="oSetup">Set up holes <span id="oSetupV"></span></button>
+  <button class="opt" id="oShare">Copy my hole layout <span>to send or back up</span></button>
+  <button class="opt" id="oPaste">Paste a hole layout <span>from a copy</span></button>
+  <button class="opt" id="oLayer">Map picture <span id="oLayerV">Satellite</span></button>
+  <button class="opt" id="oPaths">Roads and paths <span id="oPathsV">Shown</span></button>
+  <button class="opt" id="oTrail">My walked trail <span id="oTrailV">Shown</span></button>
+  <button class="opt" id="oOffline">Save the map for no signal <span id="oOfflineV">Not saved yet</span></button>
+  <button class="opt" id="oDemo">Demo walk <span id="oDemoV">Off</span></button>
+  <p class="note" id="about"></p>
+</div></div>
+
+<script src="vendor/leaflet.js"></script>
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var LS = 'hc-golf.';
+function load(k, d) { try { var v = localStorage.getItem(LS + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+
+/* ---------- geometry (local metres around the course centre) ---------- */
+var LAT0 = 0, LON0 = 0, KX = 1, KY = 111320;
+function setOrigin(c) { LAT0 = c[0]; LON0 = c[1]; KX = 111320 * Math.cos(LAT0 * Math.PI / 180); }
+function xy(p) { return [(p[1] - LON0) * KX, (p[0] - LAT0) * KY]; }
+function ll(q) { return [LAT0 + q[1] / KY, LON0 + q[0] / KX]; }
+function dist(a, b) { var A = xy(a), B = xy(b); return Math.hypot(A[0] - B[0], A[1] - B[1]); }
+// nearest point on a polyline: {d: metres off the line, along: metres from its start, pt: [lat, lon]}
+function nearLine(p, line) {
+  var P = xy(p), best = { d: Infinity, along: 0, pt: line[0] }, run = 0;
+  for (var i = 0; i < line.length - 1; i++) {
+    var A = xy(line[i]), B = xy(line[i + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy, L = Math.sqrt(L2);
+    var t = L2 ? Math.max(0, Math.min(1, ((P[0] - A[0]) * dx + (P[1] - A[1]) * dy) / L2)) : 0;
+    var Q = [A[0] + t * dx, A[1] + t * dy], d = Math.hypot(P[0] - Q[0], P[1] - Q[1]);
+    if (d < best.d) best = { d: d, along: run + t * L, pt: ll(Q) };
+    run += L;
+  }
+  return best;
+}
+function lineLen(line) { var s = 0; for (var i = 1; i < line.length; i++) s += dist(line[i - 1], line[i]); return s; }
+function inPoly(p, poly) {
+  var P = xy(p), c = false;
+  for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    var A = xy(poly[i]), B = xy(poly[j]);
+    if ((A[1] > P[1]) !== (B[1] > P[1]) && P[0] < (B[0] - A[0]) * (P[1] - A[1]) / (B[1] - A[1]) + A[0]) c = !c;
+  }
+  return c;
+}
+function centroid(poly) { var x = 0, y = 0; poly.forEach(function (p) { x += p[0]; y += p[1]; }); return [x / poly.length, y / poly.length]; }
+
+/* ---------- state ---------- */
+var course = null, holes = [], map, layers = {}, meMarker, accCircle, trailLine, measureLine, pinMarker, nextGuide;
+var cur = load('hole', 0);            // index into holes
+var auto = load('auto', true);
+var follow = true, pos = null, lastFix = 0, pending = null, pendingN = 0;
+var strokes = load('strokes', {}), trail = load('trail', []), walked = load('walked', 0);
+var opt = load('opt', { layer: 'sat', paths: true, trail: true });
+var layout = load('layout', null);   // {holeNumber: {tee, bend, green}}: marked on this phone; starts from course.json
+var setup = false, target = 'tee';
+var demo = /[?&]demo\b/.test(location.search), demoTimer = null;
+
+/* ---------- map ---------- */
+var COL = { fairway: '#63b05b', green: '#9be37a', tee: '#d9e36b', bunker: '#ecd9a0', water: '#4aa3e0', rough: '#3f7d3c', wood: '#2c5a2b' };
+function buildMap() {
+  map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: .25, maxZoom: 21, minZoom: 13, tap: false });
+  map.attributionControl.setPrefix(false);
+  map.fitBounds(L.latLngBounds(allPoints()).pad(.05));
+  layers.sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    { maxNativeZoom: 19, maxZoom: 21, attribution: 'Imagery &copy; Esri, Maxar &middot; course &copy; OpenStreetMap' });
+  layers.osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; OpenStreetMap' });
+  layers.areas = L.layerGroup(); layers.paths = L.layerGroup(); layers.holes = L.layerGroup(); layers.nums = L.layerGroup();
+  (course.areas || []).forEach(function (a) {
+    var c = COL[a.t] || '#888';
+    L.polygon(a.p, { color: c, weight: 1.5, opacity: .9, fillColor: c, fillOpacity: a.t === 'green' ? .38 : a.t === 'fairway' || a.t === 'rough' || a.t === 'wood' ? .1 : .3, interactive: false }).addTo(layers.areas);
+  });
+  (course.paths || []).forEach(function (w) {
+    var road = w.t === 'road' || w.t === 'track';
+    if (road) { L.polyline(w.p, { color: '#e8e2d2', weight: 2, opacity: .55, interactive: false }).addTo(layers.paths); return; }
+    L.polyline(w.p, { color: '#1a1410', weight: 5, opacity: .55, interactive: false }).addTo(layers.paths);
+    L.polyline(w.p, { color: '#ffcf7a', weight: 2.5, opacity: .95, dashArray: '2 7', lineCap: 'round', interactive: false }).addTo(layers.paths);
+  });
+  if (course.boundary) L.polygon(course.boundary, { color: '#fff', weight: 1.5, opacity: .45, fill: false, dashArray: '2 6', interactive: false }).addTo(layers.areas);
+  holes.forEach(function (h, i) {
+    h._line = L.polyline([], { color: '#fff', weight: 2, opacity: .55, dashArray: '6 8', interactive: false }).addTo(layers.holes);
+    h._num = L.marker(course.center, { icon: numIcon(h, false), keyboard: false }).on('click', function () { setHole(i, true); if (!setup) fitHole(); });
+    h._grn = L.circleMarker(course.center, { radius: 5, color: '#fff', weight: 1.5, fillColor: '#9be37a', fillOpacity: 1, interactive: false });
+    placeHole(h);
+  });
+  layers.areas.addTo(map); layers.holes.addTo(map); layers.nums.addTo(map);
+  nextGuide = L.polyline([], { color: '#8b7bff', weight: 3, opacity: .9, dashArray: '3 8', interactive: false }).addTo(map);
+  pinMarker = L.marker(course.center, { icon: L.divIcon({ className: 'flag', html: '&#9971;', iconSize: [24, 24], iconAnchor: [5, 22] }), interactive: false }).addTo(map);
+  trailLine = L.polyline(trail, { color: '#3b9dff', weight: 3, opacity: .8, interactive: false });
+  measureLine = L.polyline([], { color: '#e0b354', weight: 2.5, dashArray: '5 6', interactive: false }).addTo(map);
+  accCircle = L.circle(course.center, { radius: 1, color: '#3b9dff', weight: 1, fillOpacity: .12, interactive: false });
+  meMarker = L.marker(course.center, { icon: L.divIcon({ className: 'me', html: '<i></i>', iconSize: [24, 24], iconAnchor: [12, 12] }), interactive: false, zIndexOffset: 1000 });
+  map.on('dragstart', function () { follow = false; $('bMe').classList.remove('on'); });
+  map.on('click', function (e) { var p = [e.latlng.lat, e.latlng.lng]; if (setup) setupTap(p); else setMeasure(p); });
+  applyOpts();
+}
+// (re)build one hole from the marked tee / bend / green
+function placeHole(h) {
+  var m = (layout || {})[h.n] || {};
+  h.tee = m.tee || null; h.bend = m.bend || null; h.grn = m.green || null;
+  h.line = h.tee && h.grn ? (h.bend ? [h.tee, h.bend, h.grn] : [h.tee, h.grn]) : null;
+  h.pin = h.grn; h.len = h.line ? lineLen(h.line) : 0;
+  h._line.setLatLngs(h.line || []);
+  if (h.tee) h._num.setLatLng(h.tee).addTo(layers.nums); else layers.nums.removeLayer(h._num);
+  if (h.grn) h._grn.setLatLng(h.grn).addTo(layers.nums); else layers.nums.removeLayer(h._grn);
+}
+function mapped() { return holes.filter(function (h) { return h.line; }); }
+function numIcon(h, isCur) { return L.divIcon({ className: 'holenum' + (isCur ? ' cur' : ''), html: '<b>' + h.n + '</b>', iconSize: [22, 22], iconAnchor: [11, 11] }); }
+function allPoints() { var pts = (course.boundary || []).slice(); holes.forEach(function (h) { if (h.line) pts = pts.concat(h.line); }); return pts.length ? pts : [course.center]; }
+function applyOpts() {
+  var sat = opt.layer !== 'osm';
+  if (sat) { map.removeLayer(layers.osm); layers.sat.addTo(map); } else { map.removeLayer(layers.sat); layers.osm.addTo(map); }
+  if (opt.paths) layers.paths.addTo(map); else map.removeLayer(layers.paths);
+  if (opt.trail) trailLine.addTo(map); else map.removeLayer(trailLine);
+  $('oLayerV').textContent = sat ? 'Satellite' : 'Street map';
+  $('oPathsV').textContent = opt.paths ? 'Shown' : 'Hidden';
+  $('oTrailV').textContent = opt.trail ? 'Shown' : 'Hidden';
+  save('opt', opt);
+}
+function fitHole() {
+  var h = holes[cur]; if (!h || !h.line) return;
+  follow = false; $('bMe').classList.remove('on');
+  var pts = h.line.slice();
+  if (pos && nearLine(pos, h.line).d < 120) pts.push(pos);
+  map.fitBounds(L.latLngBounds(pts).pad(.18), { animate: true });
+}
+
+/* ---------- which hole am I on ---------- */
+// Nearest hole line wins, but the hole you're on (and the one after it) get a head start so a
+// neighbouring fairway doesn't steal you, and a change has to hold for a few fixes in a row.
+function pickHole(p) {
+  var best = -1, bestD = Infinity, d = [];
+  holes.forEach(function (h, i) {
+    if (!h.line) return;
+    var x = nearLine(p, h.line).d;
+    if (dist(p, h.grn) < 10) x = -30;                           // standing on a green settles it
+    if (dist(p, h.tee) < 12) x = Math.min(x, -20);              // so does standing on a tee
+    if (i === cur) x -= 18; else if (i === (cur + 1) % holes.length) x -= 8;
+    d[i] = x; if (x < bestD) { bestD = x; best = i; }
+  });
+  return { i: best, d: bestD, raw: best < 0 ? Infinity : nearLine(p, holes[best].line).d };
+}
+function autoHole(p) {
+  var pk = pickHole(p);
+  if (pk.i < 0 || pk.raw > 150) { pending = null; return; }      // off the course: leave it alone
+  if (pk.i === cur) { pending = null; pendingN = 0; return; }
+  if (pending === pk.i) pendingN++; else { pending = pk.i; pendingN = 1; }
+  if (pendingN >= 3) { pending = null; pendingN = 0; setHole(pk.i, false); }
+}
+function setHole(i, manual) {
+  cur = (i + holes.length) % holes.length; save('hole', cur);
+  if (manual && auto) { auto = false; save('auto', auto); }
+  render();
+}
+
+/* ---------- drawing ---------- */
+function m(v) { return v == null ? '--' : Math.round(v) + '<span>m</span>'; }
+function render() {
+  var h = holes[cur]; if (!h) return;
+  $('auto').classList.toggle('on', auto); $('auto').setAttribute('aria-pressed', auto);
+  $('holename').textContent = 'Hole ' + h.n;
+  var bits = []; if (h.par) bits.push('Par ' + h.par); bits.push(h.line ? Math.round(h.len) + ' m' : 'not marked yet'); if (h.hcp) bits.push('Index ' + h.hcp);
+  $('holeinfo').textContent = bits.join('  ·  ');
+  holes.forEach(function (x, i) {
+    x._line.setStyle(i === cur ? { color: '#8b7bff', weight: 3.5, opacity: 1, dashArray: null } : { color: '#fff', weight: 2, opacity: .5, dashArray: '6 8' });
+    x._num.setIcon(numIcon(x, i === cur)); x._num.setZIndexOffset(i === cur ? 500 : 0);
+  });
+  if (h.grn) pinMarker.setLatLng(h.grn).addTo(map); else map.removeLayer(pinMarker);
+  var nx = holes[cur + 1];
+  nextGuide.setLatLngs(h.grn && nx && nx.tee ? [h.grn, nx.tee] : []);
+  var dm = pos && h.grn ? dist(pos, h.grn) : null, dt = pos && h.tee ? dist(pos, h.tee) : null;
+  $('dM').innerHTML = m(dm); $('dF').innerHTML = m(dt); $('dB').innerHTML = m(h.line ? h.len : null);
+  $('dMl').textContent = dm != null && dm < 8 ? 'At the flag' : 'To the green';
+  var s = strokes[h.n]; $('sVal').textContent = s ? s : '-';
+  var tot = 0, par = 0, played = 0;
+  holes.forEach(function (x) { if (strokes[x.n]) { tot += strokes[x.n]; par += x.par || 0; played++; } });
+  var diff = tot - par;
+  $('sumTxt').textContent = played ? tot + ' after ' + played + (par ? '  (' + (diff > 0 ? '+' + diff : diff === 0 ? 'E' : diff) + ')' : '') + (walked > 50 ? '  ·  ' + (walked / 1000).toFixed(1) + ' km' : '')
+    : walked > 50 ? 'Walked ' + (walked / 1000).toFixed(1) + ' km' : 'Tap for scorecard';
+  $('oSetupV').textContent = mapped().length + ' of ' + holes.length + ' marked';
+  drawBar(); drawMeasure();
+}
+
+/* ---------- marking the holes (nobody has mapped Highercombe's holes, so the app learns them) ---------- */
+// Two ways: "Set up holes" (tap the tee, then the green, on the satellite picture) or, out on the course,
+// the "Tee is here" / "Flag is here" buttons that use where you're standing.
+function mark(what, p) {
+  var h = holes[cur]; layout = layout || {};
+  var mk = layout[h.n] || (layout[h.n] = {});
+  mk[what] = [+p[0].toFixed(6), +p[1].toFixed(6)];
+  save('layout', layout); placeHole(h);
+}
+function here(what) {
+  if (!pos || Date.now() - lastFix > 15000) return setStatus('No GPS fix yet, so I can\'t mark where you are.', true);
+  mark(what, pos); render();
+}
+function drawBar() {
+  var h = holes[cur], bar = $('bar'), html = '';
+  document.body.classList.toggle('setup', setup);
+  if (setup) {
+    html = '<p><b>Hole ' + h.n + ':</b> tap the map where the <b>' + (target === 'tee' ? 'tee' : target === 'green' ? 'green' : 'bend in the fairway') + '</b> is. ' +
+      (target === 'bend' ? 'Only for doglegs.' : 'Zoom in for a careful tap.') + '</p><div class="row">' +
+      '<button data-t="tee" class="' + (target === 'tee' ? 'sel' : '') + '">Tee' + (h.tee ? ' ✓' : '') + '</button>' +
+      '<button data-t="bend" class="' + (target === 'bend' ? 'sel' : '') + '">Bend' + (h.bend ? ' ✓' : '') + '</button>' +
+      '<button data-t="green" class="' + (target === 'green' ? 'sel' : '') + '">Green' + (h.grn ? ' ✓' : '') + '</button>' +
+      '<button data-a="clear">Clear</button><button data-a="done" class="go">Done</button></div>';
+  } else if (!h.line) {
+    html = '<p><b>Hole ' + h.n + ' isn\'t marked yet.</b> Stand on the spot and tap, or set it up on the map.</p><div class="row">' +
+      '<button data-a="teehere" class="' + (h.tee ? '' : 'go') + '">Tee is here' + (h.tee ? ' ✓' : '') + '</button>' +
+      '<button data-a="flaghere" class="' + (h.tee && !h.grn ? 'go' : '') + '">Flag is here' + (h.grn ? ' ✓' : '') + '</button>' +
+      '<button data-a="setup">On the map</button></div>';
+  }
+  bar.innerHTML = html; bar.hidden = !html;
+}
+$('bar').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  var a = b.getAttribute('data-a'), t = b.getAttribute('data-t'), h = holes[cur];
+  if (t) target = t;
+  else if (a === 'teehere') here('tee');
+  else if (a === 'flaghere') here('green');
+  else if (a === 'setup') startSetup();
+  else if (a === 'done') { setup = false; setStatus(''); }
+  else if (a === 'clear') { if (layout) delete layout[h.n]; save('layout', layout); placeHole(h); target = 'tee'; }
+  render();
+});
+function startSetup() {
+  setup = true; follow = false; $('bMe').classList.remove('on'); measurePt = null;
+  target = holes[cur].tee && !holes[cur].grn ? 'green' : 'tee';
+  if (opt.layer === 'osm') { opt.layer = 'sat'; applyOpts(); }
+  setStatus('Setting up holes. Use the arrows to pick a hole.'); render();
+}
+function setupTap(p) {
+  mark(target, p);
+  if (target === 'tee') target = 'green';
+  else if (target === 'green') { target = 'tee'; if (cur < holes.length - 1) { cur++; save('hole', cur); if (holes[cur].line) target = 'tee'; } }
+  else target = 'green';
+  render();
+}
+function setStatus(t, bad) { $('status').textContent = t || ''; $('status').classList.toggle('bad', !!bad); }
+var measurePt = null;
+function setMeasure(p) { measurePt = p; drawMeasure(); }
+function drawMeasure() {
+  if (!measurePt || setup) { measureLine.setLatLngs([]); $('measure').hidden = true; return; }
+  var g = holes[cur].grn, pts = [], t = [];
+  if (pos) { pts.push(pos); t.push(Math.round(dist(pos, measurePt)) + ' m to there'); }
+  pts.push(measurePt);
+  if (g) { pts.push(g); t.push((pos ? 'then ' : 'From there ') + Math.round(dist(measurePt, g)) + ' m to the green'); }
+  if (!t.length) { measurePt = null; return drawMeasure(); }
+  measureLine.setLatLngs(pts); $('measure').textContent = t.join(', ') + '  ✕'; $('measure').hidden = false;
+}
+function renderCard() {
+  var rows = '<tr><th>Hole</th><th>Par</th><th>Metres</th><th>Strokes</th><th>+/-</th></tr>', tp = 0, tl = 0, ts = 0, tpp = 0;
+  holes.forEach(function (h, i) {
+    var s = strokes[h.n], d = s && h.par ? s - h.par : null;
+    tp += h.par || 0; tl += h.len; if (s) { ts += s; tpp += h.par || 0; }
+    rows += '<tr class="' + (i === cur ? 'cur' : '') + '"><td>' + h.n + '</td><td>' + (h.par || '-') + '</td><td>' + (h.line ? Math.round(h.len) : '-') + '</td><td>' + (s || '-') +
+      '</td><td class="' + (d < 0 ? 'u' : d > 0 ? 'o' : '') + '">' + (d == null ? '' : d > 0 ? '+' + d : d === 0 ? 'E' : d) + '</td></tr>';
+  });
+  var td = ts - tpp;
+  rows += '<tr class="tot"><td>All</td><td>' + (tp || '-') + '</td><td>' + Math.round(tl) + '</td><td>' + (ts || '-') + '</td><td>' + (ts && tpp ? (td > 0 ? '+' + td : td === 0 ? 'E' : td) : '') + '</td></tr>';
+  $('card').innerHTML = rows;
+}
+
+/* ---------- GPS ---------- */
+function onFix(lat, lon, acc) {
+  var p = [lat, lon], first = !pos;
+  if (acc > 60 && pos) { setStatus('Weak GPS (within ' + Math.round(acc) + ' m)', true); return; }
+  if (pos && acc <= 25) {
+    var step = dist(pos, p);
+    if (step > 3 && step < 200) { walked += step; trail.push([+lat.toFixed(6), +lon.toFixed(6)]); if (trail.length > 6000) trail.splice(0, 500);
+      trailLine.addLatLng(p); if (trail.length % 5 === 0) { save('trail', trail); save('walked', Math.round(walked)); } }
+    else if (step <= 3 && !first) { /* standing still: keep the dot steady */ p = pos; }
+  }
+  pos = p; lastFix = Date.now();
+  meMarker.setLatLng(p).addTo(map); accCircle.setLatLng(p).setRadius(Math.max(acc, 2)).addTo(map);
+  meMarker.getElement() && meMarker.getElement().classList.remove('stale');
+  var far = dist(p, course.center) - (course.radius || 800);
+  if (far > 400) { if (!setup) setStatus('You are ' + (dist(p, course.clubhouse || course.center) / 1000).toFixed(1) + ' km from the clubhouse. Tracking starts when you are on the course.'); if (first) follow = false; }
+  else { if (!setup) setStatus(acc > 20 ? 'GPS within ' + Math.round(acc) + ' m' : ''); if (auto && !setup) autoHole(p); }
+  if (follow && far <= 400) map.setView(p, first ? Math.max(map.getZoom(), 17.5) : map.getZoom(), { animate: !first });
+  $('bMe').classList.toggle('on', follow);
+  render();
+}
+var watchId = null, wake = null;
+function startGps() {
+  if (demo) return startDemo();
+  if (!navigator.geolocation) return setStatus('This browser has no GPS.', true);
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  setStatus('Finding you...');
+  watchId = navigator.geolocation.watchPosition(function (g) { onFix(g.coords.latitude, g.coords.longitude, g.coords.accuracy || 10); },
+    function (e) { setStatus(e.code === 1 ? 'Location is blocked. Allow location for this page, then tap the target button.' : 'No GPS signal yet. Keep the phone in the open.', true); },
+    { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+function keepAwake() {
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {});
+}
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { keepAwake(); if (!demo) startGps(); } });
+setInterval(function () {
+  if (pos && Date.now() - lastFix > 20000) { var el = meMarker.getElement(); if (el) el.classList.add('stale'); setStatus('GPS lost, showing your last spot', true); }
+}, 5000);
+
+/* demo: walks every hole tee to green, then the gap to the next tee (add ?demo to the address) */
+function startDemo() {
+  if (demoTimer) return;
+  var route = []; mapped().forEach(function (h) { route = route.concat(h.line); });
+  if (route.length < 2) return setStatus('Mark at least one hole first, then the demo can walk it.', true);
+  var seg = 0, t = 0, speed = +(/[?&]speed=(\d+)/.exec(location.search) || [0, 12])[1];
+  setStatus('Demo walk (not your real position)');
+  demoTimer = setInterval(function () {
+    var a = route[seg], b = route[(seg + 1) % route.length], L = Math.max(dist(a, b), 1);
+    t += speed / L; while (t >= 1) { t -= 1; seg = (seg + 1) % route.length; a = route[seg]; b = route[(seg + 1) % route.length]; }
+    onFix(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 5);
+  }, 1000);
+  $('oDemoV').textContent = 'On';
+}
+function stopDemo() { clearInterval(demoTimer); demoTimer = null; demo = false; $('oDemoV').textContent = 'Off'; pos = null; startGps(); }
+
+/* ---------- saving map pictures for no signal ---------- */
+function tileXY(lat, lon, z) {
+  var n = Math.pow(2, z), r = lat * Math.PI / 180;
+  return [Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)];
+}
+function saveOffline() {
+  var b = L.latLngBounds(allPoints()).pad(.08), urls = [];
+  for (var z = 15; z <= 19; z++) {
+    var a = tileXY(b.getNorth(), b.getWest(), z), c = tileXY(b.getSouth(), b.getEast(), z);
+    for (var x = a[0]; x <= c[0]; x++) for (var y = a[1]; y <= c[1]; y++)
+      urls.push(L.Util.template(layers.sat._url, { z: z, x: x, y: y }));
+  }
+  var done = 0, bad = 0, i = 0, el = $('oOfflineV');
+  function next() {
+    if (i >= urls.length) return;
+    var u = urls[i++];
+    fetch(u, { mode: 'no-cors' }).then(function () { done++; }, function () { bad++; }).then(function () {
+      el.textContent = done + bad < urls.length ? 'Saving ' + Math.round((done + bad) / urls.length * 100) + '%' : bad ? 'Saved, ' + bad + ' pictures missed' : 'Saved';
+      if (done + bad >= urls.length && !bad) save('offline', Date.now());
+      next();
+    });
+  }
+  el.textContent = 'Saving 0%'; for (var k = 0; k < 6; k++) next();
+}
+
+/* ---------- buttons ---------- */
+function step(d) { setHole(cur + d, !setup); if (setup) target = holes[cur].tee && !holes[cur].grn ? 'green' : 'tee'; else fitHole(); render(); }
+$('prev').onclick = function () { step(-1); };
+$('next').onclick = function () { step(1); };
+$('auto').onclick = function () { auto = !auto; save('auto', auto); pending = null; if (auto && pos) { var pk = pickHole(pos); if (pk.i >= 0 && pk.raw < 150) setHole(pk.i, false); } render(); };
+$('bMe').onclick = function () {
+  follow = true; $('bMe').classList.add('on');
+  if (pos) map.setView(pos, Math.max(map.getZoom(), 17.5)); else startGps();
+  keepAwake();
+};
+$('bHole').onclick = fitHole;
+$('bAll').onclick = function () { follow = false; $('bMe').classList.remove('on'); map.fitBounds(L.latLngBounds(allPoints()).pad(.05)); };
+$('bMenu').onclick = function () { $('menuSheet').hidden = false; };
+$('sum').onclick = function () { renderCard(); $('cardSheet').hidden = false; };
+$('measure').onclick = function () { measurePt = null; drawMeasure(); };
+function bump(d) { var h = holes[cur], v = Math.max(0, (strokes[h.n] || 0) + d); if (v) strokes[h.n] = v; else delete strokes[h.n]; save('strokes', strokes); render(); }
+$('sPlus').onclick = function () { bump(1); }; $('sMinus').onclick = function () { bump(-1); };
+$('newRound').onclick = function () {
+  if (!confirm('Start a new round? This clears your strokes and walked trail.')) return;
+  strokes = {}; trail = []; walked = 0; save('strokes', strokes); save('trail', trail); save('walked', 0);
+  trailLine.setLatLngs([]); auto = true; save('auto', true); setHole(0, false); $('cardSheet').hidden = true;
+};
+$('oSetup').onclick = function () { $('menuSheet').hidden = true; startSetup(); };
+$('oShare').onclick = function () {
+  var t = JSON.stringify({ course: 'highercombe', layout: layout || {} });
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { alert('Copied. Paste it into a message to send or keep it.'); }, function () { prompt('Copy this:', t); });
+};
+$('oPaste').onclick = function () {
+  var t = prompt('Paste the hole layout here:'); if (!t) return;
+  try { var o = JSON.parse(t); if (!o.layout) throw 0; layout = o.layout; save('layout', layout); holes.forEach(placeHole); render(); alert('Layout loaded.'); }
+  catch (e) { alert('That doesn\'t look like a hole layout.'); }
+};
+$('oLayer').onclick = function () { opt.layer = opt.layer === 'osm' ? 'sat' : 'osm'; applyOpts(); };
+$('oPaths').onclick = function () { opt.paths = !opt.paths; applyOpts(); };
+$('oTrail').onclick = function () { opt.trail = !opt.trail; applyOpts(); };
+$('oOffline').onclick = saveOffline;
+$('oDemo').onclick = function () { if (demoTimer) stopDemo(); else { demo = true; pos = null; if (watchId != null) navigator.geolocation.clearWatch(watchId); startDemo(); } $('menuSheet').hidden = true; };
+Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (s) {
+  s.addEventListener('click', function (e) { if (e.target === s || e.target.hasAttribute('data-close')) s.hidden = true; });
+});
+
+/* ---------- start ---------- */
+fetch('course.json').then(function (r) { return r.json(); }).then(function (c) {
+  course = c; setOrigin(c.center);
+  if (!layout || !Object.keys(layout).length) layout = JSON.parse(JSON.stringify(c.layout || {}));   // the built-in marks, until you make your own
+  holes = c.holes.map(function (h) { return { n: h.n, par: h.par, hcp: h.hcp }; });
+  if (cur >= holes.length) cur = 0;
+  buildMap(); render();
+  if (load('offline', 0)) $('oOfflineV').textContent = 'Saved';
+  $('about').innerHTML = c.name + '. Distances are GPS, give or take a few metres. Tap the map to measure to any spot. ' +
+    'Tap a hole number to jump to it; AUTO follows you between the holes you have marked. Course outline &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' +
+    (c.updated ? ' (' + c.updated + ').' : '.');
+  startGps(); keepAwake();
+  window.hcGolf = { fix: onFix, state: function () { return { hole: holes[cur].n, auto: auto, pos: pos, walked: walked, layout: layout, setup: setup }; } };   // for tests
+}).catch(function (e) { $('holeinfo').textContent = 'Could not load the course. Check your signal and reload.'; console.error(e); });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
