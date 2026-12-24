@@ -37,6 +37,8 @@ not in this repo. When it's offline pages say so; the home page falls back to ty
 | `downloads/` | /downloads | Redirect to /download | |
 | `relay/worker.js` | not served | Cloudflare Worker "ace-relay": forwards tier lists + applications to Discord webhooks (Worker secrets), visit count + rate limits in KV `STATS`, hourly stats copy (cron `0 * * * *` reads riot `/v1/snapshot`, PC file `clan_snapshot.py`; served at `/snapshot/<group>`). Changes need pasting into Cloudflare by the person | |
 | `shared/ace.css`, `shared/fonts/` | every page | Shared "matte game night" tokens and fonts (same as the games and Hypixel sites); load before a page's own style | |
+| `404.html` | any missing address | GitHub Pages' not-found page: sends hand-typed links on (`/Stats` -> `/stats/`, `/player/<id>` -> `/#player/<id>`, `/clashofclans` -> `/clash-of-clans/`; list in its script) and otherwise offers Home / Stats / Players | |
+| `favicon.ico`, `apple-touch-icon.png`, `shared/ace-512.png` | every page | Site icon (browsers ask for `/favicon.ico` by themselves) and the link-preview picture in each page's `og:` tags (Discord embeds). New page: copy the `og:` block from a sibling | |
 | `CNAME` | | GitHub Pages custom domain | |
 
 ## How other things land here
