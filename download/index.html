@@ -38,6 +38,7 @@
   .get { display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 700;
     letter-spacing: 1px; padding: 12px 22px; border-radius: 10px; margin: 6px 0 14px; }
   .get:hover { background: var(--accent); }
+  .gets { display: flex; flex-wrap: wrap; gap: 0 10px; }
   .get small { font-weight: 400; opacity: 0.8; letter-spacing: 0; white-space: nowrap; }
   .note { background: var(--surface-1); border: 1px solid var(--edge-line); border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; color: var(--muted); }
   .note b { color: var(--text); }
@@ -115,7 +116,7 @@
     <img src="hypixel-mod.png" alt="ACE Hypixel mod icon">
     <div>
       <h2>Ace Clan Hypixel Mod</h2>
-      <div class="meta" id="mod-meta">Minecraft 26.2 · Fabric · client-side only</div>
+      <div class="meta" id="mod-meta">Fabric · client-side only</div>
       <p>SkyBlock drop trackers synced to Jerry on Discord, plus a storage viewer for your sacks, ender chest,
         backpacks and island chests.</p>
       <ul>
@@ -124,8 +125,8 @@
         <li>Craft plans, shard fusions, Trophy Fish, garden visitors and case-opening loot reveals.</li>
         <li>Tells you in game when there's a new version.</li>
       </ul>
-      <a class="get" id="mod-get" href="https://hypixel.aceclan.lol/mod/" download>⬇ Download the mod <small id="mod-size"></small></a>
-      <div class="note"><b>Needs Fabric and Fabric API</b> for Minecraft 26.2. Put the jar in your <code>mods</code> folder,
+      <div class="gets" id="mod-gets"><a class="get" id="mod-get" href="https://hypixel.aceclan.lol/mod/">⬇ Download the mod</a></div>
+      <div class="note"><b>Needs Fabric and Fabric API</b> for the same Minecraft version. Put the jar in your <code>mods</code> folder,
         then type <code>!jerry link</code> in the clan Discord to link it.
         <a href="https://hypixel.aceclan.lol/mod/">Full setup guide, every feature and the changelog</a>.</div>
     </div>
@@ -148,15 +149,21 @@
   // The mod lives on hypixel.aceclan.lol, where its own update check reads latest.json: use the same file,
   // so this always offers the newest jar without a second copy to keep in step.
   const MOD = "https://hypixel.aceclan.lol/mod/";
+  // One button per Minecraft version the mod is built for (latest.json "builds"; older files only have "file" = 26.2).
   fetch(MOD + "latest.json", { cache: "no-store" }).then(r => r.json()).then(d => {
-    const get = document.getElementById("mod-get");
-    get.href = MOD + encodeURIComponent(d.file);
-    get.setAttribute("download", d.file);
-    document.getElementById("mod-meta").textContent = `Version ${d.version} · Minecraft 26.2 · Fabric · client-side only`;
-    return fetch(get.href, { method: "HEAD" });
-  }).then(r => {
-    const n = +r.headers.get("content-length");
-    if (n) document.getElementById("mod-size").textContent = `${Math.round(n / 1024)} KB`;
+    if (!d.version || !d.file) return;
+    const builds = d.builds || { "26.2": { file: d.file } };
+    const mcs = Object.keys(builds).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const box = document.getElementById("mod-gets");
+    box.innerHTML = "";
+    for (const mc of mcs) {
+      const a = document.createElement("a");
+      a.className = "get";
+      a.href = MOD + encodeURIComponent(builds[mc].file);
+      a.textContent = `⬇ Minecraft ${mc}`;
+      box.appendChild(a);
+    }
+    document.getElementById("mod-meta").textContent = `Version ${d.version} · Minecraft ${mcs.join(", ")} · Fabric · client-side only`;
   }).catch(() => {});      // offline: the button still goes to the mod's own page
 </script>
 </body>
