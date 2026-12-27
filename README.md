@@ -32,3 +32,17 @@ New overlay version: the overlay's `publish.py` copies the exe and `overlay.json
 python -m http.server 8765
 ```
 Then open http://127.0.0.1:8765 (that origin is allowed by the relay, so the forms work locally too).
+
+### Browser check
+
+`tests/site_browsers.js` opens every page (and the main `#...` routes) in Chromium at desktop and phone size, with
+made-up data for the RIOT API, the relay and every other outside site (nothing real is called, forms never post to
+Discord). It reports page errors, broken text (`undefined`, `NaN`...), sideways scrolling and missing content, and
+saves screenshots in `/tmp/ace-site`.
+
+```bash
+python -m http.server 8791          # from the repo root, leave it running
+NODE_PATH=$(npm root -g) node tests/site_browsers.js            # PC "on"
+NODE_PATH=$(npm root -g) node tests/site_browsers.js --offline  # PC off (stats use the relay copy)
+NODE_PATH=$(npm root -g) node tests/site_browsers.js stats chess --only-phone   # just some pages
+```

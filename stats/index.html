@@ -209,7 +209,7 @@
   .yr-card p { color: var(--muted); font-size: 0.85rem; }
   .yr-card .ch .champ-pic { width: 34px; height: 34px; }
   .months { display: flex; align-items: flex-end; gap: 4px; height: 120px; }
-  .months div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 0.7rem; color: var(--muted-2); }
+  .months div { flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 0.7rem; color: var(--muted-2); }
   .months div i { width: 100%; background: var(--accent-deep); border-radius: 3px 3px 0 0; min-height: 2px; }
   .months div.top i { background: var(--accent-2); }
   /* Insights */
@@ -791,7 +791,7 @@
       const h = d.highlights;
       if (!h || !h.games) return coverage(d.coverage) + `<p class="st-empty">Highlights need the extra game details from Riot, which are still being fetched. Check back soon.</p>`;
       return `${coverage(d.coverage)}<p class="note">From ${n(h.games, 0)} games with Riot's full details</p>
-        <div class="tiles">${HL.map(([k, l, u]) => tile(l, n(h.totals[k], 0), `${u} · ${n(h.games ? h.totals[k] / h.games : 0, 2)} a game`)).join("")}
+        <div class="tiles">${HL.map(([k, l, u]) => tile(l, n(h.totals[k], 0), `${u} · ${n(h.games && h.totals[k] != null ? h.totals[k] / h.games : null, 2)} a game`)).join("")}
           ${tile("Biggest critical strike", n(h.biggestCrit, 0), "damage")}</div>`;
     }
 

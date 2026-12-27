@@ -245,7 +245,7 @@
     });
 
     // Regulars: a button per person; clicking one searches them (handled by the document click above).
-    fetch(`${RIOT}/v1/played-with/regulars`).then(r => r.json()).then(d => {
+    fetch(`${RIOT}/v1/played-with/regulars`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
       const box = document.getElementById("regs");
       if (!d.people || !d.people.length) { box.innerHTML = `<p class="msg">Nobody yet.</p>`; return; }
       box.innerHTML = d.people.map(p => {
