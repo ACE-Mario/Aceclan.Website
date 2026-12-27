@@ -183,6 +183,7 @@
     Win rates and averages leave out Deathmatch and Team Deathmatch. Not made or endorsed by Riot Games.</p>
 </main>
 
+<script src="/shared/copy.js?v=20261227"></script>
 <script src="match.js?v=20261227"></script>
 <script>
   // Valorant stats for ACE members, from the RIOT API's /v1/valorant (which reads HenrikDev in the background and saves every match).
@@ -253,7 +254,7 @@
     async function get(path, ttl = 2 * 60e3) {
       const key = "val:" + path;
       try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch {}
-      const r = await fetch(RIOT + path);
+      const r = await AceCopy.fetch(RIOT + path);   // the daily saved copy when the PC is off (shared/copy.js)
       if (!r.ok) throw new Error(`${r.status}`);
       const d = await r.json();
       try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}

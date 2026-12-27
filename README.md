@@ -22,7 +22,9 @@ self-contained `index.html` (its CSS and JS inside it).
 | `relay/worker.js` | not served | Cloudflare Worker (ace-relay) that forwards tier lists and applications to Discord, keeps the visit count, and keeps an hourly copy of the main stats (cron `0 * * * *`, from riot.aceclan.lol/v1/snapshot) that /stats shows when the clan PC is off. Changes here need redeploying in Cloudflare |
 
 Live data comes from the RIOT API on the clan PC (`riot.aceclan.lol`, or `localhost:5080` when the page is
-opened on localhost). When it's offline the pages say so and the home page keeps the typed-in ranks.
+opened on localhost). When it's offline the pages read the daily copy the PC uploads to the `stats-data` branch
+(`shared/copy.js`, uploaded by `G:\AceClan\tools\stats_copy.py` on the PC) and say how old it is; anything not in
+the copy says it needs the PC, and the home page keeps the typed-in ranks.
 
 New overlay version: the overlay's `publish.py` copies the exe and `overlay.json` into `download/`.
 
@@ -44,5 +46,6 @@ saves screenshots in `/tmp/ace-site`.
 python -m http.server 8791          # from the repo root, leave it running
 NODE_PATH=$(npm root -g) node tests/site_browsers.js            # PC "on"
 NODE_PATH=$(npm root -g) node tests/site_browsers.js --offline  # PC off (stats use the relay copy)
+NODE_PATH=$(npm root -g) node tests/site_browsers.js --copy     # PC and relay off, daily GitHub copy there
 NODE_PATH=$(npm root -g) node tests/site_browsers.js stats chess --only-phone   # just some pages
 ```

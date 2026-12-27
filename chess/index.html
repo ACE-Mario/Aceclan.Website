@@ -146,6 +146,7 @@
     rating history, openings and head-to-head come from each player's game archives (last 12 months unless you pick All time).</p>
 </main>
 
+<script src="/shared/copy.js?v=20261227"></script>
 <script>
   // Chess.com stats for ACE members. No PC part: the browser calls https://api.chess.com/pub directly (CORS is open, no key).
   // Who's on it: the players list from Jerry's Players tab (any entry with a Chess.com username), falling back to chess/players.json.
@@ -268,7 +269,7 @@
     // Tries PLAYER_SOURCES in order; an offline PC just falls through to players.json.
     async function loadPlayers() {
       for (const src of PLAYER_SOURCES) {
-        try { const r = await fetch(src, { cache: "no-cache" }); if (!r.ok) continue; const l = readPlayers(await r.json()); if (l.length) return l; } catch {}
+        try { const r = await AceCopy.fetch(src, { cache: "no-cache" }); if (!r.ok) continue; const l = readPlayers(await r.json()); if (l.length) return l; } catch {}
       }
       return [];
     }

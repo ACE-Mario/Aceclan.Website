@@ -122,6 +122,7 @@
   <div id="app"><p class="msg">Loading the web…</p></div>
 </main>
 
+<script src="/shared/copy.js?v=20261227"></script>
 <script>
   // The ACE web: every saved League game's ACE members and the people with them, drawn as a 3D graph on a plain canvas.
   // Data: the RIOT API's /v1/played-with/web (nodes = members + regular outsiders, links = the day of every shared game).
@@ -150,7 +151,7 @@
     async function load() {
       if (params.has("sample")) return sample();
       try {
-        const r = await fetch(`${RIOT}/v1/played-with/web`);
+        const r = await AceCopy.fetch(`${RIOT}/v1/played-with/web`);
         if (!r.ok) throw new Error(r.status);
         const d = await r.json();
         if (!d.nodes) throw new Error("bad");

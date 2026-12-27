@@ -16,6 +16,8 @@
 //   offline: true   the clan PC is "off": every RIOT API call answers 503, like the Cloudflare tunnel does when the PC
 //                   is down. The relay's hourly snapshot (/snapshot/<group>) still answers, so /stats shows its
 //                   "saved stats as of ..." copy, the way it does for real.
+//   copy: true      the daily saved copy on GitHub (stats-data branch, read by shared/copy.js) answers; off by default,
+//                   so --offline tests the pages' plain "offline" notes. relay: false = the relay has no hourly copy.
 //   games: "all-on" (default) serves games.json with every game switched on, so even switched-off games' pages are
 //                   tested. "real" serves the repo's games.json as it is (to test the "switched off" note).
 //
@@ -740,6 +742,35 @@ function snapshot(group) {
   return { at: NOW - 40 * 60, data: { at: NOW - 40 * 60, paths } };
 }
 
+// The daily saved copy the clan PC uploads to the stats-data branch (G:\AceClan\tools\stats_copy.py), read by
+// shared/copy.js from raw.githubusercontent.com when the PC is off. Same paths the PC job collects, answered from
+// the mock RIOT API; files are named by their place in the list (the real job uses a hash, the pages don't care).
+const COPY_HOST = "raw.githubusercontent.com", COPY_DIR = "/ACE-Mario/Aceclan.Website/stats-data/";
+function copyPaths() {
+  const ps = ["/players", "/v1/deadlock", "/v1/stats", "/v1/members", "/v1/challenges", "/combos", "/v1/played-with/regulars",
+    "/v1/played-with/web", "/v1/players", "/v1/valorant/rounds", "/v1/coc", "/v1/clashroyale"];
+  for (const h of homePlayers().filter(x => x.games.includes("league"))) ps.push("/player/" + encodeURIComponent(h.rid));
+  for (const mode of ["standard", "competitive", "unrated", "swiftplay", "all"]) ps.push(`/v1/valorant?mode=${mode}`);
+  for (const m of MEMBERS) {
+    for (const q of ["sr", "ranked", "normal", "aram", "all", "arena"]) {
+      ps.push(`/v1/members/${m.id}/stats?queue=${q}`, `/v1/members/${m.id}/games?queue=${q}&offset=0&limit=25`);
+      if (m.i === 0) ps.push(`/v1/stats?queue=${q}`);
+    }
+    ps.push(`/v1/members/${m.id}/projection`, `/v1/members/${m.id}/year`);
+    for (const mode of ["standard", "competitive", "unrated", "swiftplay", "all"]) ps.push(`/v1/valorant/${m.id}?mode=${mode}`);
+    ps.push(`/v1/valorant/rounds/${m.id}`, `/v1/deadlock/${m.id}`, `/v1/deadlock/builds/${m.id}`, `/v1/coc/${m.id}`, `/v1/clashroyale/${m.id}`);
+  }
+  return ps;
+}
+function copyFile(pathname) {
+  const ps = copyPaths();
+  if (pathname === COPY_DIR + "index.json") return { at: NOW - 9 * 3600, paths: Object.fromEntries(ps.map((x, i) => [x, `d/${i}.json`])) };
+  const m = pathname.match(/\/d\/(\d+)\.json$/);
+  if (!m || !ps[+m[1]]) return undefined;
+  const u = new URL("http://x" + ps[+m[1]]);
+  return riot(u.pathname, u.searchParams, "GET");
+}
+
 // ---- The router ----------------------------------------------------------------------------------------------
 // The RIOT API on the clan PC: path (+ query) -> answer. Returns undefined for a path the PC doesn't have (-> 404).
 function riot(p, q, method) {
@@ -804,7 +835,7 @@ const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers
 const json = (route, body, status = 200) => route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(body) });
 
 // Hooks every request of a Playwright browser context. base = the local static server the pages come from.
-async function route(context, { offline = false, games = "all-on", base = "http://localhost:8791" } = {}) {
+async function route(context, { offline = false, games = "all-on", base = "http://localhost:8791", copy = false, relay = true } = {}) {
   const log = { blocked: [], posted: [], riot: [] };
   const site = new URL(base).host;
   await context.route("**/*", async r => {
@@ -838,9 +869,14 @@ async function route(context, { offline = false, games = "all-on", base = "http:
     if (host === "127.0.0.1:8787" || host === "ace-relay.declangrigg7.workers.dev") {
       if (url.pathname === "/visits") return json(r, { count: 4242 });
       if (method === "POST") { log.posted.push({ path: url.pathname, body: req.postData() }); return json(r, { ok: true }); }
-      const sm = url.pathname.match(/^\/snapshot\/(.+)$/);
+      const sm = relay && url.pathname.match(/^\/snapshot\/(.+)$/);
       if (sm) { const s = snapshot(decodeURIComponent(sm[1])); return s ? json(r, s) : json(r, { error: "no copy" }, 404); }
       return json(r, { error: "Not found" }, 404);
+    }
+    // The daily copy on GitHub: only with copy: true (otherwise it "isn't there yet", like before the first upload).
+    if (host === COPY_HOST && url.pathname.startsWith(COPY_DIR)) {
+      const body = copy ? copyFile(url.pathname) : undefined;
+      return body === undefined ? r.fulfill({ status: 404, headers: CORS, body: "404: Not Found" }) : json(r, body);
     }
     if (host === "api.chess.com") { const body = chess(url.pathname); return body === undefined ? json(r, { message: "not found" }, 404) : json(r, body); }
     if (host === "valorant-api.com") { const d = valApi[url.pathname]; return d ? json(r, { status: 200, data: d }) : json(r, { status: 404 }, 404); }
@@ -853,4 +889,4 @@ async function route(context, { offline = false, games = "all-on", base = "http:
   return log;
 }
 
-module.exports = { route, MEMBERS, CHAMPS, OUTSIDERS, matchId, dlMatchId, valMatchId, homePlayers, riot, snapshot };
+module.exports = { route, copyPaths, MEMBERS, CHAMPS, OUTSIDERS, matchId, dlMatchId, valMatchId, homePlayers, riot, snapshot };
