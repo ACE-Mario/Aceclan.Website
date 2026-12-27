@@ -40,6 +40,7 @@ not in this repo. When it's offline pages say so; the home page falls back to ty
 | `404.html` | any missing address | GitHub Pages' not-found page: sends hand-typed links on (`/Stats` -> `/stats/`, `/player/<id>` -> `/#player/<id>`, `/clashofclans` -> `/clash-of-clans/`; list in its script) and otherwise offers Home / Stats / Players | |
 | `favicon.ico`, `apple-touch-icon.png`, `shared/ace-512.png` | every page | Site icon (browsers ask for `/favicon.ico` by themselves) and the link-preview picture in each page's `og:` tags (Discord embeds). New page: copy the `og:` block from a sibling | |
 | `CNAME` | | GitHub Pages custom domain | |
+| `tests/site_browsers.js` + `site_mocks.js` | not served | Browser check of every page and main hash route at desktop + phone size with made-up mocks for the RIOT API, relay, chess.com etc. (no real requests, forms never reach Discord); `--offline` = PC off. Run `python -m http.server 8791` from the repo root, then `NODE_PATH=$(npm root -g) node tests/site_browsers.js`; screenshots in /tmp/ace-site. Add a check there for a new page | |
 
 ## How other things land here
 
