@@ -23,9 +23,14 @@
   const KEY = "ace-games";
   const ID_OK = /^[a-z0-9-]+$/;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const href = p => !p ? "/" : /^https?:/.test(p) ? "#" : p.startsWith("#") ? "/" + p : "/" + p.replace(/^\/+/, "");   // site links only
+  // A games.json path -> a link on this site. Outside links (http...) become "#" on purpose: games.json is edited
+  // from Jerry, and the header should never send people off-site by mistake.
+  const href = p => !p ? "/" : /^https?:/.test(p) ? "#" : p.startsWith("#") ? "/" + p : "/" + p.replace(/^\/+/, "");
+  // "stats/#x" -> "stats": the folder a path points at, compared with data-page to find the current game.
   const folder = p => (p || "").replace(/^\/+/, "").split(/[/#?]/)[0];
 
+  // Checks a games list (from games.json or localStorage) and fills in defaults, so a typo there can't break the
+  // header: bad ids, missing names and odd colours are dropped or replaced. Returns null when nothing usable is left.
   function clean(list) {
     if (!Array.isArray(list)) return null;
     const out = list.filter(g => g && ID_OK.test(g.id || "") && g.name).map(g => ({
@@ -36,6 +41,7 @@
     }));
     return out.length ? out : null;
   }
+  // Start from the copy saved last visit (if any), so the header draws right away without waiting for games.json.
   let cached = null;
   try { cached = clean(JSON.parse(localStorage.getItem(KEY))); } catch {}
   let games = cached || clean(DEFAULT);
@@ -43,6 +49,7 @@
   const host = document.getElementById("ace-nav");
   const page = host?.dataset.page || "home";
   const isHome = page === "home";
+  // The game a page belongs to: by id, by its main path, or by one of its tab pages.
   const gameOf = pg => games.find(g => g.id === pg || folder(g.path) === pg || g.pages.some(x => folder(x.path) === pg));
 
   // ---- styles (one copy for every page). Matches the games site bar; tokens come from shared/ace.css when a page has it. ----
@@ -106,6 +113,9 @@
   hide.id = "ace-games-off";
   document.head.appendChild(hide);
 
+  // ---- drawing ----
+  // Rebuilds everything that depends on the switches: the off-<id> classes and hiding rules, game name lists,
+  // the header itself, and the "switched off" note. Safe to call again whenever the list changes.
   function render() {
     const on = games.filter(g => g.on);
     const root = document.documentElement;
@@ -170,6 +180,7 @@
     window.dispatchEvent(new CustomEvent("ace-games", { detail: games }));
   }
 
+  // ---- public API for pages: AceGames.list, AceGames.on("valorant"), AceGames.ready (resolves after games.json) ----
   let resolveReady;
   window.AceGames = {
     get list() { return games; },
@@ -178,6 +189,7 @@
   };
 
   render();
+  // ---- Games menu: open/close on the button, close on a link, a click outside, or Escape ----
   if (host) {
     const setOpen = v => {
       host.classList.toggle("an-open", v);
@@ -192,12 +204,14 @@
     document.addEventListener("click", e => { if (!host.contains(e.target)) setOpen(false); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && host.classList.contains("an-open")) { setOpen(false); host.querySelector(".an-games")?.focus(); } });
   }
+  // On the home page the bar starts see-through over the hero and turns solid once you scroll.
   if (isHome && host) {
     const solid = () => host.classList.toggle("an-solid", scrollY > 30);
     addEventListener("scroll", solid, { passive: true });
     solid();
   }
 
+  // ---- load the real switches; re-draw only if they differ from what's on screen, then remember them ----
   fetch("/games.json", { cache: "no-cache" })
     .then(r => r.ok ? r.json() : null)
     .then(j => {
