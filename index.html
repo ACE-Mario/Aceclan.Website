@@ -1209,8 +1209,10 @@
   //        POST /update/<riotId>            Refresh button (asks Riot now)
   //        GET /live                        live games banner + scoreboards
   //        GET /v1/stats                    By the numbers totals and games per week
-  //      When the PC is offline every live part quietly stays hidden or keeps the typed-in ranks; the page never
-  //      depends on it. No relay snapshot here (that's the stats page).
+  //      When the PC is offline, /players, /v1/deadlock, members' /player/<riotId> and /v1/members/<id>/stats and
+  //      /v1/stats come from the daily saved copy on GitHub (shared/copy.js, AceCopy.fetch), with a note under the
+  //      header saying how old it is. Anything not in the copy quietly stays hidden or keeps the typed-in ranks; the
+  //      page never depends on the PC.
   //   Deep links: #player/<riotId>, #match/<id>, #someone/<match>/<index> open the profile overlay.
   //   Never link to games.aceclan.lol or hypixel.aceclan.lol from this page (OVERVIEW.md).
   // ===================================================================================================================
@@ -1765,6 +1767,7 @@
   </div>
 </div>
 
+<script src="/shared/copy.js?v=20261227"></script>
 <script>
   // Live League stats from RIOT API: a program on the clan PC, reached at riot.aceclan.lol.
   // If it's offline, the cards simply keep the ranks typed into the players list.
@@ -1882,7 +1885,7 @@
     // Asks /players (and every 5 minutes /v1/deadlock). Offline PC: nothing changes, the typed-in ranks stay.
     async function loadCards() {
       try {
-        const r = await fetch(RIOT + "/players");
+        const r = await AceCopy.fetch(RIOT + "/players");   // daily saved copy when the PC is off (shared/copy.js)
         if (!r.ok) return;
         const d = await r.json();
         updateCards(d);
@@ -1901,7 +1904,7 @@
       deadlockAt = Date.now();
       let j;
       try {
-        const r = await fetch(RIOT + "/v1/deadlock");
+        const r = await AceCopy.fetch(RIOT + "/v1/deadlock");
         if (!r.ok) return;
         j = await r.json();
       } catch { return; }
@@ -2002,7 +2005,7 @@
       history.replaceState(null, "", "#player/" + encodeURIComponent(rid));
       body.innerHTML = `<p class="pf-empty">Loading ${esc(rid.split("#")[0])}…</p>`;
       try {
-        const r = await fetch(RIOT + "/player/" + encodeURIComponent(rid));
+        const r = await AceCopy.fetch(RIOT + "/player/" + encodeURIComponent(rid));   // members are in the daily copy
         if (!r.ok) throw new Error();
         current = await r.json();
         dd = current.ddragon || dd;
@@ -2228,7 +2231,7 @@
     const memberId = name => name.trim().replace(/^ace\s+/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "player";
     async function moreStats(d) {
       let s;
-      try { s = await (await fetch(`${RIOT}/v1/members/${memberId(d.riotId.split("#")[0])}/stats?queue=sr`)).json(); } catch { return; }
+      try { s = await (await AceCopy.fetch(`${RIOT}/v1/members/${memberId(d.riotId.split("#")[0])}/stats?queue=sr`)).json(); } catch { return; }
       const box = body.querySelector("#pf-more-stats");
       if (current !== d || !box || s.error || !s.overall || !s.overall.games) return;
       const f = s.form, pct = v => v == null ? "–" : Math.round(v) + "%";
@@ -2739,7 +2742,7 @@
       boardsAt = Date.now();
       const got = await Promise.all(leagueMembers.map(async p => {
         try {
-          const r = await fetch(RIOT + "/player/" + encodeURIComponent(`${p.name}#${p.tag}`));
+          const r = await AceCopy.fetch(RIOT + "/player/" + encodeURIComponent(`${p.name}#${p.tag}`));
           if (!r.ok) return null;
           const d = await r.json();
           return d.error ? null : { p, d };
@@ -2756,7 +2759,7 @@
         drawFeed();
       }
       try {
-        const r = await fetch(RIOT + "/v1/stats");
+        const r = await AceCopy.fetch(RIOT + "/v1/stats");
         if (r.ok) drawTotals(await r.json());
       } catch { /* totals stay hidden */ }
     }

@@ -162,6 +162,7 @@
     Older wars from the public war log show the score only.</p>
 </main>
 
+<script src="/shared/copy.js?v=20261227"></script>
 <script>
   // Clash of Clans stats for ACE members, from the RIOT API's /v1/coc (which reads Supercell's API and saves wars over time).
   //
@@ -198,7 +199,7 @@
     async function get(path, ttl = 2 * 60e3) {
       const key = "coc:" + path;
       try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch {}
-      const r = await fetch(RIOT + path);
+      const r = await AceCopy.fetch(RIOT + path);   // the daily saved copy when the PC is off (shared/copy.js)
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { const e = new Error(d.error || r.status); e.setup = d.setup; throw e; }
       try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}

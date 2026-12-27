@@ -87,6 +87,7 @@
   <div class="cb-lineups" id="cb-lineups"></div>
 </section>
 
+<script src="/shared/copy.js?v=20261227"></script>
 <script>
   // Duos & squads: win rate for every pair of clan members (the grid) and every exact lineup that queued
   // together (the list), from RIOT API's saved games. If RIOT API is offline, it says so.
@@ -153,7 +154,7 @@
 
     // Load once. A 503 / non-JSON answer / network error all land in catch -> the "RIOT API offline" note.
     const offline = () => { document.getElementById("cb-offline").hidden = false; };
-    fetch(`${RIOT}/combos`).then(r => r.json()).then(d => {
+    AceCopy.fetch(`${RIOT}/combos`).then(r => r.json()).then(d => {
       if (!d.members || d.members.length < 2) return offline();
       data = d;
       draw();

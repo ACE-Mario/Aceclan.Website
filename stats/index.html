@@ -313,6 +313,7 @@
   <div id="out"><p class="st-empty">Loading…</p></div>
 </main>
 
+<script src="/shared/copy.js?v=20261227"></script>
 <script>
   // ACE Stats: reads the clan stats API (riot.aceclan.lol/v1). #clan = clan records and leaderboard,
   // #<member>/<tab> = one player (tabs below), #<member>/yearinlol = their year in LoL.
@@ -406,21 +407,28 @@
     // The relay copies the main stats from the RIOT API every hour (relay/worker.js, /v1/snapshot on the PC):
     // group "clan" = members list + clan stats per queue, "m-<id>" = one player's stats, games and #yearinlol.
     const RELAY = LOCAL ? "http://127.0.0.1:8787" : "https://ace-relay.declangrigg7.workers.dev";
+    AceCopy.quiet = true;                                  // the "as of" bar below covers the daily copy too
     const copies = new Map();
     let pcDownAt = 0;
     class NotInCopy extends Error {}
     const groupOf = path => { const m = path.match(/^\/v1\/members\/([^/?]+)\//); return m ? "m-" + decodeURIComponent(m[1]) : "clan"; };
     // Answers a path from the relay's hourly copy of its group (one request per group, kept for the visit).
     // Throws NotInCopy when the copy doesn't have that path (filters, replays...), and plain "offline" when there's no copy.
+    // If the relay has no copy (or not that path), the daily copy the PC uploads to GitHub is tried next
+    // (shared/copy.js; it has the same groups plus /v1/challenges), so the page still works if the relay is down too.
     async function fromCopy(path) {
       const g = groupOf(path);
       if (!copies.has(g)) copies.set(g, fetch(`${RELAY}/snapshot/${encodeURIComponent(g)}`).then(r => r.ok ? r.json() : null).catch(() => null));
       const copy = await copies.get(g);
-      if (!copy) { copies.delete(g); throw new Error("offline"); }
-      const data = copy.data && copy.data.paths && copy.data.paths[path];
-      if (!data) { showAsOf(copy.at); throw new NotInCopy(path); }
-      showAsOf(copy.at);
-      return data;
+      if (!copy) copies.delete(g);
+      const data = copy && copy.data && copy.data.paths && copy.data.paths[path];
+      if (data) { showAsOf(copy.at); return data; }
+      const daily = await AceCopy.lookup(path);
+      if (daily) { showAsOf(daily.at); return daily.data; }
+      const at = copy ? copy.at : await AceCopy.available();
+      if (!at) throw new Error("offline");                // no saved copy anywhere
+      showAsOf(at);
+      throw new NotInCopy(path);                           // there is a copy, it just doesn't have this
     }
     // The "clan PC is off, these are saved stats as of ..." banner; at = 0 hides it.
     function showAsOf(at) {

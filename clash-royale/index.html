@@ -149,6 +149,7 @@
     Career totals (wins, three crown wins, best trophies) come straight from the game.</p>
 </main>
 
+<script src="/shared/copy.js?v=20261227"></script>
 <script>
   // Clash Royale stats for ACE members, from the RIOT API's /v1/clashroyale (which reads Supercell's API and saves battles over time).
   //
@@ -180,7 +181,7 @@
     async function get(path, ttl = 2 * 60e3) {
       const key = "cr:" + path;
       try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch {}
-      const r = await fetch(RIOT + path);
+      const r = await AceCopy.fetch(RIOT + path);   // the daily saved copy when the PC is off (shared/copy.js)
       if (!r.ok) throw new Error(`${r.status}`);
       const d = await r.json();
       try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}

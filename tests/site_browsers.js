@@ -14,6 +14,8 @@
 //     filter   only checks whose name contains one of these words, e.g. `node tests/site_browsers.js stats valorant`
 //     --offline   the clan PC is "off" (every RIOT API call answers 503): checks each page's offline note, and that
 //                 /stats falls back to the relay's saved copy
+//     --copy      the clan PC is off and the relay is down, but the daily copy on GitHub (stats-data branch, see
+//                 shared/copy.js) is there: every page must fill in from it and show its "saved daily copy" note
 // Settings by environment: BASE (default http://localhost:8791), SHOTDIR (default /tmp/ace-site), SIZES
 // (default 1280x900,390x844). Exits 1 if anything failed.
 const fs = require("fs");
@@ -24,10 +26,12 @@ const mocks = require("./site_mocks");
 const BASE = process.env.BASE || "http://localhost:8791";
 const OUT = process.env.SHOTDIR || "/tmp/ace-site";
 const argv = process.argv.slice(2);
-const OFFLINE = argv.includes("--offline");
+const COPY = argv.includes("--copy");                    // PC off, daily GitHub copy there (implies offline)
+const OFFLINE = COPY || argv.includes("--offline");
 let SIZES = (process.env.SIZES || "1280x900,390x844").split(",").map(s => s.split("x").map(Number));
 if (argv.includes("--only-desktop")) SIZES = SIZES.filter(([w]) => w >= 600);
 if (argv.includes("--only-phone")) SIZES = SIZES.filter(([w]) => w < 600);
+const MODE = COPY ? "copy" : OFFLINE ? "offline" : "online";   // also the screenshot folder
 const FILTERS = argv.filter(a => !a.startsWith("--"));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -132,6 +136,31 @@ const OFFLINE_CHECKS = [
   { name: "download", url: "/download/", wait: ["#mod-gets a"] },
 ];
 
+// With the clan PC off but the daily copy on GitHub there (--copy; the relay's hourly copy is "down" too, so /stats
+// has to use the GitHub copy): every page must fill in from it and say how old it is.
+const NOTE = "#ace-copy-note";
+const COPY_CHECKS = [
+  { name: "home", url: "/", wait: ["#player-grid .player-card .lol-rank", "#lad-lol .lad-row", "#totals:not([hidden]) .tot", NOTE], text: ["saved daily copy"] },
+  { name: "home-profile", url: `/#player/${ridHash(homeLeague[0].rid)}`, wait: ["#pf:not([hidden]) .pf-head", ".pf-match"] },
+  { name: "stats-clan", url: "/stats/#clan", wait: ["#asof:not([hidden])", "#out .rec-grid .rec"], text: ["saved stats as of"] },
+  { name: "stats-overview", url: `/stats/#${M0.id}/overview`, wait: ["#asof:not([hidden])", "#out h2.cat"] },
+  { name: "stats-games", url: `/stats/#${M0.id}/games`, wait: ["#out .gms .gm"] },
+  { name: "stats-challenges", url: "/stats/#challenges", wait: ["#out .ch-card"] },
+  { name: "stats-champ", url: `/stats/#${M0.id}/champ/103`, wait: ["#out .st-empty"], text: ["needs the clan PC"] },
+  { name: "combos", url: "/combos/", wait: ["#cb-grid td", NOTE] },
+  { name: "played-with", url: "/played-with/", wait: ["#regs button.reg", NOTE] },
+  { name: "web", url: "/web/", wait: ["canvas", NOTE], settle: 1500 },
+  { name: "deadlock", url: "/deadlock/", wait: [".board .row", NOTE] },
+  { name: "deadlock-player", url: `/deadlock/#player/${M1.id}`, wait: ["#games .game", "#builds .brow"] },
+  { name: "valorant", url: "/valorant/", wait: [".board .row", NOTE] },
+  { name: "valorant-player", url: `/valorant/#player/${M0.id}`, wait: ["#rr svg", "#games .game", "#habits .tile"] },
+  { name: "clash-of-clans", url: "/clash-of-clans/", wait: [".clan", ".board .row", NOTE] },
+  { name: "clash-of-clans-player", url: `/clash-of-clans/#player/${M1.id}`, wait: [".acc-tabs"] },
+  { name: "clash-royale", url: "/clash-royale/", wait: [".board .row", NOTE] },
+  { name: "clash-royale-player", url: `/clash-royale/#player/${M0.id}`, wait: ["#games .game"] },
+  { name: "chess", url: "/chess/", wait: [".board .row"] },
+];
+
 // Broken-looking text that should never be on screen. Online, the pages' own "can't load" notes count as broken too.
 const ALWAYS_BAD = [/\bundefined\b/, /\bNaN\b/, /\[object Object\]/, /\bInfinity\b(?! Edge)/];
 const ONLINE_BAD = [/offline right now/i, /Couldn't (load|find|reach)/i, /Loading…/, /Not enough games yet/];
@@ -141,7 +170,7 @@ async function runCheck(browser, check, [w, h]) {
   const phone = w < 600, problems = [], label = `${check.name} @${w}`;
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: phone, hasTouch: phone, deviceScaleFactor: 1,
     reducedMotion: "reduce" });          // no fade-ins: the home page's scroll-triggered .reveal sections show at once
-  const log = await mocks.route(ctx, { offline: OFFLINE, games: check.realGames ? "real" : "all-on", base: BASE });
+  const log = await mocks.route(ctx, { offline: OFFLINE, copy: COPY, relay: !COPY, games: check.realGames ? "real" : "all-on", base: BASE });
   const page = await ctx.newPage();
   page.on("pageerror", e => problems.push(`page error: ${e.message.split("\n")[0]}`));
   page.on("console", m => {
@@ -170,7 +199,7 @@ async function runCheck(browser, check, [w, h]) {
     // slip. Measured against the size asked for, since a phone browser widens innerWidth to fit wide content.
     const over = await page.evaluate(() => document.documentElement.scrollWidth) - w;
     if (over > 2) problems.push(`page is ${over}px wider than the ${w}px screen`);
-    const file = path.join(OUT, OFFLINE ? "offline" : "online", `${check.name}-${w}.jpg`);
+    const file = path.join(OUT, MODE, `${check.name}-${w}.jpg`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     await page.screenshot({ path: file, type: "jpeg", quality: 70, fullPage: true });
   } catch (e) {
@@ -186,7 +215,7 @@ async function runCheck(browser, check, [w, h]) {
   try { const r = await fetch(BASE + "/games.json"); if (!r.ok) throw new Error(r.status); }
   catch { console.error(`Nothing at ${BASE}. Start the site first: python -m http.server ${new URL(BASE).port || 80}  (from the repo root)`); process.exit(2); }
 
-  const list = (OFFLINE ? OFFLINE_CHECKS : ONLINE).filter(c => !FILTERS.length || FILTERS.some(f => c.name.includes(f))).filter(c => !(c.skipIf && c.skipIf()));
+  const list = (COPY ? COPY_CHECKS : OFFLINE ? OFFLINE_CHECKS : ONLINE).filter(c => !FILTERS.length || FILTERS.some(f => c.name.includes(f))).filter(c => !(c.skipIf && c.skipIf()));
   const browser = await chromium.launch();
   const jobs = [];
   for (const size of SIZES) for (const c of list) if (!(c.desktopOnly && size[0] < 600)) jobs.push([c, size]);
@@ -205,7 +234,7 @@ async function runCheck(browser, check, [w, h]) {
   await browser.close();
 
   const failed = results.filter(r => r.problems.length);
-  console.log(`\n${OFFLINE ? "Offline" : "Online"} run: ${results.length - failed.length} passed, ${failed.length} failed (of ${results.length}). Screenshots in ${path.join(OUT, OFFLINE ? "offline" : "online")}`);
+  console.log(`\n${MODE[0].toUpperCase() + MODE.slice(1)} run: ${results.length - failed.length} passed, ${failed.length} failed (of ${results.length}). Screenshots in ${path.join(OUT, MODE)}`);
   if (blocked.size) console.log(`Blocked (not mocked, never sent):\n${[...blocked].map(b => "  " + b).join("\n")}`);
   process.exit(failed.length ? 1 : 0);
 })();

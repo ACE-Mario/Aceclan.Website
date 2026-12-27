@@ -122,6 +122,7 @@
   </section>
 </main>
 
+<script src="/shared/copy.js?v=20261227"></script>
 <script>
   // Played with ACE: any player's games with or against clan members, from the RIOT API's saved games (/v1/played-with).
   //
@@ -245,7 +246,7 @@
     });
 
     // Regulars: a button per person; clicking one searches them (handled by the document click above).
-    fetch(`${RIOT}/v1/played-with/regulars`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+    AceCopy.fetch(`${RIOT}/v1/played-with/regulars`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
       const box = document.getElementById("regs");
       if (!d.people || !d.people.length) { box.innerHTML = `<p class="msg">Nobody yet.</p>`; return; }
       box.innerHTML = d.people.map(p => {
