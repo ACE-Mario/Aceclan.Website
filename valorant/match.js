@@ -30,6 +30,10 @@ window.AceValMatch = function (h) {
     return icon ? `<img class="wicon" src="${esc(icon)}" alt="${esc(k.w || "")}" title="${esc(k.w || "")}">` : `<span class="wname">${esc(k.w || "?")}</span>`;
   };
 
+  // How a round ended, in our words. Matches saved early on can still carry HenrikDev's own short words.
+  const END_WORDS = { "Defuse": "Spike defused", "Detonate": "Spike detonated", "Elimination": "Eliminated", "Timer": "Time ran out" };
+  const endWord = e => END_WORDS[e] || e || "";
+
   // Little SVG pictures for how a round ended (kept as plain shapes so they work without any icon font).
   function endIcon(end) {
     const p = {
@@ -37,7 +41,7 @@ window.AceValMatch = function (h) {
       "Spike detonated": `<path d="M8 1 L9.8 6 L15 6.5 L11 9.8 L12.3 15 L8 12 L3.7 15 L5 9.8 L1 6.5 L6.2 6 Z" fill="currentColor"/>`,
       "Spike defused": `<path d="M8 1.5 L14 8 L8 14.5 L2 8 Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 8 L11 8" stroke="currentColor" stroke-width="2"/>`,
       "Time ran out": `<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4.5 L8 8 L10.5 9.5" stroke="currentColor" stroke-width="2" fill="none"/>`,
-    }[end] || `<circle cx="8" cy="8" r="3" fill="currentColor"/>`;
+    }[endWord(end)] || `<circle cx="8" cy="8" r="3" fill="currentColor"/>`;
     return `<svg class="endicon" viewBox="0 0 16 16" aria-hidden="true">${p}</svg>`;
   }
 
@@ -49,30 +53,39 @@ window.AceValMatch = function (h) {
   const SIZE = 1024;      // the drawing is 1024 x 1024 units, whatever size it shows at
   function projector(match) {
     const info = ART.mapInfo[String(match.mapId || "").toLowerCase()] || ART.mapInfo[String(match.map || "").toLowerCase()];
+    // Riot now and then logs a spot far outside the map (seen on Lotus, x around -50000). ok() says whether a
+    // position lands on the picture; the replay ignores the ones that don't.
+    const onMap = ([px, py]) => px > -0.05 * SIZE && px < 1.05 * SIZE && py > -0.05 * SIZE && py < 1.05 * SIZE;
     if (info && info.xMultiplier) {
-      return { img: info.minimap, to: ([x, y]) => [(y * info.xMultiplier + info.xScalarToAdd) * SIZE, (x * info.yMultiplier + info.yScalarToAdd) * SIZE] };
+      const to = ([x, y]) => [(y * info.xMultiplier + info.xScalarToAdd) * SIZE, (x * info.yMultiplier + info.yScalarToAdd) * SIZE];
+      return { img: info.minimap, to, ok: p => onMap(to(p)) };
     }
-    // No transform: a bounding box around everything we saw, with some margin.
-    let lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
-    const see = p => { if (!p) return; lo = [Math.min(lo[0], p[0]), Math.min(lo[1], p[1])]; hi = [Math.max(hi[0], p[0]), Math.max(hi[1], p[1])]; };
+    // No transform: a box around where most things happened (2nd to 98th percentile, so stray spots can't
+    // shrink the map to a dot), with some margin.
+    const xs = [], ys = [];
+    const see = p => { if (p) { xs.push(p[0]); ys.push(p[1]); } };
     for (const r of match.rounds) {
       for (const k of r.kills) { see(k.at); k.pos.forEach(q => see([q[1], q[2]])); }
       if (r.plant) see(r.plant.at);
     }
-    if (!isFinite(lo[0])) return { img: null, to: () => [SIZE / 2, SIZE / 2] };
-    const span = Math.max(hi[0] - lo[0], hi[1] - lo[1], 1) * 1.1;
+    if (!xs.length) return { img: null, to: () => [SIZE / 2, SIZE / 2], ok: () => true };
+    const cut = (list, f) => { const s = [...list].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(f * s.length))]; };
+    const lo = [cut(xs, 0.02), cut(ys, 0.02)], hi = [cut(xs, 0.98), cut(ys, 0.98)];
+    const span = Math.max(hi[0] - lo[0], hi[1] - lo[1], 1) * 1.15;
     const mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
-    return { img: null, to: ([x, y]) => [((y - mid[1]) / span + 0.5) * SIZE, (0.5 - (x - mid[0]) / span) * SIZE] };
+    const to = ([x, y]) => [((y - mid[1]) / span + 0.5) * SIZE, (0.5 - (x - mid[0]) / span) * SIZE];
+    return { img: null, to, ok: p => onMap(to(p)) };
   }
 
   // Every moment each player was seen in one round: [{t, x, y, r}] sorted by time, plus when and where they died.
-  function tracksFor(round, nPlayers) {
+  function tracksFor(round, nPlayers, ok) {
     const seen = Array.from({ length: nPlayers }, () => []);
     const died = Array(nPlayers).fill(null);           // {t, at} for players who died this round
-    const note = (t, list) => (list || []).forEach(([i, x, y, r]) => seen[i] && seen[i].push({ t, x, y, r }));
+    const note = (t, list) => (list || []).forEach(([i, x, y, r]) => seen[i] && ok([x, y]) && seen[i].push({ t, x, y, r }));
     for (const k of round.kills) {
       note(k.t, k.pos);
-      if (k.v != null && k.at) { seen[k.v].push({ t: k.t, x: k.at[0], y: k.at[1], r: null }); died[k.v] = { t: k.t, at: k.at }; }
+      if (k.v != null && k.at && ok(k.at)) { seen[k.v].push({ t: k.t, x: k.at[0], y: k.at[1], r: null }); died[k.v] = { t: k.t, at: k.at }; }
+      else if (k.v != null) died[k.v] = { t: k.t, at: null };   // died somewhere off the map: just stop drawing them
     }
     if (round.plant) note(round.plant.t, round.plant.pos);
     if (round.defuse) note(round.defuse.t, round.defuse.pos);
@@ -181,7 +194,7 @@ window.AceValMatch = function (h) {
     function pickRound(n) {
       state.round = Math.max(1, Math.min(match.rounds.length, n));
       const rd = match.rounds[state.round - 1];
-      state.tracks = tracksFor(rd, match.players.length);
+      state.tracks = tracksFor(rd, match.players.length, proj.ok);
       // The round "ends" a little after the last thing that happened, so the last kill can be seen.
       const lastT = Math.max(0, ...rd.kills.map(k => k.t), rd.plant ? rd.plant.t : 0, rd.defuse ? rd.defuse.t : 0);
       state.end = lastT + 2500;
@@ -198,7 +211,7 @@ window.AceValMatch = function (h) {
       clock.textContent = `${mmss(t)} / ${mmss(state.end)}`;
       let svg = "";
       // Spike: planted from plant.t, a ring when it's defused.
-      if (rd.plant && rd.plant.at && t >= rd.plant.t) {
+      if (rd.plant && rd.plant.at && proj.ok(rd.plant.at) && t >= rd.plant.t) {
         const [x, y] = proj.to(rd.plant.at);
         const defused = rd.defuse && t >= rd.defuse.t;
         svg += `<g transform="translate(${x},${y})"><circle r="20" fill="${defused ? "#1f2937" : "#b91c1c"}" stroke="#fff" stroke-width="3"/>
@@ -208,7 +221,7 @@ window.AceValMatch = function (h) {
       // Recent kills: a line from the killer to where the victim fell, fading over 1.5 seconds.
       for (const k of rd.kills) {
         const age = t - k.t;
-        if (age < 0 || age > 1500 || k.k == null || !k.at) continue;
+        if (age < 0 || age > 1500 || k.k == null || !k.at || !proj.ok(k.at)) continue;
         const kp = positionAt(seen[k.k], k.t);
         if (!kp) continue;
         const [x1, y1] = proj.to([kp.x, kp.y]), [x2, y2] = proj.to(k.at);
@@ -218,6 +231,7 @@ window.AceValMatch = function (h) {
       match.players.forEach((p, i) => {
         const c = colour(p.team);
         if (died[i] && t >= died[i].t) {
+          if (!died[i].at) return;
           const [x, y] = proj.to(died[i].at);
           svg += `<g transform="translate(${x},${y})" opacity=".75"><path d="M-10 -10 L10 10 M10 -10 L-10 10" stroke="${c}" stroke-width="5" stroke-linecap="round"/><title>${esc(nameOf(p))} died here</title></g>`;
           return;
@@ -280,7 +294,7 @@ window.AceValMatch = function (h) {
     const el = document.getElementById("rstrip");
     el.innerHTML = match.rounds.map(r => {
       const gap = r.n === match.half + 1 || (r.n > 2 * match.half && r.n === 2 * match.half + 1) ? `<span class="half" title="Sides swap"></span>` : "";
-      const tip = `Round ${r.n}: ${r.win === us ? "won" : "lost"} · ${r.end}${r.ceremony ? ` · ${r.ceremony}` : ""}`;
+      const tip = `Round ${r.n}: ${r.win === us ? "won" : "lost"} · ${endWord(r.end)}${r.ceremony ? ` · ${r.ceremony}` : ""}`;
       return `${gap}<button data-round="${r.n}" title="${esc(tip)}" style="--c:${colour(r.win)}">
         <span class="rn">${r.n}</span>${endIcon(r.end)}${r.ceremony ? `<i class="cer" title="${esc(r.ceremony)}"></i>` : ""}</button>`;
     }).join("");
@@ -316,7 +330,7 @@ window.AceValMatch = function (h) {
     const won = rd.win === us;
     document.getElementById("feed").innerHTML = `
       <div class="fhead"><b style="color:${won ? US : THEM}">Round ${rd.n} · ${won ? "won" : "lost"}</b>
-        <span class="dim">${rd.atk === us ? "attacking" : "defending"} · ${esc(rd.end)}${rd.ceremony ? ` · <span class="tag">${esc(rd.ceremony)}</span>` : ""}</span>
+        <span class="dim">${rd.atk === us ? "attacking" : "defending"} · ${esc(endWord(rd.end))}${rd.ceremony ? ` · <span class="tag">${esc(rd.ceremony)}</span>` : ""}</span>
         <span class="dim">${esc(mine.type || "?")} (${money(mine.value)}) vs ${esc(theirs.type || "?")} (${money(theirs.value)})</span>
         ${rd.clutch ? `<span>Clutch: ${pl(rd.clutch.p)} 1v${rd.clutch.vs}</span>` : ""}
         ${rd.best ? `<span>${rd.best.kills >= 5 ? "ACE" : rd.best.kills + " kills"}: ${pl(rd.best.p)}</span>` : ""}</div>
