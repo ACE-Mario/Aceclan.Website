@@ -50,6 +50,18 @@ not in this repo. When it's offline pages say so; the home page falls back to ty
 - **Hypixel mod**: the jar lives on hypixel.aceclan.lol; this site's download page only reads its `latest.json`.
 - Player list changes: edit `players` in `index.html` (the PC also has `G:\AceClan\tools\site_editor.py` for it).
 
+## Tests (`tools/test/`)
+
+`python tools/test/run.py` runs everything (~2 min; `quick` = no browser, `--list`). GitHub runs it on every PR and push
+to main (`.github/workflows/tests.yml`, no secrets). Nothing real is ever called or posted:
+- `worker.test.mjs`: `relay/worker.js` in Node with a fake KV + fetch (forms, validation, rate limits, visits, hourly copy).
+- `pages.test.cjs`: every page in Chromium with the RIOT API offline and answering empty, phone + desktop, no page errors;
+  redirects + `404.html`; a game switched off in `games.json`; the home page rules below. Stand-ins in its `world()`.
+- `site_wiring.py`: `games.json` paths, shared header + `og:image` on each page, `404.html` PAGES, this file, and
+  `download/overlay.json` size/sha256 vs the exe. `site_check.py` (same file in all three repos): local links, JSON,
+  JS (+ inline `<script>`) and Python syntax. New page = it's tested automatically; add it to `PAGES` in pages.test.cjs.
+- `package.json` = Playwright for CI only (the site has no packages).
+
 ## Rules to keep
 
 - The home page is the answer when strangers ask in game "can we join aceclan": KEEP the "Recruiting" tag and
