@@ -124,6 +124,16 @@
 
 <script>
   // Played with ACE: any player's games with or against clan members, from the RIOT API's saved games (/v1/played-with).
+  //
+  // Reads (RIOT = riot.aceclan.lol, or localhost:5080 when the page itself is on localhost):
+  //   GET /v1/played-with?riotId=&region=   one player: totals, per-member records, every game. Can instead answer
+  //                                          { error } / { ace } (they're in ACE) / { pick: [...] } (several people had
+  //                                          that name) / { notFound }
+  //   GET /v1/played-with/regulars           people who keep turning up in our games (the buttons at the bottom)
+  // No snapshot fallback: when the PC is off the page just says "offline".
+  // The search is kept in the address (?riotId=&region=) so a link opens the same search.
+  //
+  // Map: helpers, game() one game row, drawGames()/draw() the result, search(), regulars list, start-up.
   (() => {
     const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
@@ -132,8 +142,10 @@
     const nick = rid => String(rid).split("#")[0].replace(/^ACE /, "");
     const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
     const out = document.getElementById("out"), q = document.getElementById("q"), region = document.getElementById("region");
+    // dd = Data Dragon version for champion pictures (sent by the API); shown = games listed so far;
+    // current = the last answer drawn; asking = number of the newest search (see search()).
     let dd = "", shown = 0, current = null, asking = 0;
-    const PAGE = 25;
+    const PAGE = 25;                               // games per "Show more"
 
     const champImg = c => c && c.id && dd ? `https://ddragon.leagueoflegends.com/cdn/${dd}/img/champion/${c.id}.png` : "";
     const when = s => new Date(s * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -145,6 +157,7 @@
     // Every record is from ACE's side: teamed up, their result is ours; against, it's how the ACE member did.
     const rec = (r, against) => `${against ? "ACE " : ""}${r.wins}W ${r.losses}L`;
 
+    // One game row: queue, date, which side ACE was on, the player plus every ACE member in it (mates, then "vs" foes).
     function game(g) {
       const mates = g.ace.filter(a => a.sameTeam), foes = g.ace.filter(a => !a.sameTeam);
       const res = g.remake ? "remake" : g.player.win ? "won" : "lost";
@@ -158,12 +171,15 @@
       </div>`;
     }
 
+    // (Re)draws the first `shown` games and hides Show more once they're all out.
     function drawGames() {
       const list = document.getElementById("games");
       list.innerHTML = current.games.slice(0, shown).map(game).join("");
       document.getElementById("more").hidden = shown >= current.games.length;
     }
 
+    // Draws a full answer: who, the three total tiles, each member's record with/against them, then the games.
+    // Clicking a game row opens its scoreboard on the home page (#match/<id>); the Profile link opens theirs.
     function draw(d) {
       dd = d.ddragon || dd;
       current = d; shown = PAGE;
@@ -193,6 +209,7 @@
       });
     }
 
+    // Looks a Riot ID up and shows the answer. push=false when the search came from the address on page load.
     async function search(rid, push = true) {
       rid = rid.trim();
       if (!rid) return;
@@ -227,6 +244,7 @@
       if (b) { search(b.dataset.rid); window.scrollTo({ top: 0, behavior: "smooth" }); }
     });
 
+    // Regulars: a button per person; clicking one searches them (handled by the document click above).
     fetch(`${RIOT}/v1/played-with/regulars`).then(r => r.json()).then(d => {
       const box = document.getElementById("regs");
       if (!d.people || !d.people.length) { box.innerHTML = `<p class="msg">Nobody yet.</p>`; return; }
@@ -236,6 +254,7 @@
       }).join("");
     }).catch(() => { document.getElementById("regs").innerHTML = `<p class="msg">${OFFLINE}</p>`; });
 
+    // Start-up: open the search from the address, if there is one.
     const params = new URLSearchParams(location.search);
     if ([...region.options].some(o => o.value === params.get("region"))) region.value = params.get("region");
     if (params.get("riotId")) search(params.get("riotId"), false);

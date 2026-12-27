@@ -164,6 +164,16 @@
 
 <script>
   // Clash of Clans stats for ACE members, from the RIOT API's /v1/coc (which reads Supercell's API and saves wars over time).
+  //
+  // Reads (RIOT = riot.aceclan.lol, or localhost:5080 when the page is on localhost; cached in sessionStorage by get()):
+  //   GET /v1/coc            the clan card + roster, every member's accounts and war/CWL totals, saved wars, CWL
+  //                          seasons and raid weekends. Answers {setup: true} with an error while the key isn't set.
+  //   GET /v1/coc/<member>   a member's villages in full (heroes, troops, war attacks, trophy history...)
+  //   GET /v1/coc/war/<id>   one saved war, every attack
+  // No relay fallback: if the PC is off the page says "offline".
+  //
+  // Pages: "" whole clan (tabs: squad, wars, CWL, raid weekends, whole clan)  ·  #war/<id>  ·  #player/<member>
+  // Map: helpers, get() cache, load(), whole clan (clan card, live war banner, tabs), one war, one member, route().
   (() => {
     const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
@@ -183,6 +193,8 @@
     const img = (u, cls = "badge") => u ? `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy">` : "";
     const wr = (w, n) => n ? Math.round(w / n * 100) : null;
 
+    // Small session cache so flicking between pages doesn't refetch everything. Errors keep the API's message and
+    // its `setup` flag (shown as "being set up" instead of "offline").
     async function get(path, ttl = 2 * 60e3) {
       const key = "coc:" + path;
       try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch {}
@@ -199,7 +211,7 @@
     // A member's main account = their highest town hall (then most trophies).
     const main = m => [...m.accounts].filter(a => !a.error).sort((a, b) => (b.th - a.th) || (b.trophies - a.trophies))[0];
 
-    async function load() {
+    async function load() {                        // start-up: the whole clan, then the page for the hash
       data = await get("/v1/coc");
       members = (data.members || []).map(m => ({ ...m, main: main(m) }));
       byId = new Map(members.map(m => [m.id, m]));
@@ -213,6 +225,7 @@
       warStars: ["War stars", m => m.main?.warStars ?? -1], avg: ["Avg stars", m => m.war.avgStars ?? -1],
       donations: ["Donations", m => m.accounts.reduce((s, a) => s + (a.donations || 0), 0)], raid: ["Raid gold", m => m.raidLoot || 0] };
 
+    // The clan's own card: badge, level, members, war record, streak, war league, capital.
     function clanCard() {
       const c = data.clan;
       if (!c) return "";
@@ -228,6 +241,7 @@
         </div></div>`;
     }
 
+    // "War on now" / "starting soon" link when a saved war is in battle or prep day.
     function liveBanner() {
       const ws = data.wars || [], w = ws.find(w => w.state === "inWar") || ws.find(w => w.state === "preparation");
       if (!w) return "";
@@ -238,6 +252,7 @@
         <span class="score" style="margin-left:auto">${w.clan.stars}<span class="dim"> ★ </span>${w.opponent.stars}</span></a>`;
     }
 
+    // Clan card, live banner, four tiles, then the chosen tab.
     function renderBoard() {
       document.title = "ACE Clash of Clans stats";
       const ended = (data.wars || []).filter(w => w.result);
@@ -260,6 +275,7 @@
       ({ players: tabPlayers, wars: tabWars, cwl: tabCwl, raids: tabRaids, roster: tabRoster })[tab](el, savedAttacks);
     }
 
+    // Tab: ACE members, sortable.
     function tabPlayers(el) {
       const [, fn] = SORTS[sortKey];
       const list = [...members].sort((x, y) => fn(y) - fn(x));
@@ -277,8 +293,10 @@
           </a>`; }).join("")}</div>`;
       el.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sortKey = b.dataset.sort; renderBoard(); });
     }
+    // Average stars per hit over regular wars and CWL together (NaN with no hits, shown as "-").
     const avgBoth = m => { const n = m.war.attacks + m.cwl.attacks; return n ? (m.war.stars + m.cwl.stars) / n : NaN; };
 
+    // One war as a row; links to its page unless it's only a score from the war log (summaryOnly).
     function warRow(w) {
       const cls = w.result || (w.state === "inWar" || w.state === "preparation" ? "on" : "");
       const label = w.result ? { win: "Win", loss: "Loss", tie: "Draw" }[w.result] : w.state === "preparation" ? "Prep day" : w.state === "inWar" ? "Battle day" : "";
@@ -292,6 +310,7 @@
       return w.id && !w.summaryOnly ? `<a class="war ${cls}" href="#war/${encodeURIComponent(w.id)}">${inner}</a>` : `<div class="war ${cls}">${inner}</div>`;
     }
 
+    // Tab: regular wars + the attack table.
     function tabWars(el) {
       const wars = (data.wars || []).filter(w => w.kind === "war");
       const c = data.clan;
@@ -301,6 +320,7 @@
         ${perfTable("WHO HITS HARDEST", "regular wars we've saved", "war")}`;
     }
 
+    // Attack table per member, best average stars first. key = "war" or "cwl".
     function perfTable(title, sub, key) {
       const rows = members.filter(m => m[key].attacks || m[key].missed).sort((a, b) => (b[key].avgStars ?? -1) - (a[key].avgStars ?? -1));
       if (!rows.length) return "";
@@ -312,6 +332,7 @@
         </tbody></table></div>`;
     }
 
+    // Tab: each CWL season's standings and our rounds, then the CWL attack table.
     function tabCwl(el) {
       const seasons = data.cwl || [];
       if (!seasons.length) { el.innerHTML = `<p class="msg">No Clan War League seasons saved yet. They show up here once a CWL week starts.</p>${perfTable("CWL ATTACKS", "every CWL war we've saved", "cwl")}`; return; }
@@ -329,6 +350,7 @@
       }).join("") + perfTable("CWL ATTACKS", "every CWL war we've saved", "cwl");
     }
 
+    // Tab: every raid weekend (open one for who looted what), then totals per player over all of them.
     function tabRaids(el) {
       const raids = data.raids || [];
       if (!raids.length) { el.innerHTML = `<p class="msg">No raid weekends saved yet.</p>`; return; }
@@ -355,6 +377,7 @@
         </tbody></table></div>`;
     }
 
+    // Tab: everyone in the clan, ACE members highlighted.
     function tabRoster(el) {
       const r = data.clan?.roster || [];
       if (!r.length) { el.innerHTML = `<p class="msg">No clan set up yet.</p>`; return; }
@@ -367,12 +390,15 @@
     }
 
     // ---------- one war ----------
+    // Both line-ups, every attack per player, misses and defences.
     async function renderWar(id) {
+      const mine = view;
       document.title = "War · ACE Clash of Clans stats";
       out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button><div id="war"><p class="msg">Loading…</p></div>`;
       let w;
-      try { w = (await get(`/v1/coc/war/${encodeURIComponent(id)}`)).war; } catch { document.getElementById("war").innerHTML = `<p class="msg">Couldn't load that war.</p>`; return; }
-      const el = document.getElementById("war"); if (!el) return;
+      try { w = (await get(`/v1/coc/war/${encodeURIComponent(id)}`)).war; }
+      catch { if (mine === view) document.getElementById("war").innerHTML = `<p class="msg">Couldn't load that war.</p>`; return; }
+      const el = document.getElementById("war"); if (!el || mine !== view) return;   // moved on while it loaded
       const side = (s, ace) => `<div class="card"><h3>${img(s.badge)}${esc(s.name)} <small>${s.attacks ?? 0} attacks · ${fix(s.destruction)}%</small></h3>
         ${s.members.map(m => `<div class="attacker"><span class="p">${m.position}</span>${thBox(m.th)}
           <div><b>${ace && m.member ? `<a href="#player/${esc(m.member)}">${esc(m.name)}</a>` : esc(m.name)}</b>
@@ -387,6 +413,7 @@
     }
 
     // ---------- one member ----------
+    // Trophies per day as a filled SVG line (the PC saves one point a day).
     function chart(hist) {
       const pts = hist.filter(h => h.trophies != null);
       if (pts.length < 2) return `<p class="msg">Trophy history builds up one day at a time${pts.length ? " (1 day so far)" : ""}.</p>`;
@@ -402,6 +429,8 @@
       <div class="bar"><i style="width:${Math.round(u.level / u.max * 100)}%"></i></div></div>`).join("")}</div>` : `<p class="dim">None yet.</p>`;
     const maxed = list => { const n = (list || []).reduce((s, u) => s + u.max, 0); return n ? Math.round((list || []).reduce((s, u) => s + u.level, 0) / n * 100) : 0; };
 
+    // Everything about one village: tiles, war attacks, trophy chart, heroes, equipment, troops, spells, sieges,
+    // pets, super troops, raid weekends and builder base.
     function accountHtml(a) {
       if (a.error) return `<p class="msg">Couldn't load ${esc(a.tag)} right now.</p>`;
       const w = a.war, c = a.cwl, hits = (a.warAttacks || []).slice(0, 40);
@@ -443,12 +472,15 @@
         ${a.builderHall ? `<h2>BUILDER BASE <small>Builder Hall ${a.builderHall} · ${num(a.builderTrophies)} trophies</small></h2>${unitGrid([...(a.builderHeroes || []), ...(a.builderTroops || [])])}` : ""}`;
     }
 
+    // A member's villages; with several accounts there's a button each, opening on the highest town hall.
     async function renderPlayer(m) {
+      const mine = view;
       document.title = `${short(m.name)} · ACE Clash of Clans stats`;
       out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button><div id="acc"><p class="msg">Loading…</p></div>`;
       let full;
-      try { full = (await get(`/v1/coc/${encodeURIComponent(m.id)}`)).member; } catch { document.getElementById("acc").innerHTML = `<p class="msg">Couldn't load this right now.</p>`; return; }
-      const el = document.getElementById("acc"); if (!el) return;
+      try { full = (await get(`/v1/coc/${encodeURIComponent(m.id)}`)).member; }
+      catch { if (mine === view) document.getElementById("acc").innerHTML = `<p class="msg">Couldn't load this right now.</p>`; return; }
+      const el = document.getElementById("acc"); if (!el || mine !== view) return;   // moved on while it loaded
       const accs = full.accounts || [];
       const show = i => {
         el.innerHTML = (accs.length > 1 ? `<div class="acc-tabs">${accs.map((a, j) => `<button class="back ${j === i ? "on" : ""}" data-i="${j}" style="${j === i ? "color:#e8e8e8;border-color:#d4a24c" : ""}">${esc(a.name || a.tag)} · TH${a.th ?? "?"}</button>`).join("")}</div>` : "")
@@ -459,8 +491,11 @@
       if (accs.length) show(best); else el.innerHTML = `<p class="msg">No accounts.</p>`;
     }
 
+    // ---------- routing ----------
+    let view = 0;                                  // bumped on every draw, so a slow request can't fill a newer page
     function route() {
       if (!data) return;
+      view++;
       const h = location.hash;
       const p = (h.match(/^#player\/(.+)$/) || [])[1], w = (h.match(/^#war\/(.+)$/) || [])[1];
       const m = p && byId.get(decodeURIComponent(p));
