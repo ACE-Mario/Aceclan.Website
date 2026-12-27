@@ -125,6 +125,14 @@
 <script>
   // The ACE web: every saved League game's ACE members and the people with them, drawn as a 3D graph on a plain canvas.
   // Data: the RIOT API's /v1/played-with/web (nodes = members + regular outsiders, links = the day of every shared game).
+  //   GET <RIOT>/v1/played-with/web -> { nodes: [{id, riotId, ace, games, first, last, with, against, bridge, member}],
+  //       links: [{s, t, w: [day...together], x: [day...against], wins}], since (unix s of day 0), days, games }
+  //   Days are numbers counted from `since`. No relay fallback: when the PC is off there's a button for sample.json
+  //   (made-up people, also opened by ?sample). ?who=<Riot ID> opens with that person picked.
+  //
+  // Map: load() / sample(), mergeAlts() (alt accounts drawn as their member), then start(), which holds everything
+  // else: orbits + crews, the page layout, the force layout (tick), camera + draw, input, timeline (Grow), the side
+  // panels (strongest links, orbits, crews, growth chart, the picked person's card), and the animation loop.
   (() => {
     const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
@@ -137,6 +145,8 @@
     // One colour per member; their "orbit" (the outsiders who mostly play with them) shares it.
     const HUES = ["#a99dff", "#38bdf8", "#f472b6", "#fbbf24", "#34d399", "#fb923c", "#f87171", "#2dd4bf", "#c084fc", "#a3e635"];
 
+    // Fetches the web, or sample data with ?sample. On any failure shows the offline note + sample button and
+    // returns null (start() then does nothing until the button is pressed).
     async function load() {
       if (params.has("sample")) return sample();
       try {
@@ -152,6 +162,7 @@
         return null;
       }
     }
+    // Made-up data from web/sample.json, with a banner saying so.
     async function sample() {
       banner.hidden = false;
       banner.textContent = "Sample data: every outsider here is made up, so you can see how the map works while live stats are offline.";
@@ -160,6 +171,8 @@
 
     // A member's other accounts: drawn as that member, not as an outsider. Keys are lower-case Riot IDs.
     const ALTS = { "ace studyladder#due": "ACE Dan#RES" };
+    // Folds each alt into its main: games and first/last seen add up, links to the alt move onto the main (and are
+    // joined with the main's own link to the same person), and the alt's node goes away.
     function mergeAlts(d) {
       const byRid = new Map(d.nodes.map(n => [n.riotId.toLowerCase(), n]));
       const into = new Map();                                    // alt node id -> main node
@@ -186,6 +199,7 @@
       return d;
     }
 
+    // Builds and runs the whole map from one answer.
     function start(d) {
       if (!d) return;
       d = mergeAlts(d);
@@ -307,8 +321,11 @@
         n.mass = n.ace ? 6 : 1;
         n.r = n.ace ? 9 + Math.sqrt(n.games) * 0.7 : 2.2 + Math.sqrt(n.games) * 0.9;
       });
+      // alpha = how much the simulation still moves ("heat"); it cools every tick and stops below 0.002.
       let alpha = 1, fitted = false;
-      const home = { cx: 0, cy: 0, cz: 0, dist: 520 };
+      const home = { cx: 0, cy: 0, cz: 0, dist: 520 };   // the start view; Reset flies back here
+      // One simulation step: every pair pushes apart (members push hardest, far pairs are skipped), every link pulls
+      // towards its length (shorter for more games), members are tied to their ring spot, outsiders drift to the middle.
       function tick() {
         const k = alpha;
         for (let i = 0; i < N.length; i++) {
@@ -352,12 +369,15 @@
       // ---- Camera and drawing --------------------------------------------------------------------------------
       const cam = { yaw: 0.6, pitch: 0.35, dist: 520, cx: 0, cy: 0, cz: 0, goal: null };
       let W = 0, H = 0, dpr = 1;
+      // Canvas pixels follow the stage size (sharp on high-DPI screens, capped at 2x).
       function size() {
         dpr = Math.min(2, window.devicePixelRatio || 1);
         W = stage.clientWidth; H = stage.clientHeight;
         cv.width = W * dpr; cv.height = H * dpr;
       }
       new ResizeObserver(size).observe(stage); size();
+      // 3D -> screen: turn by yaw then pitch around the camera's centre, then perspective. Sets n.sx/sy (screen),
+      // n.f (scale at that depth), n.depth, and n.vis = false when the dot is behind the camera.
       function project(n) {
         const x = n.x - cam.cx, y = n.y - cam.cy, z = n.z - cam.cz;
         const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
@@ -369,8 +389,11 @@
         n.sx = W / 2 + x1 * f; n.sy = H / 2 - y2 * f; n.f = f; n.depth = depth; n.vis = true;
       }
       const near = n => st.sel && (n === st.sel || st.sel.adj.some(L => other(L, st.sel) === n && weight(L) > 0));
+      // "#rrggbb" + alpha -> "rgba(...)".
       function hexA(h, a) { const v = parseInt(h.slice(1), 16); return `rgba(${v >> 16},${v >> 8 & 255},${v & 255},${a})`; }
 
+      // One frame: links first (lit/dimmed by the picked or hovered person, red when mostly against), then dots far to
+      // near so close ones overlap far ones, then name labels. Fog fades whatever is far away.
       function draw() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
@@ -424,6 +447,7 @@
       const drag = { on: false, moved: false, x: 0, y: 0, node: null };
       const pts = new Map();
       let pinch0 = 0, touched = 0;
+      // The dot under a screen point, nearest to the camera if several overlap (a dot right under the pointer wins).
       const pickAt = (x, y) => {
         let best = null, bd = 1e9;
         for (const n of N) {
@@ -465,6 +489,7 @@
           tip.innerHTML = `${esc(n.riotId)}<small>${n.ace ? `ACE · ${plural(n.games, "game")}` : `${plural(n.games, "game")} with us · ${n.orbit.ace ? `mostly with ${esc(nick(n.orbit.riotId))}` : ""}`}</small>`;
         } else tip.hidden = true;
       });
+      // Pointer up: a tap that didn't drag picks the dot under it (ignored right after a pinch, so zooming doesn't pick).
       const up = e => {
         pts.delete(e.pointerId);
         if (pts.size < 2) pinch0 = 0;
@@ -483,12 +508,14 @@
       $("least").onchange = e => { st.least = +e.target.value; if (st.sel && !shown(st.sel)) select(null); side(); };
       $("find").addEventListener("change", e => {
         const q = e.target.value.trim().toLowerCase();
+        if (!q) return;                            // cleared the box: don't jump to whoever comes first
         const n = N.find(n => n.riotId.toLowerCase() === q) || N.find(n => n.riotId.toLowerCase().startsWith(q)) || N.find(n => n.riotId.toLowerCase().includes(q));
         if (n) { if (!shown(n)) { st.least = 2; $("least").value = "2"; setT(lastDay); } select(n); e.target.blur(); }
       });
 
       // ---- Timeline -------------------------------------------------------------------------------------------
       const tIn = $("t");
+      // Moves the date slider to day T: only people met by then (and games played by then) are shown.
       function setT(T) {
         st.T = T; tIn.value = T;
         const people = outsiders.filter(n => n.first <= T).length;
@@ -507,6 +534,7 @@
       // ---- Side panels ----------------------------------------------------------------------------------------
       const row = (n, label, val, hue) => `<button class="row" data-id="${n.id}"><span class="dot" style="background:${hue || (n.ace ? n.hue : n.orbit.hue)}"></span>
         <span class="nm">${label}</span><span class="n">${val}</span></button>`;
+      // Refreshes the side panels for the current filters and date.
       function side() {
         const live = links.filter(L => shown(L.a) && shown(L.b)).map(L => ({ L, w: count(L.w, st.T), x: count(L.x, st.T) }))
           .filter(o => (st.with && o.w) || (st.against && o.x));
@@ -530,6 +558,7 @@
       // people met per day, cumulative, with today's slider position
       const firsts = new Array(d.days).fill(0); outsiders.forEach(n => firsts[n.first]++);
       const cum = []; firsts.reduce((s, v, i) => (cum[i] = s + v), 0);
+      // The small "How it grew" line chart: people met so far (grey = all time, purple = up to the slider).
       function spark() {
         const c = $("spark"), w = c.clientWidth, h = c.clientHeight, r = Math.min(2, devicePixelRatio || 1);
         c.width = w * r; c.height = h * r;
@@ -546,6 +575,7 @@
           `Most new faces in one day: ${firsts[busiest]} on ${dateOf(busiest)}.`;
       }
 
+      // The picked person's card: their numbers, their strongest links at this date, and links out to the other pages.
       function who(n) {
         const box = $("who"); box.hidden = false;
         const ls = n.adj.map(L => ({ o: other(L, n), w: count(L.w, st.T), x: count(L.x, st.T), L }))
@@ -578,6 +608,7 @@
           <div class="links">${n.ace ? `<a href="../#player/${encodeURIComponent(n.riotId)}">Profile</a><a href="../stats/#${encodeURIComponent(n.member || "")}/overview">Stats</a>`
             : banner.hidden ? `<a href="../played-with/?riotId=${encodeURIComponent(n.riotId)}">Every game they played with or against us →</a>` : ""}</div>`;
       }
+      // Picks a person (null = nobody). fly=false when they were clicked on the map itself, so the camera stays put.
       function select(n, fly = true) {
         st.sel = n || null;
         if (!n) { $("who").hidden = true; return; }
@@ -589,6 +620,8 @@
 
       // ---- Loop -----------------------------------------------------------------------------------------------
       let last = performance.now();
+      // Each frame: a few simulation steps while it's still settling, the slow spin, easing the camera towards its goal,
+      // and drawing (skipped while the tab is hidden).
       function frame(now) {
         const dt = Math.min(50, now - last); last = now;
         if (alpha > 0.002) for (let i = 0; i < 3; i++) tick();

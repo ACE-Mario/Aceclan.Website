@@ -151,6 +151,17 @@
 
 <script>
   // Clash Royale stats for ACE members, from the RIOT API's /v1/clashroyale (which reads Supercell's API and saves battles over time).
+  //
+  // Reads (RIOT = riot.aceclan.lol, or localhost:5080 when the page is on localhost; cached in sessionStorage by get()):
+  //   GET /v1/clashroyale          every member's profile + saved-battle totals, the clan's modes and cards, card info
+  //   GET /v1/clashroyale/<member> one member: trophy history, modes, river race, best decks, card win rates,
+  //                                2v2s with / battles vs ACE, collection, saved battles
+  // Supercell only keeps the last 25 battles, so the PC saves them every 15 minutes; "saved battles" means those.
+  // No relay fallback: if the PC is off the page says "offline".
+  //
+  // Pages: "" the squad board  ·  #player/<member>
+  // Map: helpers, get() cache, card/deck drawing, load(), sorts, card + mode tables, board, trophy chart,
+  // battle row, player page, route().
   (() => {
     const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
@@ -196,6 +207,7 @@
     const avgElixir = cards => { const e = (cards || []).map(c => (CARDS[typeof c === "object" ? c.id : c] || {}).elixir).filter(Number.isFinite);
       return e.length ? (e.reduce((a, b) => a + b, 0) / e.length).toFixed(1) : "-"; };
 
+    // ---------- Start-up ----------
     async function load() {
       const j = await get("/v1/clashroyale");
       CARDS = j.cards || {};
@@ -206,14 +218,15 @@
       route();
     }
 
-    const p = m => m.player || {};
-    const S = m => m.saved || {};
+    const p = m => m.player || {};                 // the member's Supercell profile
+    const S = m => m.saved || {};                  // totals from the battles the PC saved
     const SORTS = {
       trophies: ["Trophies", m => p(m).trophies || 0], best: ["Best", m => p(m).bestTrophies || 0],
       wr: ["Win rate", m => S(m).battles ? pct(S(m).wins, S(m).battles) : -1], battles: ["Battles saved", m => S(m).battles || 0],
       level: ["Level", m => p(m).expLevel || 0], maxed: ["Maxed cards", m => p(m).cardsMaxed || 0],
     };
 
+    // Card table: elixir, battles, win rate, and "used by N people" (clan) or "last used" (a player).
     function cardTable(list, showWho) {
       if (!list?.length) return `<p class="msg">No battles saved yet.</p>`;
       return `<div class="card scroll"><table><thead><tr><th>Card</th><th>Elixir</th><th>Battles</th><th>Win rate</th>
@@ -224,6 +237,7 @@
         </tbody></table></div>`;
     }
 
+    // Battles per mode (Ladder, 2v2, challenges...), with wins and three crown wins.
     function typeTable(list) {
       if (!list?.length) return "";
       return `<div class="card scroll"><table><thead><tr><th>Mode</th><th>Battles</th><th>Wins</th><th>Win rate</th><th>Three crown wins</th></tr></thead><tbody>
@@ -231,6 +245,7 @@
         </tbody></table></div>`;
     }
 
+    // ---------- Squad board (no hash) ----------
     function renderBoard() {
       document.title = "ACE Clash Royale stats";
       const c = data.clan || {};
@@ -264,6 +279,8 @@
       out.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sortKey = b.dataset.sort; renderBoard(); });
     }
 
+    // ---------- Player page (#player/<member>) ----------
+    // Trophies over time as an SVG line; series = [[unix seconds, trophies]...], one point per PC check-in.
     function trophyChart(series) {
       if (!series || series.length < 2) return `<p class="msg">The trophy graph fills in as the clan PC checks in (every 15 minutes).</p>`;
       const W = 960, H = 180, L = 46, R = 10, T = 10, B = 22;
@@ -284,6 +301,7 @@
     // Supercell mode names look like "Challenge_AllCards_EventDeck" or "TripleElixir_Ladder": make them readable.
     const prettyMode = m => String(m).replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\s+/g, " ").trim();
 
+    // One saved battle: result, mode, crowns, trophy change, both decks (2v2 team-mates and ACE opponents linked).
     function battleRow(b, who) {
       const res = b.draw ? "Draw" : b.won ? "Win" : "Loss";
       const tc = b.trophyChange ? `<span class="${b.trophyChange > 0 ? "good" : "bad"}">${b.trophyChange > 0 ? "+" : ""}${b.trophyChange} 🏆</span>` : "";
@@ -296,6 +314,7 @@
         <div class="side"><span class="k">vs ${opp || "?"}${b.opp?.[0]?.clan ? ` <span class="dim">(${esc(b.opp[0].clan)})</span>` : ""}</span>${deckHtml(b.opp?.[0]?.cards)}</div></div>`;
     }
 
+    // Draws the profile part at once, then fills every other section from the member request.
     async function renderPlayer(m) {
       document.title = `${short(m.name)} · ACE Clash Royale stats`;
       const pl = p(m), s = S(m);
@@ -325,7 +344,7 @@
       let j;
       try { j = await get(`/v1/clashroyale/${encodeURIComponent(m.id)}`); }
       catch { ["chart", "types", "war", "decks", "cards", "mates", "collection", "games"].forEach(id => set(id, `<p class="msg">Couldn't load this right now.</p>`)); return; }
-      if (location.hash !== `#player/${encodeURIComponent(m.id)}`) return;
+      if (location.hash !== `#player/${encodeURIComponent(m.id)}`) return;   // moved on while it loaded
       const d = j.member || {};
 
       set("chart", trophyChart(d.trophyHistory));
@@ -358,7 +377,7 @@
         col.forEach(c => counts[c.lvl] = (counts[c.lvl] || 0) + 1);
         const lvls = Object.keys(counts).map(Number).sort((a, b) => a - b), most = Math.max(...Object.values(counts));
         let filter = "all";
-        const draw = () => {
+        const draw = () => {                       // the card grid for the chosen rarity filter, highest level first
           const shown = col.filter(c => filter === "all" || (filter === "evo" ? c.evo || c.hero : (CARDS[c.id]?.rarity === filter)))
             .sort((a, b) => b.lvl - a.lvl || (CARDS[a.id]?.elixir ?? 0) - (CARDS[b.id]?.elixir ?? 0));
           document.getElementById("colgrid").innerHTML = shown.map(c => cardHtml(c)).join("") || `<p class="msg">None.</p>`;
@@ -392,6 +411,7 @@
       reset();
     }
 
+    // ---------- Routing ----------
     function route() {
       if (!data) return;
       const s = (location.hash.match(/^#player\/(.+)$/) || [])[1];

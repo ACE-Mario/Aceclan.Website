@@ -9,17 +9,21 @@
      (aceclan.lol/Stats, /player/dan, /clashofclans) are sent on to the real page with their #... kept;
      anything else gets a way back instead of GitHub's dead end. Absolute paths: shown at any depth. -->
 <script>
+// Plain ES5 on purpose: this runs before anything else on any missing address, so keep it tiny and old-browser safe.
 (function () {
+  // Real page folders, and the short/old names people type for them.
   var PAGES = ["stats", "combos", "played-with", "web", "valorant", "deadlock", "clash-royale", "clash-of-clans", "chess", "download"];
   var ALIAS = { clashroyale: "clash-royale", clashofclans: "clash-of-clans", coc: "clash-of-clans", cr: "clash-royale",
     downloads: "download", overlay: "download", playedwith: "played-with", duos: "combos", val: "valorant", league: "stats" };
   var parts = location.pathname.split("/").filter(Boolean), first = (parts[0] || "").toLowerCase().replace(/\.html?$/, "");
   var to = "";
+  // /player/<id> and /match/<id> live on the home page as #player/<id> / #match/<id>.
   if ((first === "player" || first === "match") && parts[1]) to = "/#" + first + "/" + parts.slice(1).join("/");
   else if (PAGES.indexOf(first) >= 0 || ALIAS[first]) {
     to = "/" + (ALIAS[first] || first) + "/";
     if (parts.length > 1 && !location.hash) to += "#" + parts.slice(1).join("/");   // /stats/dan -> /stats/#dan
   }
+  // Hide the page while it moves so the "nothing here" text doesn't flash; keep ?query and #hash unless we built one.
   if (to && to !== location.pathname) { document.documentElement.className = "moving"; location.replace(to + (to.indexOf("#") < 0 ? location.search + location.hash : "")); }
 })();
 </script>

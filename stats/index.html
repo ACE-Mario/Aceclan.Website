@@ -316,6 +316,26 @@
 <script>
   // ACE Stats: reads the clan stats API (riot.aceclan.lol/v1). #clan = clan records and leaderboard,
   // #<member>/<tab> = one player (tabs below), #<member>/yearinlol = their year in LoL.
+  //
+  // Reads (RIOT = riot.aceclan.lol, or localhost:5080 when the page is on localhost), all through get():
+  //   /v1/members                              who's in the picker (League players)
+  //   /v1/stats?queue=                          #clan
+  //   /v1/members/<id>/stats?queue=             every player tab
+  //   /v1/members/<id>/games?...                Games tab (filters + paging)
+  //   /v1/members/<id>/champions/<key>?queue=   #<id>/champ/<key>
+  //   /v1/members/<id>/year?year=               #yearinlol
+  //   /v1/members/<id>/live                     "in a game right now" banner (never cached, never from the copy)
+  //   /v1/members/<id>/projection               Ranked tab: where they'll finish the season
+  //   /v1/matches/<id>/replay                   #replay/<match>
+  //   /v1/compare/<a>/<b>?queue=                #compare/<a>/<b>
+  //   /v1/challenges                            #challenges
+  // When the PC is off, get() answers from the relay's hourly copy (GET <relay>/snapshot/<group>, see
+  // relay/worker.js) and shows an "as of" note; parts the copy doesn't have say they need the PC.
+  // queue: sr (Summoner's Rift), or another queue from the queue buttons; arena gets its own page.
+  //
+  // Map: settings + helpers, get() + cache, saved copy, picker/routing (go, readHash, draw, wire), clan page,
+  // player tabs, insights, chart helpers, the extra stats per tab, challenges board, replay, live banner,
+  // season projection, Arena, #yearinlol, Games tab, one champion, compare, start-up.
   (() => {
     const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
@@ -332,6 +352,8 @@
                     push: "Push", retreat: "Retreat", visionCleared: "Vision cleared" };
     const OBJ = { dragon: "Dragons", grubs: "Voidgrubs", herald: "Rift Herald", baron: "Baron", atakhan: "Atakhan" };
     const out = document.getElementById("out");
+    // Page state: who = member id or clan/compare/replay/challenges; tab = TABS key (or "champ", or the match id on
+    // replay pages); dd = Data Dragon version for pictures; token = number of the newest draw().
     let members = [], dd = "", who = "clan", tab = "overview", queue = "sr", year = null, token = 0, champKey = null;
 
     const champImg = c => c && c.id && dd ? `https://ddragon.leagueoflegends.com/cdn/${dd}/img/champion/${c.id}.png` : "";
@@ -357,6 +379,7 @@
     // Every tab of a player draws from the same answer, so keep answers for a minute: switching tabs is instant
     // and doesn't ask the clan PC again. Live data is never kept.
     const cache = new Map(), KEEP = 60 * 1000;
+    // Every API call goes through here: fresh from the PC, else (5xx / no answer) from the relay's saved copy.
     const get = async path => {
       const hit = cache.get(path);
       if (hit && Date.now() - hit.at < KEEP) return hit.data;
@@ -387,6 +410,8 @@
     let pcDownAt = 0;
     class NotInCopy extends Error {}
     const groupOf = path => { const m = path.match(/^\/v1\/members\/([^/?]+)\//); return m ? "m-" + decodeURIComponent(m[1]) : "clan"; };
+    // Answers a path from the relay's hourly copy of its group (one request per group, kept for the visit).
+    // Throws NotInCopy when the copy doesn't have that path (filters, replays...), and plain "offline" when there's no copy.
     async function fromCopy(path) {
       const g = groupOf(path);
       if (!copies.has(g)) copies.set(g, fetch(`${RELAY}/snapshot/${encodeURIComponent(g)}`).then(r => r.ok ? r.json() : null).catch(() => null));
@@ -397,6 +422,7 @@
       showAsOf(copy.at);
       return data;
     }
+    // The "clan PC is off, these are saved stats as of ..." banner; at = 0 hides it.
     function showAsOf(at) {
       const el = document.getElementById("asof");
       if (!at) { el.hidden = true; return; }
@@ -413,6 +439,7 @@
     const coverage = c => c && c.details < c.games
       ? `<p class="note">Still fetching the extra game details from Riot: ${n(c.details, 0)} of ${n(c.games, 0)} games so far. Numbers marked with * fill in as it goes.</p>` : "";
 
+    // Tiny line graph (0-100 by default) with a dashed middle line, e.g. rolling win rate.
     function graph(points, opts = {}) {
       if (points.length < 2) return `<p class="st-empty">Not enough games yet.</p>`;
       const W = 600, H = 150, lo = opts.min ?? 0, hi = opts.max ?? 100;
@@ -436,6 +463,7 @@
       document.querySelectorAll("#queues button").forEach(b => b.addEventListener("click", () => { queue = b.dataset.q; draw(); }));
     }
 
+    // Moves to a page (who + tab, champion key for champ pages), puts it in the address and draws it.
     function go(w, t, key) {
       who = w; tab = t || "overview"; champKey = key ?? null;
       if (who === "compare") {
@@ -447,6 +475,7 @@
       return draw();
     }
 
+    // Reads the address into who / tab / champKey / cmp. Unknown names fall back to the clan page.
     function readHash() {
       const [w, t, x] = decodeURIComponent(location.hash.slice(1)).split("/");
       if (w === "replay" && t) { who = "replay"; tab = t; return; }
@@ -463,7 +492,9 @@
       tab = TABS.some(([k]) => k === t) ? t : "overview";
     }
 
-    let drawnWho = null;
+    let drawnWho = null;                           // whose page was drawn last (filters reset when it changes)
+    // Draws the current page: tab buttons, then fetches the one answer the page needs and renders it. `token`
+    // makes sure only the newest draw writes to the page (a slow answer for an old tab is dropped).
     async function draw() {
       const mine = ++token;
       if (who !== drawnWho) {                               // a different player: their filters and year don't carry over
@@ -472,8 +503,9 @@
       }
       document.querySelectorAll("#who button").forEach(b => b.classList.toggle("active", b.dataset.who === who));
       document.querySelectorAll("#queues button").forEach(b => b.classList.toggle("active", b.dataset.q === queue));
+      const onPlayer = !["clan", "replay", "compare", "challenges"].includes(who);   // a member's page (has tabs)
       const tabs = document.getElementById("tabs");
-      tabs.hidden = who === "clan" || who === "replay" || who === "compare" || who === "challenges" || (queue === "arena" && !["yearinlol", "games"].includes(tab));
+      tabs.hidden = !onPlayer || (queue === "arena" && !["yearinlol", "games"].includes(tab));
       document.getElementById("queues").hidden = who === "replay" || who === "challenges" || (tab === "yearinlol" && who !== "clan");
       tabs.innerHTML = TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === tab || (k === "champions" && tab === "champ") ? "active" : ""}">${label}</button>`).join("");
       tabs.querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(who, b.dataset.tab)));
@@ -497,13 +529,15 @@
         else if (who === "compare") wireCompare();
         else if (who === "challenges") wireChallenges();
         else if (tab === "games") wireGames();
-        if (who !== "clan" && who !== "replay" && who !== "compare" && who !== "challenges" && !["yearinlol", "games", "champ"].includes(tab)) liveBanner(who, mine);
-        if (tab === "progress" && queue !== "arena" && !["clan", "replay", "compare", "challenges"].includes(who)) projectionBox(who, mine);
+        // Extras that load after the page is up (each checks `mine` so they never land on a newer page).
+        if (onPlayer && !["yearinlol", "games", "champ"].includes(tab)) liveBanner(who, mine);
+        if (onPlayer && tab === "progress" && queue !== "arena") projectionBox(who, mine);
       } catch (e) {
         if (mine === token) out.innerHTML = offlineMsg(e);
       }
     }
 
+    // Hooks up the buttons every page can have: year picker, links between pages, Show all/fewer, sortable tables.
     function wire() {
       out.querySelectorAll("[data-year]").forEach(b => b.addEventListener("click", () => { year = +b.dataset.year; draw(); }));
       out.querySelectorAll("[data-goto-board]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go("challenges"); }));
@@ -535,6 +569,7 @@
       return n(r.value, 2);
     }
 
+    // #clan: records, leaderboard, clan insights and extras for the chosen queue.
     function clanHtml(d) {
       dd = d.ddragon || dd;
       const cov = d.coverage.details < d.coverage.wanted
@@ -573,6 +608,7 @@
     }
 
     // ---- One player -------------------------------------------------------------------------------
+    // One player's tab (or the Arena page when queue = arena).
     function playerHtml(d) {
       if (d.error) return `<p class="st-empty">${esc(d.error)}</p>`;
       dd = d.ddragon || dd;
@@ -583,6 +619,7 @@
       return head + `<div id="live"></div>` + ({ overview, insights, champions, builds: buildsTab, laning, roles: rolesTab, fighting, macro, teamwork, form: formTab, progress: progressTab, highlights }[tab] || overview)(d) + (extra ? extra(d) : "");
     }
 
+    // Overview tab: record tiles, form, game length, roles, LP, and the overview extras (moreOverview).
     function overview(d) {
       const o = d.overall, f = d.form;
       const streak = !f.current ? "–" : f.current > 0 ? `${f.current} win${f.current > 1 ? "s" : ""} in a row` : `${-f.current} loss${f.current < -1 ? "es" : ""} in a row`;
@@ -614,6 +651,7 @@
         <div class="card wrap"><table class="t"><thead><tr><th>Season</th><th>Games</th><th>Win rate</th><th>Ranked</th><th>Solo peak</th><th>Solo final</th><th>Most played</th></tr></thead><tbody>${seasons}</tbody></table></div>`;
     }
 
+    // Champions tab: the champion pool as a sortable table (Adjusted = win rate pulled towards 50% for small samples) and more.
     function champions(d) {
       const p = d.pool, pr = d.practice;
       const head = `<thead><tr><th>Champion</th>${[["Games", "games"], ["Win rate", "winRate"], ["Adjusted", "adjusted"], ["KDA", "kda"], ["CS/min", "csPerMin"], ["Dmg share", "damageShare"],
@@ -656,6 +694,7 @@
           <div class="bars wide">${d.lanePairs.slice(0, 20).map(x => wbar(`<span class="ch">${pic(x.mine)}${esc(x.mine.name)} into ${pic(x.theirs)}${esc(x.theirs.name)}</span>`, x, `${x.wins}-${x.games - x.wins}`)).join("")}</div>` : ""}`;
     }
 
+    // Laning & leads tab: gold lead by minute, leads and throws (comeback / throw rates), from the match timelines.
     function laning(d) {
       const l = d.leads, e = d.early, ln = l.lane;
       if (!l.games) return coverage(d.coverage) + `<p class="st-empty">Laning stats need the game timelines, which are still being fetched. Check back soon.</p>`;
@@ -686,6 +725,8 @@
         <div class="bars">${Object.entries(e.deathsByPhase).map(([k, v]) => nbar(`${k} min`, v, Math.max(...Object.values(e.deathsByPhase)) || 1, n(v, 2))).join("")}</div>`;
     }
 
+    // Fighting tab: damage split, multikills, deaths, crowd control. ccPerGame comes from Riot's timeCCingOthers (the PC uses it
+    // because Riot's totalTimeCCDealt is broken).
     function fighting(d) {
       const m = d.damage, mk = d.multikills, sp = m.split, dt = d.deaths;
       const clock = s => s == null ? "–" : `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s`;
@@ -717,6 +758,7 @@
         <div class="tiles">${tile("Double", n(mk.double, 0))}${tile("Triple", n(mk.triple, 0))}${tile("Quadra", n(mk.quadra, 0))}${tile("Penta", n(mk.penta, 0))}</div>`;
     }
 
+    // Ability casts: Q/W/E/R per game and per minute, and per champion (3+ games); needs the extra game details.
     function abilitiesHtml(a) {
       if (!a || !a.favourite) return `<h2 class="cat">ABILITY CASTS*</h2><p class="st-empty">Needs the extra game details, still being fetched.</p>`;
       const max = Math.max(...Object.values(a.perGame));
@@ -744,6 +786,7 @@
       ["hadAfkTeammate", "Games with an AFK teammate", "games"],
     ];
 
+    // Highlights tab: play-making counts (saved an ally, solo kills, picks...) from games with Riot's full details.
     function highlights(d) {
       const h = d.highlights;
       if (!h || !h.games) return coverage(d.coverage) + `<p class="st-empty">Highlights need the extra game details from Riot, which are still being fetched. Check back soon.</p>`;
@@ -752,6 +795,7 @@
           ${tile("Biggest critical strike", n(h.biggestCrit, 0), "damage")}</div>`;
     }
 
+    // Objectives & vision tab: objective participation, team firsts, vision score and wards.
     function macro(d) {
       const o = d.objectives, v = d.vision, tf = d.teamFirsts;
       return `${coverage(d.coverage)}
@@ -768,6 +812,7 @@
           ${graph(v.byMonth.map(m => m.perMin), { min: 0, max: Math.max(...v.byMonth.map(m => m.perMin)) * 1.15, mid: v.perMin })}</div>` : ""}`;
     }
 
+    // Teamwork & comms tab: pings by type and duo synergy.
     function teamwork(d) {
       const p = d.pings, max = p.byType.length ? p.byType[0].perGame : 1;
       const dl = (r, base) => {
@@ -797,6 +842,7 @@
       pings: "People ping more when things go well (and less when they've given up).", side: "Nothing to change, but worth knowing.",
     };
     FAC_NOTE.dragon = FAC_NOTE.horde = FAC_NOTE.riftHerald = FAC_NOTE.baron = FAC_NOTE.tower;
+    // Plain-English advice line for one "lever" (a habit that goes with winning), e.g. "Don't die before 10 minutes".
     function leverText(f) {
       const T = {
         deaths10: "Don't die before 10 minutes", cs10: "Win the CS battle by 10 minutes", firstBlood: "Get in on first blood",
@@ -824,6 +870,7 @@
       return fs.length ? `<h2 class="cat">${title} <small>${sub}</small></h2><div class="fac-grid">${fs.map(facCard).join("")}</div>` : "";
     }).join("");
 
+    // Is it real or luck? Tiles: their true win rate (probably), whether under 50% is real, and how streaky they are.
     function luckTiles(l, who) {
       const r = l.runs;
       const streak = !r ? "–" : { streaky: "Streaky", swingy: "Swingy", random: "Random" }[r.verdict];
@@ -835,6 +882,7 @@
         ${tile("Below 50% for real?", Math.abs(l.zVs50) >= 1.96 ? (l.zVs50 < 0 ? "Yes" : "Above, for real") : "Can't tell", Math.abs(l.zVs50) >= 1.96 ? "not just bad luck" : `${who} could be a coin flip`.replace(/^./, c => c.toUpperCase()))}</div>`;
     }
 
+    // Stats that move most with winning (correlations), as bars with their wins-vs-losses averages.
     function corrHtml(cs) {
       if (!cs || !cs.length) return `<p class="st-empty">Not enough games yet.</p>`;
       const fmt = (c, v) => /Rate|%|share|kp|timeDead/.test(c.key + c.label) ? `${n(v, 1)}` : n(v, Math.abs(v) < 10 ? 2 : 0);
@@ -846,6 +894,7 @@
       }).join("")}<p class="why" style="color:#6c6a7c;font-size:0.78rem;margin-top:6px">Green bars go with winning, red with losing. Longer = a stronger link, measured over ${n(cs[0].games, 0)}+ games.</p></div>`;
     }
 
+    // Small multi-line SVG chart. series = [{pts: [[x, y]...], color, label}]; opts for axis labels and range.
     function lineChart(series, opts = {}) {
       series = series.filter(s => s.pts.length > 1);
       if (!series.length) return `<p class="st-empty">Not enough games yet.</p>`;
@@ -867,6 +916,7 @@
     }
     const curvePts = c => (c || []).map(p => ({ x: p.min, y: p.gold }));
 
+    // What wins games tab: the levers, the factor cards, luck tiles, correlations, tilt and timing.
     function insights(d) {
       const i = d.insights;
       if (!i) return `<p class="st-empty">Not enough games yet.</p>`;
@@ -883,11 +933,13 @@
         <p class="note">Tilt and timing are on the <a href="#${esc(who)}/overview">Overview</a> tab.</p>`;
     }
 
+    // Tilt and timing factor cards (time of day, after a loss...), shown on the insights tab.
     function timingHtml(d) {
       const fs = ((d.insights || {}).factors || []).filter(f => f.group === "timing");
       return fs.length ? `<h2 class="cat">TILT AND TIMING <small>when they play, and what happened the game before</small></h2><div class="fac-grid">${fs.map(facCard).join("")}</div>` : "";
     }
 
+    // The clan page's what-wins-games section: each member's top lever.
     function clanInsights(i) {
       if (!i) return "";
       const lv = i.levers;
@@ -916,6 +968,7 @@
     const fullNote = c => c && c.full < c.timeline
       ? `<p class="note">Map, ward and fight details come from the newest game fetch: ${n(c.full, 0)} of ${n(c.timeline, 0)} games so far, filling in over the next few hours.</p>` : "";
     const MAPIMG = () => dd ? `https://ddragon.leagueoflegends.com/cdn/${dd}/img/map/map11.png` : "";
+    // Summoner's Rift minimap SVG with dots on it.
     function minimap(layers, size = 300) {
       // layers: [{points: [[x, y]], color, r}] in Riot units / 10 (0-1487)
       const P = v => (v / 1487 * size).toFixed(1), Q = v => ((1 - v / 1487) * size).toFixed(1);
@@ -923,6 +976,7 @@
         <rect width="${size}" height="${size}" fill="#0b2a22"/>${MAPIMG() ? `<image href="${MAPIMG()}" width="${size}" height="${size}" opacity="0.75"/>` : ""}
         ${layers.map(l => (l.points || []).map(([x, y]) => `<circle cx="${P(x)}" cy="${Q(y)}" r="${l.r || 3}" fill="${l.color}" fill-opacity="${l.opacity || 0.55}"/>`).join("")).join("")}</svg>`;
     }
+    // Summoner's Rift heatmap SVG: grid = rows of counts, brighter = more time spent there.
     function heatmap(grid, size = 300) {
       if (!grid) return "";
       const nCells = grid.length, cell = size / nCells, max = Math.max(1, ...grid.flat());
@@ -930,11 +984,13 @@
         ${MAPIMG() ? `<image href="${MAPIMG()}" width="${size}" height="${size}" opacity="0.6"/>` : ""}
         ${grid.map((row, y) => row.map((v, x) => v ? `<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}" fill="#f59e0b" fill-opacity="${(0.15 + 0.75 * v / max).toFixed(2)}"/>` : "").join("")).join("")}</svg>`;
     }
+    // Column chart (one bar per value) with hover titles; negative values draw as their size.
     function colBars(values, labels, opts = {}) {
       const max = Math.max(1e-9, ...values.map(v => Math.abs(v || 0)));
       return `<div class="months" style="height:${opts.h || 120}px">${values.map((v, i) => `<div title="${esc(labels[i])}: ${opts.fmt ? opts.fmt(v) : n(v, 2)}">
         <i style="height:${100 * Math.abs(v || 0) / max}%;${opts.color ? `background:${typeof opts.color === "function" ? opts.color(v, i) : opts.color}` : ""}"></i>${esc(labels[i])}</div>`).join("")}</div>`;
     }
+    // Radar (spider) chart; needs at least 3 axes with values.
     function radar(axes) {
       const A = axes.filter(a => a.value != null);
       if (A.length < 3) return "";
@@ -945,6 +1001,7 @@
       const labels = A.map((a, i) => { const [x, y] = pt(i, 122); return `<text x="${x}" y="${y + 4}" text-anchor="middle">${esc(a.axis)}</text>`; }).join("");
       return `<svg class="chart" viewBox="0 0 ${S} ${S}" style="max-width:300px;margin:0 auto">${rings}<polygon points="${shape}" fill="rgba(139, 123, 255,0.35)" stroke="#a99dff" stroke-width="2"/>${labels}</svg>`;
     }
+    // Scatter plot (needs 5+ points), with axis labels.
     function scatter(points, xl, yl) {
       if (!points || points.length < 5) return "";
       const W = 600, H = 240, L = 46, B = 26, T = 8, R = 8;
@@ -955,6 +1012,7 @@
         <text x="${W / 2}" y="${H - 4}" text-anchor="middle">${esc(xl)} (${n(x0, 0)} to ${n(x1, 0)})</text><text x="10" y="${T + 10}">${esc(yl)} (up to ${n(y1, 0)})</text></svg>
         <div class="legend"><span><i style="background:#6fd6a2"></i>Win</span><span><i style="background:#f87171"></i>Loss</span></div>`;
     }
+    // Box-plot rows (min / quartiles / max) on one shared scale.
     function boxRows(rows) {
       if (!rows || !rows.length) return "";
       const max = Math.max(...rows.map(r => r.max));
@@ -963,10 +1021,12 @@
         <i class="wh" style="left:${P(r.min)};width:calc(${P(r.max)} - ${P(r.min)})"></i><i class="bx" style="left:${P(r.q1)};width:calc(${P(r.q3)} - ${P(r.q1)})"></i><i class="md" style="left:${P(r.median)}"></i></div>
         <span class="cnt">${n(r.median, 0)}</span></div>`).join("")}<p class="why">Each bar: lowest to highest, the box is the middle half of games, the line is the median.</p></div>`;
     }
+    // Histogram from bucket counts and the edges between buckets.
     function histBars(counts, edges, unit = "") {
       const labels = counts.map((_, i) => i === 0 ? `<${edges[0]}` : i === edges.length ? `${edges[edges.length - 1]}+` : `${edges[i - 1]}-${edges[i]}`);
       return colBars(counts, labels.map(l => l + unit), { fmt: v => `${v} games`, h: 100 });
     }
+    // A year of days as a GitHub-style calendar (games per day), weeks starting Monday.
     function calendar(days) {
       if (!days) return "";
       const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -979,6 +1039,7 @@
       }
       return `<div class="wrap"><svg viewBox="0 0 ${53 * 11} 77" style="width:100%;min-width:520px">${cells.join("")}</svg></div>`;
     }
+    // Day-of-week x hour grid: how much they play and win at each hour.
     function hourGrid(grid) {
       if (!grid) return "";
       const max = Math.max(1, ...grid.flat().map(c => c[0]));
@@ -991,6 +1052,7 @@
     const gameRow = x => `<a class="rec" href="#replay/${encodeURIComponent(x.match)}">${pic(x.champ)}<div><small>${x.score != null ? `Score ${n(x.score, 1)}` : x.z != null ? `${x.z > 0 ? "+" : ""}${n(x.z, 1)} from usual` : ""}</small>
       <strong>${esc(x.line || "")}</strong><div class="who">${esc(x.champ.name)} <span>· ${x.win ? "Win" : "Loss"} · ${date(x.at)} · ▶ replay</span></div></div></a>`;
     // ---- More stats: per tab ----------------------------------------------------------------------------
+    // Overview extras: them vs the clan average, match score and playstyle tiles.
     function moreOverview(d) {
       const m = d.more; if (!m) return "";
       const c = m.core, v = d.vsClan, s = c.surrender;
@@ -1016,6 +1078,7 @@
         <p class="note">First game we have for them: ${m.account.firstGame ? date(m.account.firstGame) : "–"} · ${n(m.account.games, 0)} games saved</p>`;
     }
 
+    // Champions tab extras: pool spread, matchups in more detail.
     function moreChampions(d) {
       const m = d.more; if (!m) return "";
       const c = m.champMore, mu = m.matchupsMore, sp = m.spread;
@@ -1039,6 +1102,7 @@
         ${sect("CS AT 10, CHAMP BY CHAMP", "the spread, not just the average", boxRows(sp.cs10Box))}`;
     }
 
+    // Builds & runes tab: items and their win rates, gold sources, runes, skill order.
     function buildsTab(d) {
       const m = d.more; if (!m) return `<p class="st-empty">Not enough games yet.</p>`;
       const b = m.builds, r = m.runes, k = m.skills;
@@ -1071,6 +1135,7 @@
         ${k.transforms.length ? sect("KAYN FORMS", "", wrList(k.transforms)) : ""}`;
     }
 
+    // Laning tab extras: lane details and the minute-by-minute timeline.
     function moreLaning(d) {
       const m = d.more; if (!m) return "";
       const l = m.laneMore, t = m.timeline;
@@ -1087,6 +1152,7 @@
         ${t.levelRace.length > 3 ? sect("LEVEL RACE*", "levels ahead of their laner, minute by minute", `<div class="card">${lineChart([{ pts: t.levelRace.map(p => ({ x: p.min, y: p.value })), color: "#a99dff", label: "Levels vs laner" }], { fmt: v => (v > 0 ? "+" : "") + n(v, 1) })}</div>`) : ""}`;
     }
 
+    // Jungle & support tab: jungle and support numbers.
     function rolesTab(d) {
       const m = d.more; if (!m) return `<p class="st-empty">Not enough games yet.</p>`;
       const j = m.jungle, s = m.support;
@@ -1105,6 +1171,7 @@
         ${sect("BOT LANE AS A DUO", "our ADC and support's gold against theirs at 15", s.duoLane.length ? `${tiles([tile("Duo gold vs theirs at 15", signed(s.duoGold15))])}<div style="margin-top:8px">${wrList(s.duoLane)}</div>` : `<p class="st-empty">Only for ADC and support games with full timelines.</p>`)}`;
     }
 
+    // Fighting tab extras: fights, who they kill and die to, where they spend the game.
     function moreFighting(d) {
       const m = d.more; if (!m) return "";
       const f = m.fights, t = m.timeline;
@@ -1129,6 +1196,7 @@
           <div>${sect("DAMAGE OVER TIME*", "damage to champions so far", `<div class="card">${lineChart([{ pts: t.damage.map(p => ({ x: p.min, y: p.value })), color: "#f59e0b", label: "Damage dealt" }], { fmt: v => v >= 1000 ? v / 1000 + "k" : v })}</div>`)}</div></div>` : ""}`;
     }
 
+    // Objectives tab extras: dragon types, objective timing, vision in more detail.
     function moreMacro(d) {
       const m = d.more; if (!m) return "";
       const o = m.objMore, v = m.visionMore;
@@ -1159,10 +1227,12 @@
         ${m.maps.wards.length ? sect("WHERE THEY WARD*", "roughly where they were standing", minimap([{ points: m.maps.wards, color: "#facc15", r: 2.5 }])) : ""}`;
     }
 
+    // Teamwork tab extras: ping habits.
     function moreTeamwork(d) {
       const p = d.more && d.more.pingsMore; if (!p) return "";
       return sect("PING HABITS", "", tiles([tile("Pings per minute", n(p.perMin, 2)), tile("Missing pings vs team deaths", p.missingVsDeaths == null ? "–" : n(p.missingVsDeaths, 2), "correlation: below 0 means more pings, fewer deaths")]));
     }
+    // Form & habits tab: trends, month by month, every day this year, when they play.
     function formTab(d) {
       const m = d.more; if (!m) return `<p class="st-empty">Not enough games yet.</p>`;
       const f = m.form, ph = m.phases, sp = m.spread;
@@ -1189,6 +1259,8 @@
         ${sp.unusual.length ? sect("MOST UNUSUAL RECENT GAMES", "furthest from their usual KDA, in standard deviations", `<div class="rec-grid">${sp.unusual.map(gameRow).join("")}</div>`) : ""}`;
     }
 
+    // Ranked, challenges & mastery tab: LP per queue, Riot challenges, mastery. The season projection box
+    // (projectionBox) is filled in afterwards.
     function progressTab(d) {
       const x = d.extras || {}, c = x.challenges, ms = x.mastery, lp = x.lp || {}, gl = d.global || {};
       const lv = t => t ? t.charAt(0) + t.slice(1).toLowerCase() : "–";
@@ -1222,6 +1294,7 @@
         ${gl.status ? sect("SERVER", esc(gl.status.name || ""), gl.status.issues.length ? `<p class="note">${gl.status.issues.map(esc).join(" · ")}</p>` : `<p class="note">No known problems with the server right now.</p>`) : ""}`;
     }
 
+    // Clan page extras: milestones, games per week, best stacks, who carries who, kills together.
     function clanMore(m, cols) {
       if (!m) return "";
       const ms = m.milestones, nm = r => esc(nick(r));
@@ -1259,6 +1332,7 @@
     const CHAL_CAT = { COLLECTION: "Collection", EXPERTISE: "Expertise", IMAGINATION: "Imagination", TEAMWORK: "Teamwork", VETERANCY: "Veterancy" };
     let chal = null;
 
+    // #challenges board: everyone's challenge levels, titles, server ranks and the long champion grinds.
     function challengesHtml(d) {
       if (d.error) return `<p class="st-empty">${esc(d.error)}</p>`;
       dd = d.ddragon || dd;
@@ -1322,6 +1396,7 @@
         ${sect("HEAD TO HEAD", "every challenge any of us has a tier in, best value in green", raceTable)}`;
     }
 
+    // Challenges board buttons: open a player's Ranked tab, show what someone still needs, and the search + category filter.
     function wireChallenges() {
       out.querySelectorAll("[data-goto-progress]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); go(a.dataset.gotoProgress, "progress"); }));
       out.querySelectorAll("[data-need]").forEach(b => b.addEventListener("click", () => {
@@ -1344,6 +1419,7 @@
 
     // ---- Game replay: the minimap, minute by minute ----------------------------------------------------
     let replay = null;
+    // #replay/<match>: minimap replay page (slider + play button, events list, players).
     function replayHtml(r) {
       if (r.error) return `<p class="st-empty">${esc(r.error)}</p>`;
       dd = r.ddragon || dd;
@@ -1364,6 +1440,7 @@
         ${Object.keys(t.me || {}).length ? sect("DAMAGE OVER TIME", "ACE players, damage to champions so far", `<div class="card">${lineChart(Object.entries(t.me).map(([i, rows], j) => ({ pts: rows.map((row, m) => ({ x: m, y: row[1] })), color: ["#a99dff", "#f59e0b", "#6fd6a2", "#f87171", "#60a5fa"][j % 5], label: (P[i] || {}).champ ? P[i].champ.name : "?" })), { fmt: v => v >= 1000 ? v / 1000 + "k" : v })}</div>`) : ""}
         ${sect("EVENTS", "kills, objectives and buildings in order", `<div class="card rp-events">${eventList(r).join("") || "<p class='st-empty'>No events.</p>"}</div>`)}`;
     }
+    // Every kill and objective in a replay as HTML lines, each starting with its <span>m:ss</span> time.
     function eventList(r) {
       const t = r.timeline, P = r.players, who = pid => { const i = t.order[pid - 1]; return i == null ? null : P[i]; };
       const ev = [];
@@ -1434,6 +1511,7 @@
     }
 
     const TIER_NAMES = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Emerald", "Diamond", "Master+"];
+    // One queue's projection card: where they are now, the likely finish and the range around it.
     function projCard(r, label, season, W) {
       const now = r.now;
       if (season.ended) return `<div class="card proj"><small class="duo-head">${label}</small>${tile("Finished on", esc(now.rank), `${now.wins}W ${now.losses}L`)}</div>`;
@@ -1459,6 +1537,7 @@
         ${r.rough ? `<p class="proj-facts proj-rough">Rough guess: only ${r.measuredGames} game${r.measuredGames === 1 ? "" : "s"} measured so far, so it uses usual LP gains at their win rate.</p>` : ""}</div>`;
     }
 
+    // The projection chart: LP history so far, then the fan of likely paths to the season end.
     function projChart(r, season, W) {
       const hist = r.history.length ? r.history : [[r.now.at, r.now.score]];
       const t0 = hist[0][0], tNow = Math.max(hist[hist.length - 1][0], r.now.at), tEnd = Math.max(season.end || tNow, tNow + 86400);
@@ -1497,6 +1576,7 @@
         <text x="${xs.toFixed(1)}" y="${H - 6}" class="proj-axis" text-anchor="middle">today</text>
         <text x="${xe.toFixed(1)}" y="${H - 6}" class="proj-axis" text-anchor="end">${short(tEnd)}</text></svg>`;
     }
+    // One ladder number back to a rank name: 400 per tier, 100 per division, Master+ = 2800 + LP.
     function ladderName(s) {
       if (s >= 2800) return `Master+ ${s - 2800} LP`;
       const t = Math.floor(s / 400), rest = s % 400;
@@ -1585,6 +1665,7 @@
     const moreLabel = () => `Show ${Math.min(GPAGE, gTotal - gLoaded)} more (${n(gTotal - gLoaded, 0)} left)`;
     const ago = t => { const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 14 ? `${Math.floor(d)} days ago` : date(t); };
     const fmtTag = (v, f) => f === "%" ? pct(v) : f === "s" ? signed(v) : f === "1" ? n(v, 1) : f === "2" ? n(v, 2) : n(v, 0);
+    // One game card for the Games tab: result, champion, KDA, and tags for what stood out against their usual.
     function gameCard(g, opts = {}) {
       const tags = (g.moments || []).map(m => `<span class="gt ${m.good ? "up" : "down"}">${esc(m.label)}</span>`)
         .concat((g.standout || []).map(s => `<span class="gt ${s.good ? "up" : "down"}" title="Their usual in this role: ${fmtTag(s.usual, s.fmt)}">${s.best ? "Best ever: " : s.worst ? "Worst ever: " : ""}${esc(s.label)} ${fmtTag(s.value, s.fmt)} <em>usual ${fmtTag(s.usual, s.fmt)}</em></span>`));
@@ -1602,6 +1683,7 @@
         ${tags.length || mates.length ? `<div class="gm-tags">${mates.length ? `<span class="gt mate">with ${esc(mates.join(", "))}</span>` : ""}${tags.join("")}</div>` : ""}
       </div>`;
     }
+    // Games tab: filters (champion, role, result, with whom) and the first page of games.
     function gamesHtml(d) {
       if (d.error) return `<p class="st-empty">${esc(d.error)}</p>`;
       dd = d.ddragon || dd;
@@ -1617,6 +1699,7 @@
         <div class="gms">${d.games.map(g => gameCard(g)).join("") || `<p class="st-empty">No games match.</p>`}</div>
         ${gTotal > gLoaded ? `<button type="button" class="more" id="gmore">${moreLabel()}</button>` : ""}`;
     }
+    // Games tab filters redraw; Show more fetches the next page (offset) and appends it.
     function wireGames() {
       out.querySelectorAll("[data-gf]").forEach(s => s.addEventListener("change", () => { gf[s.dataset.gf] = s.value; draw(); }));
       const more = document.getElementById("gmore");
@@ -1645,6 +1728,7 @@
       return `<em class="${!diff ? "" : diff * (better ? 1 : -1) > 0 ? "up" : "down"}" style="${diff ? "" : "color:#6c6a7c"}">${signed(v - u, d)}${unit} vs usual</em>`;
     };
     const games = k => `${n(k, 0)} game${k === 1 ? "" : "s"}`;
+    // #<member>/champ/<key>: one champion for one player, against their usual.
     function champHtml(d) {
       if (d.error) return `<p class="note"><a href="#${esc(who)}/champions">← Every champion</a></p><p class="st-empty">${esc(d.error)}</p>`;
       dd = d.ddragon || dd;
@@ -1692,6 +1776,7 @@
       ["Deaths before 10 min", "deaths10", -1, v => n(v, 2)], ["Solo kills", "soloKills", 1, v => n(v, 2)], ["Control wards", "controlWards", 1, v => n(v, 2)],
       ["Time spent dead", "deadShare", -1, v => v == null ? "–" : `${n(v, 1)}%`], ["First legendary", "item1", -1, v => v == null ? "–" : mins(Math.round(v))],
       ["Level 6", "lvl6", -1, v => v == null ? "–" : mins(Math.round(v))], ["Average game", "length", 0, v => v == null ? "–" : `${n(v, 1)} min`]];
+    // #compare/<a>/<b>: two players side by side, stat by stat.
     function compareHtml(d) {
       const opt = sel => members.map(m => `<option value="${esc(m.id)}" ${m.id === sel ? "selected" : ""}>${esc(nick(m.name))}</option>`).join("");
       const pick = `<div class="gfilters cmp-pick"><label>Player<select data-cmp="0">${opt(cmp[0])}</select></label><span class="vsx">vs</span><label>Player<select data-cmp="1">${opt(cmp[1])}</select></label></div>`;
@@ -1737,6 +1822,7 @@
     }
 
     // ---- Start ------------------------------------------------------------------------------------
+    // Load the member list (from the copy too, if the PC is off), then draw the page in the address.
     get("/v1/members").then(d => {
       dd = d.ddragon || "";
       members = d.members.filter(m => m.games.includes("league"));

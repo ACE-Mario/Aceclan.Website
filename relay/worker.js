@@ -8,6 +8,18 @@
 // RIOT API for /v1/snapshot, a list of stat groups ("clan", "m-<member>") with a hash each, and copies
 // the groups that changed into KV (snap:<group>). aceclan.lol/stats reads GET /snapshot/<group> when
 // riot.aceclan.lol can't be reached. If the PC is off the cron just fails and the last copy stays.
+//
+// Routes:
+//   GET  /snapshot/<group>   last hourly copy of a stats group (stats page fallback)
+//   GET  /visits             read the visit count;  POST /visits  add one (site origins only)
+//   POST /tierlist           tier list maker -> Discord (TIERLIST_WEBHOOK)
+//   POST /apply              Apply form      -> Discord (APPLY_WEBHOOK)
+//
+// Map of this file: settings, CORS + JSON replies, rate limits (per instance, then shared in KV),
+// input cleaning + the two Discord embeds, the hourly snapshot copy + serving it, then the request router.
+// Changes here don't deploy with the site: the person pastes this file into Cloudflare.
+
+// ---- settings ----
 
 const ALLOWED_ORIGINS = ["https://aceclan.lol", "https://www.aceclan.lol", "http://127.0.0.1:8765"];
 const TIERS = ["S", "A", "B", "C", "D"];
@@ -15,12 +27,15 @@ const GAMES = ["Valorant", "League"];
 const LIMIT = 5;               // max submissions per visitor...
 const WINDOW_MS = 60 * 60 * 1000; // ...per hour
 const DAILY_LIMIT = 60;        // max form posts to Discord per day, from everyone together
-const recent = new Map();
+const recent = new Map();     // ip -> times of their recent posts (this instance only)
 const SNAPSHOT_SOURCE = "https://riot.aceclan.lol/v1/snapshot";
 const GROUP = /^[a-z0-9-]{1,48}$/;
 const MAX_GROUPS = 60;
 const MAX_GROUP_BYTES = 20 * 1024 * 1024; // KV's limit is 25 MiB per value
 
+// ---- replies ----
+
+// CORS headers: echo the caller's origin if it's one of ours (browsers need an exact match), else the main site.
 function cors(origin) {
   return {
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
@@ -29,6 +44,7 @@ function cors(origin) {
   };
 }
 
+// A small JSON answer {message, ...extra} with CORS headers, used for every non-snapshot reply.
 function reply(origin, status, message, extra = {}) {
   return new Response(JSON.stringify({ message, ...extra }), {
     status,
@@ -36,6 +52,10 @@ function reply(origin, status, message, extra = {}) {
   });
 }
 
+// ---- rate limits ----
+
+// Quick per-instance limit: true once this visitor has posted more than LIMIT times in the last hour.
+// Counts the attempt too, so hammering the button keeps you blocked.
 function tooMany(ip) {
   const now = Date.now();
   if (recent.size > 5000) {                       // forget old visitors so the map can't grow forever
@@ -67,8 +87,10 @@ async function tooManyShared(env, ip) {
   return false;
 }
 
-// Trim, cap length, and never allow an empty Discord field.
+// ---- cleaning what visitors send, and building the Discord messages ----
+
 const webhookSet = url => typeof url === "string" && url.startsWith("https://");
+// Trim, drop control characters, cap length, and never allow an empty Discord field ("-" instead).
 const clean = (value, max) => {
   let s = String(value ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim();
   if (s.length > max) {                           // cut to max without splitting an emoji in half
@@ -82,6 +104,7 @@ const clean = (value, max) => {
 const names = list => (Array.isArray(list) ? list : [])
   .filter(n => typeof n === "string" && n.trim()).slice(0, 20).map(n => clean(n, 40));
 
+// Tier list maker post -> one embed with a field per tier (S..D) plus "Not ranked". null if every tier is empty.
 function tierListEmbed(body) {
   const tiers = body.tiers && typeof body.tiers === "object" ? body.tiers : {};
   const fields = TIERS.map(t => ({
@@ -97,6 +120,8 @@ function tierListEmbed(body) {
   };
 }
 
+// Apply form post -> one embed. null (= 400 "Missing details") unless it has a Discord name, a Riot ID that looks
+// like Name#TAG, and at least one game we know.
 function applicationEmbed(body) {
   const games = (Array.isArray(body.games) ? body.games : [body.games]).filter(g => GAMES.includes(g));
   if (typeof body.discord !== "string" || !body.discord.trim()) return null;
@@ -120,6 +145,8 @@ function applicationEmbed(body) {
     }],
   };
 }
+
+// ---- stats snapshot (fallback for when the clan PC is off) ----
 
 // Hourly: copy the stat groups that changed since last time. Only small JSON is parsed here (the index);
 // the groups themselves are stored as they arrive, so this stays inside the free plan's CPU limit.
@@ -162,6 +189,7 @@ async function serveSnapshot(env, origin, group) {
   return new Response(`{"at":${Number(index.at) || 0},"data":${body}}`, { headers });
 }
 
+// ---- router ----
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(copySnapshot(env).catch(() => {}));
@@ -194,6 +222,9 @@ export default {
       "/apply": [env.APPLY_WEBHOOK, applicationEmbed],
     }[path];
     if (!route) return reply(origin, 404, "Unknown form");
+
+    // Order matters: cheap checks first, and the shared KV limit last so only posts that would really be sent
+    // use up KV writes.
 
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     if (tooMany(ip)) return reply(origin, 429, "Too many submissions, try again later");

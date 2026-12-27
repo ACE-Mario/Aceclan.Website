@@ -90,6 +90,10 @@
 <script>
   // Duos & squads: win rate for every pair of clan members (the grid) and every exact lineup that queued
   // together (the list), from RIOT API's saved games. If RIOT API is offline, it says so.
+  //
+  // Reads: GET <RIOT>/combos -> { members: [riotId...], kinds: { all|<queue>: { pairs: [[a, b, games, wins]...],
+  //        lineups: [[[riotId...], games, wins]...] } } }
+  // Map: settings + helpers, shade() cell colours, draw() grid + lineup list, button wiring, load.
   (() => {
     const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
@@ -105,6 +109,7 @@
       return r >= 0.5 ? `rgba(22, 163, 74, ${a})` : `rgba(220, 38, 38, ${a})`;
     }
 
+    // Draws the pair grid (every member against every other) and the lineup list for the chosen kind + sort.
     function draw() {
       const k = data.kinds[kind] || { pairs: [], lineups: [] }, members = data.members, rec = {};
       for (const [a, b, g, w] of k.pairs) rec[a + "|" + b] = rec[b + "|" + a] = [g, w];
@@ -126,13 +131,15 @@
       };
       const list = document.getElementById("cb-lineups"), lines = k.lineups.slice();
       if (!lines.length) { list.innerHTML = `<p class="cb-empty">No games together of this kind yet.</p>`; return; }
-      if (sort === "games") { list.innerHTML = lines.map(l => row(l)).join(""); return; }
+      // Most played: sort by games ourselves (the API's order isn't promised); ties keep the API's order.
+      if (sort === "games") { list.innerHTML = lines.sort((x, y) => y[1] - x[1]).map(l => row(l)).join(""); return; }
       const best = (x, y) => y[2] / y[1] - x[2] / x[1] || y[1] - x[1];
       const enough = lines.filter(l => l[1] >= MIN_GAMES).sort(best), few = lines.filter(l => l[1] < MIN_GAMES).sort(best);
       list.innerHTML = enough.map(l => row(l)).join("") +
         (few.length ? `<p class="cb-split">Fewer than ${MIN_GAMES} games together</p>` + few.map(l => row(l, true)).join("") : "");
     }
 
+    // Queue kind tabs (All, ranked...) and the sort switch: remember the choice, mark the button, redraw.
     document.querySelectorAll("#cb-kinds button").forEach(b => b.addEventListener("click", () => {
       kind = b.dataset.kind;
       document.querySelectorAll("#cb-kinds button").forEach(x => x.classList.toggle("active", x === b));
@@ -144,6 +151,7 @@
       draw();
     }));
 
+    // Load once. A 503 / non-JSON answer / network error all land in catch -> the "RIOT API offline" note.
     const offline = () => { document.getElementById("cb-offline").hidden = false; };
     fetch(`${RIOT}/combos`).then(r => r.json()).then(d => {
       if (!d.members || d.members.length < 2) return offline();
