@@ -125,6 +125,18 @@
 
 <script>
   // Valorant stats for ACE members, from the RIOT API's /v1/valorant (which reads HenrikDev in the background and saves every match).
+  //
+  // Reads (RIOT = riot.aceclan.lol, or localhost:5080 when the page is on localhost; cached in sessionStorage by get()):
+  //   GET /v1/valorant?mode=<mode>          every member's rank, totals, agents, RR trend + clan agents/maps/best pairs
+  //   GET /v1/valorant/<member>?mode=<mode> one member: RR history, agents, maps, games with ACE, every saved match
+  //   GET /v1/members                       fallback while /v1/valorant isn't there (no HenrikDev key yet): the roster
+  //                                         and the ranks the ACE Overlay last saw, no match stats
+  //   valorant-api.com                      agent, map and rank pictures (optional; text shows without them)
+  // No relay fallback: if the PC is off the page says "offline".
+  //
+  // Pages: "" the squad board  ·  #player/<member>.  ?mode= picks the queue (standard = all 5v5 modes).
+  // Map: settings + helpers, pictures (ART), rankHtml, get() cache, mode buttons, fallback(), load(), board,
+  // RR chart, player page, route().
   (() => {
     const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
@@ -145,6 +157,7 @@
 
     // Pictures from valorant-api.com (agents by name/uuid, maps by name, rank icons by tier). Fails quietly: text still shows.
     const ART = { agents: {}, maps: {}, tiers: {} };
+    // Starts at once; load() waits for it so the first draw already has pictures.
     const artReady = (async () => {
       const grab = async u => { try { const r = await fetch(u); return r.ok ? (await r.json()).data : null; } catch { return null; } };
       const [agents, maps, tiers] = await Promise.all([grab("https://valorant-api.com/v1/agents?isPlayableCharacter=true"),
@@ -184,6 +197,7 @@
     let mode = new URLSearchParams(location.search).get("mode") || "standard", data = null, byId = new Map(), sortKey = "rank";
     if (!MODES[mode]) mode = "standard";
 
+    // Queue buttons above the page; a click keeps the choice in the address (?mode=) and reloads the data.
     function drawModes() {
       document.getElementById("modes").innerHTML = Object.entries(MODES).map(([k, l]) => `<button data-mode="${k}" class="${k === mode ? "on" : ""}">${l}</button>`).join("");
       document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
@@ -205,6 +219,7 @@
       return { needsKey: true, fallback: true, members, clan: EMPTY, uniqueGames: 0, agents: [], maps: [], together: [] };
     }
 
+    // Loads the board data (or the /v1/members fallback), shows a banner when stats are partial, then routes.
     async function load() {
       let j;
       try { j = await get(`/v1/valorant?mode=${mode}`); } catch { j = await fallback(); }
@@ -233,7 +248,8 @@
     const SORTS = { rank: ["Rank", rankScore], games: ["Games", m => m.totals.games], wr: ["Win rate", m => m.totals.winRate ?? -1],
       acs: ["ACS", m => m.totals.acs ?? -1], kd: ["K/D", m => m.totals.games ? m.totals.kd : -1], hs: ["Headshot %", m => m.totals.hsPct ?? -1] };
 
-    function statTable(list, key, showWho) {
+    // Agents or maps table (key = "agent" | "map"): games, win rate, ACS, K/D, per-game K/D/A, ADR, HS %, last played.
+    function statTable(list, key) {
       if (!list.length) return `<p class="msg">No games yet.</p>`;
       const label = key === "agent" ? "Agent" : "Map";
       return `<div class="card scroll"><table><thead><tr><th>${label}</th><th>Games</th><th>Win rate</th><th>ACS</th><th>K/D</th><th>K / D / A per game</th>
@@ -245,6 +261,8 @@
         </tbody></table></div>`;
     }
 
+    // Squad board: clan tiles, a sortable row per member (rank, games, win rate, ACS, K/D, top agents, RR trend),
+    // best pairs, then the clan agent and map tables.
     function renderBoard() {
       document.title = "ACE Valorant stats";
       const c = data.clan || {}, members = data.members, agents = data.agents || [], maps = data.maps || [];
@@ -314,6 +332,7 @@
       svg.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
     }
 
+    // One saved match row. Deathmatch/TDM have no winner, so they show "Played" instead of "Draw".
     function gameRow(g) {
       const result = g.won === 1 ? "Win" : g.won === 0 ? "Loss" : g.queue === "deathmatch" || g.queue === "tdm" ? "Played" : "Draw";
       const score = g.roundsWon != null && g.roundsLost != null ? ` ${g.roundsWon}–${g.roundsLost}` : "";
@@ -326,7 +345,10 @@
         <div class="opt"><span class="k">With ACE</span>${g.withAce.length ? g.withAce.map(id => esc(short(byId.get(id)?.name || id))).join(", ") : '<span class="dim">solo</span>'}</div></div>`;
     }
 
+    // Player page: what the board data already has (rank, tiles, seasons) at once, then the member request fills
+    // RR history, agents, maps, Played with ACE and the match list.
     async function renderPlayer(m) {
+      const mine = view;                           // which page draw this is (see route())
       document.title = `${short(m.name)} · ACE Valorant stats`;
       const t = m.totals, r = m.rank;
       out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button>
@@ -353,7 +375,7 @@
       try {
         if (m.fallback) throw new Error("not set up yet");
         const d = (await get(`/v1/valorant/${encodeURIComponent(m.id)}?mode=${mode}`)).member || {};
-        if (!document.getElementById("rr")) return;
+        if (mine !== view || !document.getElementById("rr")) return;   // moved on to another page meanwhile
         rrChart(document.getElementById("rr"), d.rrHistory || []);
         document.getElementById("agents").innerHTML = statTable(d.agents || [], "agent");
         document.getElementById("maps").innerHTML = statTable(d.maps || [], "map");
@@ -376,8 +398,11 @@
       }
     }
 
+    // Draws the page the hash asks for; an unknown #player/... shows the board.
+    let view = 0;                                  // bumped on every draw, so a slow player request can't fill a newer page
     function route() {
       if (!data) return;
+      view++;
       const s = (location.hash.match(/^#player\/(.+)$/) || [])[1];
       const m = s && byId.get(decodeURIComponent(s));
       if (m) renderPlayer(m); else renderBoard();

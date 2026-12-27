@@ -1188,6 +1188,33 @@
 </section>
 
 <script>
+  // ===================================================================================================================
+  // aceclan.lol home page. Everything on it is in this file; the scripts below run in page order and share a few
+  // globals (players, cards, pictureFor, applyFilter, RANK_COLORS, rankTier, rankColor, sendToRelay, RELAY).
+  //
+  //   1. Players (this script): the typed-in player list, Valorant agent pictures, the player cards, game filter.
+  //   2. Tier list maker: pick who you played with, sort them into S-D, send it to Discord through the relay.
+  //   3. Apply form: checks the form, sends it to Discord through the relay (POST /apply). Keep the Recruiting
+  //      tag and this form, in a joking tone (see OVERVIEW.md).
+  //   4. Visitor counter (relay GET/POST /visits, once per browser per day).
+  //   5. Hero numbers, scroll fade-ins, the floating sparks canvas.
+  //   6. Live stats from the RIOT API on the clan PC (riot.aceclan.lol, or localhost:5080 when opened on localhost):
+  //        GET /players                     live League ranks/mastery/in-game for every card + overlay Valorant ranks
+  //        GET /v1/deadlock                 Deadlock rank + heroes on the cards of members who play it
+  //        GET /player/<riotId>             a member's profile (LP history, champions, duos, roles, games)
+  //        GET /v1/members/<id>/stats       extra profile numbers (form, season peak, role win rates)
+  //        GET /someone/<match>/<i>, /live/<game>/<name>   profiles of people who aren't in ACE (asked only on click)
+  //        GET /match/<id>                  one game's scoreboard (#match/<id>)
+  //        GET /matches/<riotId>?offset=    Load more games;  GET /playtime/<riotId>  Total time
+  //        POST /update/<riotId>            Refresh button (asks Riot now)
+  //        GET /live                        live games banner + scoreboards
+  //        GET /v1/stats                    By the numbers totals and games per week
+  //      When the PC is offline every live part quietly stays hidden or keeps the typed-in ranks; the page never
+  //      depends on it. No relay snapshot here (that's the stats page).
+  //   Deep links: #player/<riotId>, #match/<id>, #someone/<match>/<index> open the profile overlay.
+  //   Never link to games.aceclan.lol or hypixel.aceclan.lol from this page (OVERVIEW.md).
+  // ===================================================================================================================
+
   // Add a player: copy a line and fill it in.
   // games: "valorant", "league" or both. region: oce, na, euw, etc.
   // icon: League profile icon number (optional). rank: League solo/duo rank (optional).
@@ -1250,6 +1277,7 @@
     return main === "valorant" ? agentPic(p) || leaguePic(p) : leaguePic(p) || agentPic(p);
   }
 
+  // Puts a picture on a card, keeping the first letter until (and unless) the picture actually loads.
   function setAvatar(card, src) {
     const avatar = card.querySelector(".avatar");
     avatar.textContent = card.dataset.letter;
@@ -1271,6 +1299,7 @@
   const rankTier = p => (p.rank || "").split(" ")[0].toLowerCase();
   const rankColor = p => RANK_COLORS[rankTier(p)] || (p.games.includes("valorant") ? "#ff4655" : "#8b7bff");
 
+  // Build one card per player. Live stats (script 6) add rank lines, mastery and badges onto these later.
   const grid = document.getElementById("player-grid");
   const cards = [];
   for (const p of players) {
@@ -1304,6 +1333,7 @@
     cards.push({ p, card });
   }
 
+  // Game filter buttons (All / Valorant / League / Deadlock): hide other games' players and swap each card's picture.
   function applyFilter(filter) {
     for (const { p, card } of cards) {
       card.hidden = filter !== "all" && !p.games.includes(filter);
@@ -1346,6 +1376,7 @@
   // the Discord webhook links so they never appear in this public page.
   const RELAY = "https://ace-relay.declangrigg7.workers.dev";
 
+  // POSTs a form to the relay; throws an Error whose message is ready to show the visitor.
   async function sendToRelay(path, data) {
     const res = await fetch(RELAY + path, {
       method: "POST",
@@ -1366,10 +1397,11 @@
   const status = document.getElementById("tl-status");
   const nextBtn = document.getElementById("tl-next");
   const doneBtn = document.getElementById("tl-done");
-  let chosen = new Set();
-  let placement = {};
-  let selected = null;
+  let chosen = new Set();      // names picked on step 1
+  let placement = {};          // name -> tier ("S".."D"); missing = still in the pool
+  let selected = null;         // name tapped on step 2, waiting for a tier to be tapped
 
+  // A player chip: picture (or first letter) and name without the "ACE " prefix.
   function chip(p) {
     const el = document.createElement("div");
     el.className = "tl-chip";
@@ -1404,6 +1436,7 @@
     status.textContent = "";
   }
 
+  // Step 1: everyone as a chip to tick. Keeps earlier picks if it's opened again.
   function openTierList() {
     pick.innerHTML = "";
     for (const p of players) {
@@ -1422,6 +1455,7 @@
     tl.hidden = false;
   }
 
+  // Step 2: draws every chosen player into their tier row (or the pool). Tap to select, or drag and drop.
   function renderTiers() {
     zones.forEach(z => z.innerHTML = "");
     for (const p of players) {
@@ -1549,6 +1583,7 @@
 
 <script>
   // Applications go through the relay to the clan's Discord "Applications" channel.
+  // Same checks as relay/worker.js applicationEmbed(), so visitors get a clear message before anything is sent.
   const applyForm = document.getElementById("apply-form");
   const applyStatus = document.getElementById("apply-status");
   const applySend = document.getElementById("apply-send");
@@ -1605,6 +1640,7 @@
     let counted = false;
     const today = new Date().toDateString();
     try { counted = localStorage.getItem("ace-visit") === today; } catch {}
+    // POST adds a visit and returns the count; GET only reads it (already counted today).
     try {
       const res = await fetch(RELAY + "/visits", { method: counted ? "GET" : "POST" });
       if (!res.ok) return;
@@ -1758,7 +1794,9 @@
     };
     const champPic = (c, badge, title) => `<span class="champ-pic" title="${esc(title || c.name)}">${champImg(c) ? `<img src="${champImg(c)}" alt="${esc(c.name)}" loading="lazy">` : ""}${badge != null ? `<b>${esc(badge)}</b>` : ""}</span>`;
 
+    // League cards by lower-case Riot ID, to match /players answers to cards.
     const byId = new Map(cards.filter(c => c.p.games.includes("league")).map(c => [`${c.p.name}#${c.p.tag}`.toLowerCase(), c]));
+    // The "League stats are live" line under the cards, with its Refresh button.
     const note = document.createElement("p");
     note.className = "live-note";
     note.addEventListener("click", async e => {
@@ -1772,6 +1810,8 @@
     document.getElementById("player-grid").after(note);
 
     // ---- Cards ----
+    // Applies a /players answer to the cards: live rank + LP, profile icon, mastery row, "Playing X" badge, Profile
+    // button. Then refreshes pictures, the hero's top rank and the live note (best duo, how many are in game).
     function updateCards(data) {
       dd = data.ddragon || dd;
       let live = 0;
@@ -1839,6 +1879,7 @@
         + (duo ? `<br>Best duo: <b>${duo.players.map(n => esc(n.split("#")[0])).join(" + ")}</b> · ${Math.round(100 * duo.wins / duo.games)}% wins in ${duo.games} games together` : "") : "";
     }
 
+    // Asks /players (and every 5 minutes /v1/deadlock). Offline PC: nothing changes, the typed-in ranks stay.
     async function loadCards() {
       try {
         const r = await fetch(RIOT + "/players");
@@ -1854,6 +1895,8 @@
     // Deadlock (RIOT API /v1/deadlock, from deadlock-api.com) for members whose Steam account is on the clan PC.
     let deadlockAt = 0;
     const DL_ICONS = "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/";
+    // Adds a Deadlock badge, rank line, hero row (only where there's no League mastery row) and link to each
+    // member's card, and shows the Deadlock filter button if anyone has it.
     async function loadDeadlock() {
       deadlockAt = Date.now();
       let j;
@@ -1917,6 +1960,7 @@
 
     // VALORANT ranks, sent by the ACE Overlay from the Riot Client (Riot's API has none for us).
     const VAL_COLORS = { ...RANK_COLORS, ascendant: "#2ec27e", immortal: "#d64a6c", radiant: "#f4e3a1" };
+    // Writes the "Valorant: <rank>" line on each card from the overlay's ranks (sent with /players).
     function valRanks(ranks) {
       for (const { p, card } of cards) {
         const v = ranks[`${p.name}#${p.tag}`];
@@ -1935,9 +1979,13 @@
     }
 
     // ---- Profile ----
+    // One overlay (#pf) shows a member's profile, an outsider's profile or a game's scoreboard. `current` is the
+    // profile on screen; async loads check it's still the same before drawing, so a slow answer can't replace a
+    // newer one.
     const overlay = document.getElementById("pf"), body = document.getElementById("pf-body");
     let current = null, graphQueue = "solo";
 
+    // Closes the overlay and takes the #player/#match/#someone part off the address.
     function close() {
       overlay.hidden = true;
       current = null;
@@ -1947,6 +1995,7 @@
     overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
     addEventListener("keydown", e => { if (e.key === "Escape" && !overlay.hidden) close(); });
 
+    // A clan member's profile from /player/<riotId>. Opens on the Solo/Duo LP graph unless they only play Flex.
     async function openProfile(rid) {
       overlay.hidden = false;
       overlay.scrollTop = 0;
@@ -2004,6 +2053,8 @@
       }
     }
 
+    // Refresh button: asks the PC to check Riot now (POST /update), then polls /player every 3 s (up to a minute)
+    // until the profile's `checked` time moves on, and redraws.
     async function refreshProfile(btn) {
       const rid = current.riotId, before = current.checked || 0;
       const reload = async () => {
@@ -2038,7 +2089,7 @@
       }
     }
 
-    // Full scoreboard of one game.
+    // Full scoreboard of one game. If it was opened from a profile, a Back button returns to that profile.
     async function openMatch(id) {
       const back = current, backHash = location.hash.startsWith("#someone/") ? location.hash : location.pathname + location.search;
       overlay.hidden = false;
@@ -2054,6 +2105,11 @@
         body.innerHTML = `<p class="pf-empty">Couldn't load that game. Live stats may be offline.</p>`;
         return;
       }
+      // An unknown or bad game id comes back as {error} (or without players): say so instead of crashing.
+      if (m.error || !Array.isArray(m.players)) {
+        body.innerHTML = `<p class="pf-empty">${esc(m.error || "Couldn't load that game.")}</p>`;
+        return;
+      }
       dd = m.ddragon || dd;
       const img = (kind, file) => file && dd ? `https://ddragon.leagueoflegends.com/cdn/${dd}/img/${kind}/${file}` : "";
       const rune = r => r ? `<img src="https://ddragon.leagueoflegends.com/cdn/img/${esc(r.icon)}" alt="" title="${esc(r.name)}">` : "<img alt=\"\">";
@@ -2062,6 +2118,7 @@
       const maxDmg = Math.max(...m.players.map(x => x.damage || 0), 1);
       const ours = back && m.players.find(x => x.ace === back.riotId);
       const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+      // One team's box: result, side, kills/gold/objectives, bans, then a row per player.
       const team = t => {
         const ps = m.players.filter(x => x.team === t.teamId);
         const kills = ps.reduce((a, x) => a + x.kills, 0), gold = ps.reduce((a, x) => a + (x.gold || 0), 0);
@@ -2101,6 +2158,7 @@
       }));
     }
 
+    // A ranked queue tile (Solo/Duo or Flex) for the profile head.
     function queueBox(label, q) {
       if (!q) return `<div class="pf-queue"><small>${label}</small><strong>Unranked</strong></div>`;
       return `<div class="pf-queue" style="--qc:${tierColor(q.tier)}"><small>${label}</small>
@@ -2108,6 +2166,8 @@
         <div class="sub">${q.wins}W ${q.losses}L · ${winrate(q)}% win rate</div></div>`;
     }
 
+    // Draws `current` into the overlay: head, ranks, LP graph, stats, champions, duos, roles, mastery, recent games.
+    // Outsiders (d.outsider) get a shorter version with no graph, stats or Refresh.
     function drawProfile() {
       const d = current, [name, tag] = d.riotId.split("#");
       const kda = c => c.deaths ? ((c.kills + c.assists) / c.deaths).toFixed(1) : "Perfect";
@@ -2196,6 +2256,7 @@
       }
     }
 
+    // One row in Recent games; rows with a saved scoreboard (m.detail) open it on click or Enter.
     function matchHtml(m) {
       const res = m.remake ? "remake" : m.win ? "win" : "loss";
       const mins = Math.max(m.duration / 60, 1);
@@ -2205,6 +2266,7 @@
         <div class="when"><b>${m.remake ? "Remake" : m.win ? "Win" : "Loss"}</b><br>${Math.floor(m.duration / 60)}:${String(m.duration % 60).padStart(2, "0")} · ${ago(m.at)}</div></div>`;
     }
 
+    // Hooks up match rows once each (data-wired), so Load more can call it again on the whole list.
     function wireMatches(root) {
       root.querySelectorAll(".pf-match.clickable:not([data-wired])").forEach(row => {
         row.dataset.wired = "1";
@@ -2238,7 +2300,8 @@
 
     // Total time: how long their last N games took, added up. Games the server doesn't have yet are fetched from
     // Riot in the background (slowly, so live stats keep working), so this asks again until it has them all.
-    let timeGames = 100, timeAsk = 0;
+    let timeGames = 100, timeAsk = 0;              // last chosen game count; timeAsk cancels older counting loops
+    // Opens/closes the Total time box: buttons for the last N games, any number, or every game since a day.
     function toggleTime(btn) {
       const box = body.querySelector("#pf-time");
       box.hidden = !box.hidden;
@@ -2259,6 +2322,8 @@
       countTime(timeGames);
     }
 
+    // n = number of games, or {since: unix seconds}. Asks /playtime and, while the PC is still fetching older games
+    // from Riot, asks again every 5 s until it has them all (or the box closes / another count starts).
     async function countTime(n) {
       const d = current, box = body.querySelector("#pf-time"), ask = ++timeAsk;
       const since = typeof n === "object" ? n.since : null;
@@ -2287,6 +2352,8 @@
       }
     }
 
+    // LP history graph for graphQueue (solo/flex): one number per rank (see value()), coloured dots per game's rank,
+    // the line carried on to today, rank names on the left, hover readout.
     function drawGraph() {
       body.querySelectorAll(".pf-tabs button").forEach(b => b.classList.toggle("active", b.dataset.q === graphQueue));
       const box = document.getElementById("pf-graph");
@@ -2344,11 +2411,13 @@
       resizeTimer = setTimeout(() => { if (!overlay.hidden && current && document.getElementById("pf-graph")) drawGraph(); }, 120);
     }) : null;
 
-    loadCards().then(() => {
+    // Opens the overlay a deep link asks for: #player/<riotId>, #match/<id> or #someone/<match>/<index>.
+    function openFromHash() {
       const m = location.hash.match(/^#(player|match)\/(.+)$/), who = location.hash.match(/^#someone\/([^/]+)\/(\d+)$/);
       if (m) (m[1] === "player" ? openProfile : openMatch)(decodeURIComponent(m[2]));
       else if (who) openSomeone(decodeURIComponent(who[1]), +who[2]);
-    });
+    }
+    loadCards().then(openFromHash);
     // Only ask the clan PC for fresh stats while someone is looking at the page; catch up when they come back.
     let cardsAt = Date.now();
     setInterval(() => { if (!document.hidden) { cardsAt = Date.now(); loadCards(); } }, 60 * 1000);
@@ -2356,11 +2425,7 @@
       if (!document.hidden && Date.now() - cardsAt > 60 * 1000) { cardsAt = Date.now(); loadCards(); }
     });
     // A profile or game link opened while already on the page (e.g. pasted into the address bar).
-    addEventListener("hashchange", () => {
-      const m = location.hash.match(/^#(player|match)\/(.+)$/), who = location.hash.match(/^#someone\/([^/]+)\/(\d+)$/);
-      if (m) (m[1] === "player" ? openProfile : openMatch)(decodeURIComponent(m[2]));
-      else if (who) openSomeone(decodeURIComponent(who[1]), +who[2]);
-    });
+    addEventListener("hashchange", openFromHash);
 
     // Live game: games clan members are in right now (Riot checks every 2 minutes). When the game is
     // being played on the clan PC, the game itself gives the full scoreboard: KDA, CS, items, dragons.
@@ -2373,6 +2438,7 @@
     const gameSeconds = g => g.time != null ? g.time + (Date.now() / 1000 - liveAt)
       : g.start ? Date.now() / 1000 - g.start : null;
 
+    // One player row in a live League game. Score columns (KDA, CS, items) only exist when the game runs on the PC.
     function livePlayer(p, g) {
       const score = p.k != null;
       // Anyone else in a game Riot knows about can be looked up too, but only when clicked (it asks Riot).
@@ -2392,6 +2458,7 @@
       </div>`;
     }
 
+    // One side (1 = blue, 2 = red) of a live League game, with kills and objectives when known.
     function liveTeam(g, t) {
       const ps = g.players.filter(p => p.team === t);
       const o = g.objectives?.[t];
@@ -2431,6 +2498,7 @@
         <p class="val-board-foot">K/D/A from the scoreboard ${ago ? `${ago} min ago` : "just now"}, read off a clan member's screen while they held Tab.</p></div>`;
     }
 
+    // The live section + the hero's "N of us in a live game" link. Hidden when nobody's playing.
     function drawLive() {
       const any = liveGames.length || valGames.length;
       liveSection.hidden = heroLive.hidden = !any;
@@ -2450,7 +2518,7 @@
       }).join("");
     }
 
-    async function loadLive() {
+    async function loadLive() {                    // GET /live; offline leaves the panel as it was
       try {
         const r = await fetch(RIOT + "/live");
         if (!r.ok) return;
@@ -2495,6 +2563,7 @@
     const shortName = rid => String(rid).split("#")[0];
     let boardsAt = 0;
 
+    // Tiny inline SVG line for the ladder; points = [[time, value]...].
     function sparkline(points, color) {
       if (points.length < 2) return "";
       const W = 70, H = 18, xs = points.map(p => p[0]), ys = points.map(p => p[1]);
@@ -2505,6 +2574,7 @@
       return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
     }
 
+    // League ladder: members by Solo/Duo rank, with LP bar, last 5 ranked results, record and 30-day LP change.
     function drawLeagueLadder(list) {
       const now = Date.now() / 1000;
       const rows = list.map(({ p, d }) => {
@@ -2570,6 +2640,7 @@
 
     // Recent games: everyone's last 20 games merged, one row per game, with every ACE player who was in it.
     let feedGames = [], feedShown = 8;
+    // Merges every member's games into one list of up to 40 games (remakes left out), newest first.
     function buildFeed(list) {
       const byMatch = new Map();
       for (const { p, d } of list) {
@@ -2588,6 +2659,7 @@
         g.split = g.players.some(x => x.m.win) && g.players.some(x => !x.m.win);   // ACE on both teams (customs)
       }
     }
+    // Draws the first feedShown games plus a line of facts above them.
     function drawFeed() {
       const box = document.getElementById("feed");
       box.innerHTML = feedGames.slice(0, feedShown).map(g => {
@@ -2619,12 +2691,14 @@
     document.getElementById("feed-more").addEventListener("click", () => { feedShown += 8; drawFeed(); });
 
     // Clan totals and games per week, from /v1/stats.
+    // "2026-W51" -> the Monday that week starts (UTC).
     function isoWeekStart(w) {
       const [y, n] = String(w).split("-W").map(Number);
       const jan4 = new Date(Date.UTC(y, 0, 4));
       return new Date(jan4.getTime() - ((jan4.getUTCDay() + 6) % 7) * DAY * 1000 + (n - 1) * 7 * DAY * 1000);
     }
     const dayMonth = d => d.toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+    // By the numbers: milestone tiles with progress to the next round number, and games per week (last 26 weeks).
     function drawTotals(s) {
       const ms = s.more && s.more.milestones;
       if (!ms) return;
@@ -2660,6 +2734,7 @@
       box.addEventListener("focusout", () => tip.remove());
     })();
 
+    // Ladder + feed (one /player call per League member, run in parallel) and the totals (/v1/stats).
     async function loadBoards() {
       boardsAt = Date.now();
       const got = await Promise.all(leagueMembers.map(async p => {
@@ -2676,7 +2751,7 @@
         drawLeagueLadder(list);
         document.getElementById("lad-lol-panel").hidden = false;
         document.getElementById("ladder").hidden = false;
-      document.documentElement.classList.add("has-ladder");   // shows the header's Ladder link (nav.js)
+        document.documentElement.classList.add("has-ladder");   // shows the header's Ladder link (nav.js)
         buildFeed(list);
         drawFeed();
       }

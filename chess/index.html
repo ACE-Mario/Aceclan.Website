@@ -149,6 +149,17 @@
 <script>
   // Chess.com stats for ACE members. No PC part: the browser calls https://api.chess.com/pub directly (CORS is open, no key).
   // Who's on it: the players list from Jerry's Players tab (any entry with a Chess.com username), falling back to chess/players.json.
+  //
+  // Reads:
+  //   <RIOT>/v1/players, then chess/players.json   who's in the squad (first that lists a Chess.com username wins)
+  //   api.chess.com/pub/player/<u>                 profile (cached 10 min)
+  //   .../player/<u>/stats                         ratings and records per time control (cached 5 min)
+  //   .../player/<u>/games/archives + /games/<yyyy>/<mm>   every month of games, boiled down by compact() and kept in
+  //                                                localStorage: old months forever, last month 6 h, this month 10 min
+  //
+  // Pages: "" the squad (board, ratings chart, ACE head to head)  ·  #player/<slug> a member  ·  #u/<username> anyone
+  // Map: settings + helpers, fetching (queue + cache), openings, compact(), gamesOf(), players, load(),
+  // segment buttons, lineChart(), clan view, player view, route() + start-up.
   (() => {
     const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
@@ -169,13 +180,15 @@
     const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
     const ago = t => { if (!t) return "-"; const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} days ago` : date(t); };
     const date = t => new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    // Chess.com time control -> short text: "600+5" -> "10+5", "30" -> "30s", "1/86400" (daily) -> "1d/move".
     const ctrl = tc => { if (!tc) return ""; if (tc.includes("/")) return `${Math.round(tc.split("/")[1] / 86400)}d/move`;
-      const [b, inc] = tc.split("+"); return `${Math.round(b / 60) || (b + "s")}${inc ? "+" + inc : ""}`; };
+      const [b, inc] = tc.split("+"); return `${b < 60 ? b + "s" : Math.round(b / 60)}${inc ? "+" + inc : ""}`; };
 
     // ---- fetching: max 2 at once (Chess.com rate-limits parallel calls), retry 429s, cache in localStorage ----
     let active = 0; const waiting = [];
     const slot = () => new Promise(r => { if (active < 2) { active++; r(); } else waiting.push(r); });
     const release = () => { const n = waiting.shift(); if (n) n(); else active--; };
+    // One Chess.com call through the 2-at-a-time queue. 404 (no such player / month) -> null.
     async function cc(path) {
       await slot();
       try {
@@ -192,6 +205,7 @@
       get(key, ttl) { try { const c = JSON.parse(localStorage.getItem("cc:" + key)); if (c && (ttl == null || Date.now() - c.t < ttl)) return c.d; } catch {} },
       set(key, d) { try { localStorage.setItem("cc:" + key, JSON.stringify({ t: Date.now(), d })); } catch {} },
     };
+    // store.get or, on a miss, fn() and remember it. ttl null = never expires.
     async function cached(key, ttl, fn) { const c = store.get(key, ttl); if (c !== undefined) return c; const d = await fn(); store.set(key, d); return d; }
 
     const profileOf = u => cached("p:" + u, 10 * 60e3, () => cc(`/player/${encodeURIComponent(u)}`));
@@ -199,6 +213,7 @@
 
     // Opening name from the game's ECO link, e.g. ".../openings/Sicilian-Defense-Najdorf-Variation-6.Bg5" -> "Sicilian Defense Najdorf Variation".
     const FAMILY_END = new Set(["Opening", "Defense", "Defence", "Game", "Gambit", "Attack", "System", "Countergambit"]);
+    // Returns [family, full name]; family stops at the first word like "Defense"/"Gambit" (or after 3 words).
     function opening(eco) {
       const seg = decodeURIComponent(String(eco || "").split("/openings/")[1] || "").split("-");
       const words = []; for (const w of seg) { if (!w || /^\d/.test(w)) break; words.push(w); }
@@ -225,6 +240,7 @@
       return out;
     }
     const monthKey = d => `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    // Every game of user u (last 12 months, or all time), oldest first. onProgress(done, total) counts months.
     async function gamesOf(u, allTime, onProgress) {
       const arch = await cached("a:" + u, 30 * 60e3, () => cc(`/player/${encodeURIComponent(u)}/games/archives`));
       let months = (arch?.archives || []).map(x => x.split("/games/")[1]).filter(Boolean);
@@ -249,6 +265,7 @@
         .filter(p => p.chesscom && /^[a-z0-9_-]{3,25}$/.test(p.chesscom))
         .map(p => ({ ...p, name: p.name || p.chesscom }));
     }
+    // Tries PLAYER_SOURCES in order; an offline PC just falls through to players.json.
     async function loadPlayers() {
       for (const src of PLAYER_SOURCES) {
         try { const r = await fetch(src, { cache: "no-cache" }); if (!r.ok) continue; const l = readPlayers(await r.json()); if (l.length) return l; } catch {}
@@ -265,6 +282,7 @@
     const wdlBar = r => { const n = recTotal(r) || 1; return `<div class="wdl" title="${r.w} won, ${r.d} drawn, ${r.l} lost">${r.w ? `<i class="w" style="flex:${r.w / n}"></i>` : ""}${r.d ? `<i class="d" style="flex:${r.d / n}"></i>` : ""}${r.l ? `<i class="l" style="flex:${r.l / n}"></i>` : ""}</div>`; };
     const memberColor = m => SERIES[m.i] || "#55536a";
 
+    // Start-up: the squad, then every member's profile + stats (a failed one shows "couldn't load" on their row).
     async function load() {
       members = (await loadPlayers()).map((p, i) => ({ ...p, i, slug: slug(p.name) }));
       byUser = new Map(members.map(m => [m.chesscom, m]));
@@ -275,7 +293,9 @@
       route();
     }
 
-    function tcSeg(onPick) {
+    // Segment buttons: time control (rapid/blitz/...) and window (12 months / all time). wire* hooks them up;
+    // changing the window throws the loaded clan games away so they reload for the new range.
+    function tcSeg() {
       return `<span class="seg">${Object.entries(TCS).map(([k, l]) => `<button data-tc="${k}" class="${k === tc ? "on" : ""}">${l}</button>`).join("")}</span>`;
     }
     function wireTc(root, rerender) { root.querySelectorAll("[data-tc]").forEach(b => b.onclick = () => { tc = b.dataset.tc; rerender(); }); }
@@ -337,6 +357,8 @@
     const ratingPoints = (games, c) => games.filter(g => g.c === c && g.rt && g.my).map(g => [g.t, g.my]);
 
     // ---- clan view ----
+    // Every member's games, loaded once per window and shared by the chart and head to head. A second call while
+    // loading gets the same promise.
     async function loadClanGames(onProgress) {
       if (clanGames) return clanGames;
       if (!clanLoading) {
@@ -358,6 +380,7 @@
       return t;
     }
 
+    // The squad board (sorted by rating in the chosen time control), clan ratings chart, head-to-head table.
     function renderBoard() {
       document.title = "ACE Chess stats";
       if (!members.length) {
@@ -404,6 +427,7 @@
       });
     }
 
+    // ACE vs ACE grid: each cell is wins-draws-losses for the row player against the column player.
     function renderH2H(games) {
       const el = document.getElementById("h2h"); if (!el) return;
       const t = h2h(games);
@@ -430,6 +454,7 @@
         <div><span class="k">Rating</span>${g.my ?? "-"}</div>
         <div class="opt"><span class="k">Accuracy</span>${g.acc != null ? Math.round(g.acc) + "%" : "-"}</div></a>`;
     }
+    // Top 8 openings for one colour ("w"/"b"), with score (draws count half) and a W/D/L bar.
     function openingTable(games, side) {
       const map = new Map();
       for (const g of games) if (g.s === side) { const r = map.get(g.f) || { w: 0, d: 0, l: 0, n: 0 }; r[g.res.toLowerCase()]++; r.n++; map.set(g.f, r); }
@@ -439,6 +464,7 @@
         ${rows.map(([f, r]) => { const sc = pct(r.w + r.d / 2, r.n); return `<tr><td class="ell" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(f)}</td><td>${r.n}</td>
           <td class="${sc >= 55 ? "good" : sc <= 45 ? "bad" : ""}">${sc}%</td><td>${wdlBar(r)}</td></tr>`; }).join("")}</tbody></table>`;
     }
+    // How wins and losses ended (checkmate, time, resignation...), as two small tables.
     function endings(games) {
       const w = {}, l = {};
       for (const g of games) { if (g.res === "W") w[g.how] = (w[g.how] || 0) + 1; else if (g.res === "L") l[g.how] = (l[g.how] || 0) + 1; }
@@ -448,6 +474,9 @@
         <div class="card"><h3>LOSSES BY</h3><table><tbody>${list(l, nl)}</tbody></table></div></div>`;
     }
 
+    // A player page for Chess.com user u; m = their member entry, or null for someone looked up with the box.
+    // Members reuse the profile/stats load() already has; then games load and fill the chart, openings, endings,
+    // vs ACE and recent games.
     async function renderPlayer(u, m) {
       const name = m ? short(m.name) : u;
       document.title = `${name} · ACE Chess stats`;
@@ -474,11 +503,12 @@
       wireWindow(pl, () => { clanGames = null; clanLoading = null; renderPlayer(u, m); });
       const prog = document.getElementById("plProg");
       const games = await gamesOf(u, allTime, (a, b) => { if (prog && document.contains(prog)) prog.textContent = a < b ? `loading ${a}/${b} months` : ""; }).catch(() => null);
-      const ch = document.getElementById("plChart"), rest = document.getElementById("plRest"); if (!ch || !rest) return;
+      const ch = document.getElementById("plChart"), rest = document.getElementById("plRest");
+      if (!ch || !rest || location.hash !== hashFor(u, m)) return;   // moved to another page while games loaded
       if (prog) prog.textContent = "";
       if (!games) { ch.innerHTML = `<p class="msg">Couldn't load games right now.</p>`; return; }
       lineChart(ch, Object.keys(TCS).map(k => ({ id: k, label: TCS[k], color: TC_COLOR[k], points: ratingPoints(games, k) })));
-      const draw = () => {
+      const draw = () => {                         // everything below the chart, for the chosen time control
         const g = games.filter(x => x.c === tc), acc = g.filter(x => x.acc != null);
         const vsAce = new Map();
         for (const x of games) { const o = byUser.get(String(x.o).toLowerCase()); if (!o || o.chesscom === u) continue;
@@ -504,7 +534,9 @@
       draw();
     }
 
+    // ---- routing ----
     const hashFor = (u, m) => m ? `#player/${m.slug}` : `#u/${encodeURIComponent(u)}`;
+    // #u/<member's username> is swapped for their #player/<slug> page.
     function route() {
       const h = location.hash;
       const ps = (h.match(/^#player\/(.+)$/) || [])[1], us = (h.match(/^#u\/(.+)$/) || [])[1];
@@ -513,7 +545,15 @@
       renderBoard(); window.scrollTo(0, 0);
     }
     addEventListener("hashchange", route);
-    let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (!location.hash || location.hash === "#") renderBoard(); }, 300); });
+    // The board's chart is drawn at the page width, so redraw it after a resize. Width only: phones fire resize when
+    // the address bar slides away on scroll, and redrawing then would reset the page under your finger.
+    let resizeT, lastW = innerWidth;
+    addEventListener("resize", () => {
+      if (innerWidth === lastW) return;
+      lastW = innerWidth;
+      clearTimeout(resizeT);
+      resizeT = setTimeout(() => { if (!location.hash || location.hash === "#") renderBoard(); }, 300);
+    });
     document.getElementById("lookup").onsubmit = e => {
       e.preventDefault();
       const u = document.getElementById("lookupName").value.trim().toLowerCase();

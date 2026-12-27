@@ -190,6 +190,17 @@
 
 <script>
   // Deadlock stats for ACE members, from the RIOT API's /v1/deadlock (which reads deadlock-api.com and caches it).
+  //
+  // Reads (RIOT = riot.aceclan.lol, or localhost:5080 when the page is on localhost; cached in sessionStorage by get()):
+  //   GET /v1/deadlock                    every member's totals, ranks and heroes + the clan's hero table
+  //   GET /v1/deadlock/<member>           a member's recent matches + games with other ACE members
+  //   GET /v1/deadlock/builds/<member>    item win rates per hero, from that member's saved matches
+  //   GET /v1/deadlock/match/<id>         one match: scoreboard, souls over time, items, abilities
+  // Pictures (heroes, ranks, items) come straight from deadlock-api.com's asset links. No relay fallback.
+  //
+  // Pages (in the #hash):  ""  the squad board  ·  #player/<member>  ·  #match/<id>
+  // Map: hero/rank tables + helpers, get() cache, load(), squad board, player page, items, builds,
+  // match page (souls graph, item timeline, ability grid, scoreboard), route().
   (() => {
     const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const RIOT = LOCAL ? "http://localhost:5080" : "https://riot.aceclan.lol";
@@ -231,11 +242,11 @@
     const out = document.getElementById("out");
     let members = [], byId = new Map(), data = null, sortKey = "matches";
 
+    // ---------- Start-up ----------
+    // Loads the squad (heroes the API knows replace the hand-copied HEROES list) and draws the page for the hash.
     async function load() {
       const j = await get("/v1/deadlock");
-      for (const [id, h] of Object.entries(j.heroInfo || {})) {
-        if (h.name && h.icon) HEROES[id] = [h.name, h.icon.split("/heroes/").pop(), h.color || "#55536a"];
-      }
+      mergeHeroes(j.heroInfo);
       members = (j.members || []).map(m => ({ ...m, slug: m.id, t: T(m.totals || {}),
         heroes: (m.heroes || []).map(h => ({ id: h.hero, t: T(h) })) }));
       byId = new Map(members.map(m => [m.id, m]));
@@ -250,6 +261,8 @@
 
     const clanHeroes = () => data.heroes;
 
+    // A hero table: games, win rate, KDA, per-game K/D/A, souls and damage per minute, accuracy, and either
+    // "played by N people" (clan table) or "last played" (a player's table).
     function heroTable(list, showWho) {
       if (!list.length) return `<p class="msg">No games yet.</p>`;
       return `<div class="card scroll"><table><thead><tr><th>Hero</th><th>Games</th><th>Win rate</th><th>KDA</th><th>K / D / A per game</th>
@@ -262,6 +275,8 @@
         </tbody></table></div>`;
     }
 
+    // ---------- Squad board (no hash) ----------
+    // Clan tiles, every member as a row (sortable), then the clan hero table.
     function renderBoard() {
       document.title = "ACE Deadlock stats";
       const a = data.all, ch = clanHeroes();
@@ -292,6 +307,8 @@
       out.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { sortKey = b.dataset.sort; renderBoard(); });
     }
 
+    // ---------- Player page (#player/<member>) ----------
+    // One recent match as a row linking to its match page.
     function gameRow(g) {
       const kda = (g.kills + g.assists) / Math.max(1, g.deaths);
       return `<a class="game ${g.won ? "won" : "lost"}" href="#match/${esc(g.matchId)}" title="Open the full match"><span class="edge"></span>${heroImg(g.hero)}
@@ -303,7 +320,10 @@
         <div class="opt"><span class="k">Level</span>${g.level}</div></a>`;
     }
 
+    // Draws what /v1/deadlock already gave (tiles, heroes) at once, then fills Played with ACE, Builds and Recent
+    // matches as their own requests come back (each checks its box still exists, in case you've moved on).
     async function renderPlayer(m) {
+      const mine = view;                           // which page draw this is (see route())
       document.title = `${short(m.name)} · ACE Deadlock stats`;
       const t = m.t;
       out.innerHTML = `<button class="back" onclick="location.hash=''">← Whole clan</button>
@@ -321,18 +341,18 @@
         <h2>BUILDS YOU WIN WITH <small>every item you've bought on a hero, against your usual win rate on it in the same games</small></h2>
         <div id="builds"><p class="msg">Loading…</p></div>
         <h2>RECENT MATCHES <small>click one for the full scoreboard, items and souls graph</small></h2><div id="games"><p class="msg">Loading…</p></div>`;
-      loadBuilds(m);
+      loadBuilds(m, mine);
 
       get(`/v1/deadlock/${encodeURIComponent(m.id)}`).then(j => {
         const d = j.member || {}, mates = d.withAce, games = d.matches;
-        const el = document.getElementById("mates"), gl = document.getElementById("games"); if (!el || !gl) return;
+        const el = document.getElementById("mates"), gl = document.getElementById("games"); if (!el || !gl || mine !== view) return;
         el.innerHTML = mates == null ? `<p class="msg">Couldn't load this right now.</p>` : mates.length ? `<div class="mates">${mates.map(r => `<div class="mate">
           <b><a href="#player/${esc(r.member)}">${esc(short(byId.get(r.member)?.name || r.member))}</a></b>
           <span>${r.games} ${r.games === 1 ? "game" : "games"} together · <span class="${pct(r.wins, r.games) >= 50 ? "good" : "bad"}">${pct(r.wins, r.games)}% won</span></span></div>`).join("")}</div>`
           : `<p class="msg">No games with another ACE member yet.</p>`;
         if (games == null) { gl.innerHTML = `<p class="msg">Couldn't load matches right now.</p>`; return; }
         let shown = 0;
-        const more = () => {
+        const more = () => {                       // adds the next 20 matches
           const next = games.slice(shown, shown + 20); shown += next.length;
           gl.querySelector(".games").insertAdjacentHTML("beforeend", next.map(gameRow).join(""));
           gl.querySelector(".more").hidden = shown >= games.length;
@@ -350,12 +370,15 @@
       return i.img ? `<img class="ii ${esc(i.slot || "")}" src="${esc(i.img)}" alt="${tip}" title="${tip}" loading="lazy">`
         : `<span class="ii ${esc(i.slot || "")}" title="${tip}"></span>`;
     };
-    const mergeHeroes = info => { for (const [id, h] of Object.entries(info || {})) if (h.name && h.icon) HEROES[id] = [h.name, h.icon.split("/heroes/").pop(), h.color || "#4b5563"]; };
+    // Hero facts sent by the API (newer than the HEROES list above) win over the hand-copied ones.
+    const mergeHeroes = info => { for (const [id, h] of Object.entries(info || {})) if (h.name && h.icon) HEROES[id] = [h.name, h.icon.split("/heroes/").pop(), h.color || "#55536a"]; };
 
     // ---------- Builds you win with (player page) ----------
-    function loadBuilds(m) {
+    // Per hero: the usual build (items bought in 35%+ of games, in buy order), and the items whose games went better or
+    // worse than the player's usual win rate on that hero. Hero buttons switch between their 10 most played.
+    function loadBuilds(m, mine) {
       get(`/v1/deadlock/builds/${encodeURIComponent(m.id)}`, 10 * 60e3).then(j => {
-        const el = document.getElementById("builds"); if (!el) return;
+        const el = document.getElementById("builds"); if (!el || mine !== view) return;
         mergeHeroes(j.heroInfo);
         const heroes = (j.heroes || []).filter(h => h.games && h.items.length);
         const wait = j.pending ? `Reading ${j.pending} more of your matches in the background, so check back in a few minutes.` : "";
@@ -393,8 +416,10 @@
 
     // ---------- Match page ----------
     const TEAM_COL = ["#e0a43a", "#4f8fe6"];
-    let lastPage = "";
+    let lastPage = "";                             // the player page we came from, for the match page's Back button
 
+    // SVG souls graph. mode "lead": one line for how far ahead Amber (up) or Sapphire (down) was, with kill dots
+    // along the edges and mid-boss lines. mode "players": every player's souls, ACE thicker, Sapphire dashed.
     function soulsGraph(M, P, mode) {
       const W = 960, H = 280, L = 52, R = 12, T = 14, B = 26, clock = M.clock, dur = Math.max(M.seconds || 0, clock[clock.length - 1] || 1);
       const x = t => L + (t / dur) * (W - L - R);
@@ -434,6 +459,8 @@
         <line class="hover" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#e8e8e8" opacity="0" /></svg>`;
     }
 
+    // A player's item timeline: each purchase at its time, stacked into lanes so icons less than ~3.4% apart don't
+    // overlap; faded = later sold or upgraded; red dots = deaths.
     function timeline(p, info, dur) {
       const lanes = [], pos = [];
       for (const b of p.items) {
@@ -451,6 +478,7 @@
         ${(p.deathTimes || []).map(d => `<span class="death" style="left:${d.t / dur * 100}%" title="Died at ${mmss(d.t)}"></span>`).join("")}${ticks}</div>`;
     }
 
+    // Ability order table: a row per ability (ultimate last), a column per point spent (first 16), numbered.
     function abilityGrid(p, info) {
       if (!p.abilities?.length) return `<p class="dim">No ability data for this match.</p>`;
       const ids = [...new Set(p.abilities.map(a => a.id))]
@@ -460,6 +488,10 @@
         ${p.abilities.slice(0, n).map((a, i) => `<td class="${a.id === id ? "on" : ""}" title="${a.id === id ? "Point " + (i + 1) + " at " + mmss(a.t) : ""}">${a.id === id ? i + 1 : ""}</td>`).join("")}</tr>`).join("")}</table></div>`;
     }
 
+    // ---------- Match page (#match/<id>) ----------
+    // Result from ACE's side (or just who won if ACE was on both teams), team totals, souls graph with a hover
+    // readout, and both scoreboards (winners first). Click a player row for their item timeline and abilities.
+    // Matches don't change, so they're cached for a day.
     async function renderMatch(id) {
       document.title = `Match ${id} · ACE Deadlock stats`;
       const back = lastPage.startsWith("#player/") ? lastPage : "";
@@ -507,6 +539,7 @@
 
       let mode = "lead";
       const g = document.getElementById("graph"), gdesc = document.getElementById("gdesc");
+      // The graph's coordinates mirror soulsGraph(): 960 wide, 52 px left margin, 12 px right (960 - 64 = plot width).
       const drawGraph = () => {
         gdesc.textContent = mode === "lead" ? "how far ahead each team was in souls, dots are kills" : "every player's souls, ACE lines are thicker, dashed lines are " + teamName(1);
         g.innerHTML = soulsGraph(M, P, mode) + `<div class="tip" hidden></div>` + (mode === "players" ? `<div class="legend">${P.map(p => `<span><i style="background:${hero(p.hero)[2]}"></i>${esc(hero(p.hero)[0])}${p.member ? " (ACE)" : ""}</span>`).join("")}</div>` : "");
@@ -548,8 +581,12 @@
       });
     }
 
+    // ---------- Routing ----------
+    // Draws the page the hash asks for. An unknown #player/... falls back to the board.
+    let view = 0;                                  // bumped on every draw, so a slow player request can't fill a newer page
     function route() {
       if (!data) return;
+      view++;
       const mt = (location.hash.match(/^#match\/(\d+)$/) || [])[1];
       if (mt) { renderMatch(mt); window.scrollTo(0, 0); return; }
       const s = (location.hash.match(/^#player\/(.+)$/) || [])[1];
