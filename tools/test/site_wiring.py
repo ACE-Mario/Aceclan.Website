@@ -19,7 +19,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # Pages that only send you elsewhere, or that are deliberately standalone (unlisted downloads, keep noindex).
 REDIRECT_ONLY = {"downloads", "clashroyale"}
-NO_HEADER = {"download", "admin"}   # unlisted pages: no public header (admin = the host's own page)
+# garfield = the hidden comic gallery: link only, no links in or out, so no shared header and no og: preview.
+# admin = the host's own page: unlisted, no public header.
+NO_HEADER = {"download", "garfield", "admin"}
 
 
 def read(rel):
@@ -65,7 +67,7 @@ def main():
     known = set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
     aliases = set(re.findall(r'(\w+): "', nf[nf.find("var ALIAS"):nf.find("};", nf.find("var ALIAS"))]))
     for d in pages:
-        if d not in REDIRECT_ONLY and d not in known:
+        if d not in REDIRECT_ONLY and d not in known and d != "garfield":   # hidden page: 404 must not point at it
             problems.append(f"404.html: PAGES doesn't list {d!r}, so a hand-typed /{d.capitalize()} won't find it")
     for d in REDIRECT_ONLY:
         if d not in aliases:

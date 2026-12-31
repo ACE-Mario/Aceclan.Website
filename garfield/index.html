@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Hidden page: only reachable by its link. Nothing on the site links here and this page has no links
+     out (no shared header script, no logo link, no og: tags). Keep it that way, and keep it out of games.json. -->
+<meta name="robots" content="noindex, nofollow, noimageindex">
+<meta name="referrer" content="no-referrer">
+<title>Comics</title>
+<style>
+  /* Self-contained on purpose: no shared files, so nothing ties this page to the rest of the site. */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #15131c; color: #ecebf2; font-family: "Segoe UI", system-ui, Arial, sans-serif; min-height: 100vh; }
+  header { max-width: 1100px; margin: 0 auto; padding: 32px 16px 8px; text-align: center; }
+  h1 { font-size: 2.2rem; letter-spacing: 4px; text-transform: uppercase; }
+  .lead { color: #9a97ab; margin-top: 6px; }
+  .tabs { display: flex; justify-content: center; gap: 8px; margin: 22px 0 6px; }
+  .tabs button { background: #211e2b; color: #ecebf2; border: 1px solid #353046; border-radius: 999px; padding: 8px 18px;
+    font: inherit; font-weight: 600; cursor: pointer; }
+  .tabs button.on { background: #f28c28; border-color: #f28c28; color: #1a1206; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 16px 80px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 18px; }
+  .card { background: #211e2b; border: 1px solid #353046; border-radius: 12px; overflow: hidden; }
+  .card img { display: block; width: 100%; background: #fff; cursor: zoom-in; }
+  .meta { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; }
+  .meta b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta small { color: #9a97ab; white-space: nowrap; }
+  .star { color: #f5b301; }
+  .note { text-align: center; color: #9a97ab; padding: 40px 0; }
+  .more { display: block; margin: 24px auto 0; background: #211e2b; color: #ecebf2; border: 1px solid #353046;
+    border-radius: 8px; padding: 10px 22px; font: inherit; cursor: pointer; }
+  .more[hidden], .note[hidden] { display: none; }
+  #big { position: fixed; inset: 0; background: rgba(0, 0, 0, .88); display: none; align-items: center; justify-content: center;
+    padding: 16px; cursor: zoom-out; z-index: 10; }
+  #big.on { display: flex; }
+  #big img { max-width: 100%; max-height: 100%; background: #fff; border-radius: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Comics</h1>
+  <p class="lead">Straight from Jerry. New ones show up here as they're made.</p>
+  <div class="tabs">
+    <button type="button" class="on" data-f="best">⭐ Best of</button>
+    <button type="button" data-f="all">All</button>
+  </div>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="note" id="note">Loading…</div>
+  <button type="button" class="more" id="more" hidden>Show more</button>
+</main>
+<div id="big"><img alt=""></div>
+<script>
+  // The comics live on the clan PC: Jerry (G:\Discord\comic_maker.py) saves every /garfield strip and serves
+  //   /garfield/api/comics  -> {ok, comics: [{id, at, prompt, panels, best}]}, newest first, hidden ones left out
+  //   /garfield/img/<id>.png
+  // Opened on localhost, it asks the Jerry running on the same PC instead.
+  const JERRY = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "http://localhost:5000" : "https://jerry.aceclan.lol";
+  const PAGE = 24;                       // comics drawn per "Show more"
+  const S = { comics: [], filter: "best", shown: PAGE };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function when(t) {
+    return new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function draw() {
+    // Best of = the strips starred on Jerry's dashboard. With none starred yet it shows everything.
+    let list = S.filter === "best" ? S.comics.filter(c => c.best) : S.comics;
+    const noBest = S.filter === "best" && !list.length && S.comics.length;
+    if (noBest) list = S.comics;
+    $("grid").innerHTML = list.slice(0, S.shown).map(c =>
+      "<div class='card'><img loading='lazy' alt='' src='" + JERRY + "/garfield/img/" + esc(c.id) + ".png'>" +
+      "<div class='meta'><b>" + (c.best ? "<span class='star'>★</span> " : "") + esc(c.prompt || "Random") + "</b>" +
+      "<small>" + when(c.at) + "</small></div></div>").join("");
+    $("note").textContent = !S.comics.length ? "No comics yet." : noBest ? "Nothing in Best of yet, so here's everything." : "";
+    $("note").hidden = !$("note").textContent;
+    $("more").hidden = list.length <= S.shown;
+  }
+
+  async function load() {
+    try {
+      const r = await fetch(JERRY + "/garfield/api/comics", { cache: "no-store" });
+      const d = await r.json();
+      if (!d.ok) throw new Error();
+      S.comics = d.comics || [];
+      draw();
+    } catch (e) {
+      $("note").hidden = false;
+      $("note").textContent = "Jerry is offline right now, so the comics can't load. Try again later.";
+    }
+  }
+
+  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+    S.filter = b.dataset.f; S.shown = PAGE;
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+    draw();
+  }));
+  $("more").addEventListener("click", () => { S.shown += PAGE; draw(); });
+  $("grid").addEventListener("click", e => {
+    if (e.target.tagName !== "IMG") return;
+    $("big").querySelector("img").src = e.target.src;
+    $("big").classList.add("on");
+  });
+  $("big").addEventListener("click", () => $("big").classList.remove("on"));
+  addEventListener("keydown", e => { if (e.key === "Escape") $("big").classList.remove("on"); });
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 60000);   // new strips appear without a reload
+</script>
+</body>
+</html>
