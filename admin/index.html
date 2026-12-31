@@ -16,7 +16,7 @@
   server (on the clan PC) checks with Discord who you are and gives an admin token only to the ids in
   ADMIN_DISCORD_IDS (games repo server/discord.env), the same as games.aceclan.lol/admin. The token comes back here
   in the #fragment (never sent to any server), is moved into this tab's sessionStorage, and the address is wiped.
-  It works for 8 hours. Without it, the page only offers the public view (what anyone could look up anyway).
+  It works for 8 hours. Without it the page shows nothing but the sign-in card.
 
   Where each part comes from:
     - POST play.aceclan.lol/api/admin/suite (games repo server/suite.py), every 5 seconds while the tab is showing:
@@ -32,6 +32,7 @@
     - Public, straight from the browser (works with the PC off too): api.github.com (last commit, test runs and open
       pull requests of the three repos, every 10 minutes), hypixel.aceclan.lol/mod/latest.json (mod version),
       /download/overlay.json (overlay version), /games.json (game switches), the relay's /visits, riot.aceclan.lol/v1.
+      These are only fetched after a good sign-in.
 
   Everything from a server is put on the page with textContent, never as HTML.
 -->
@@ -178,8 +179,6 @@
   .gate h1 { font-size: 2rem; letter-spacing: 4px; margin-bottom: 8px; }
   .gate p { color: var(--text-2); margin-bottom: 18px; }
   .gate .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .publicnote { padding: 8px 12px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line);
-    color: var(--text-2); margin-bottom: 14px; font-size: .86rem; }
   .send { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
   .send input { flex: 1; min-width: 200px; background: var(--surface-2); border: 1px solid var(--edge-line); border-radius: var(--r-sm);
     color: var(--text); font: inherit; padding: 6px 10px; }
@@ -209,7 +208,7 @@
   <p id="gate-text">Only the ACE host can open this page. Sign in with Discord to carry on.</p>
   <div class="row">
     <a class="btn main" id="gate-btn" href="https://games.aceclan.lol/signin/?admin=site">Sign in with Discord</a>
-    <button class="btn" id="gate-public">Public view only</button>
+    <button class="btn" id="gate-retry" hidden>Try again</button>
   </div>
 </div>
 
@@ -223,7 +222,6 @@
     <button data-tab="links">Links</button>
   </nav>
   <main>
-    <div class="publicnote" id="publicnote" hidden></div>
     <div class="alerts" id="alerts"></div>
 
     <section class="tab on" id="tab-overview">
@@ -339,7 +337,6 @@
 
   // ---- state ----
   let token = "";
-  let publicOnly = false;
   let suite = null, suiteAt = 0, suiteFailing = false, me = null;
   const pub = { gh: {}, ghAt: 0, ghError: "", mod: null, overlay: null, switches: null, visits: null, riot: null, pages: {} };
   let siteFilter = "";                                  // People tab: one site, or "" for all
@@ -364,14 +361,18 @@
     });
     const d = await r.json().catch(() => ({ error: `The games server answered ${r.status}.` }));
     if (r.status === 401) { gate(d.why); throw new Error("signed out"); }
+    // 403 = the games server doesn't let aceclan.lol in yet: it's still running the code from before this page
+    // existed (auto deploy restarts it with the new code once nobody's playing).
+    if (r.status === 403) { gate("old"); throw new Error("signed out"); }
     if (!r.ok) throw new Error(d.error || `The games server answered ${r.status}.`);
     return d;
   }
 
   function gate(why) {
     clearTimeout(pollTimer);
-    token = "";
-    ss.set("ace-site-admin", "");
+    const keep = (why === "offline" || why === "old") && token;   // still a good sign-in: "Try again" reuses it
+    if (!keep) { token = ""; ss.set("ace-site-admin", ""); }
+    $("gate-retry").hidden = !keep;
     $("app").hidden = true;
     $("signout").hidden = $("refresh").hidden = true;
     $("who").textContent = "";
@@ -380,7 +381,8 @@
     $("gate-text").textContent =
       why === "not_setup" ? "Admin sign-in isn't set up on the games server: add ADMIN_DISCORD_IDS to server/discord.env on the PC." :
       denied ? `You're signed in to Discord as ${denied}, and that account isn't the ACE host's. This page is only for the host.` :
-      why === "offline" ? "The games server isn't answering, and sign-in goes through it (it runs on the clan PC). The public view still works." :
+      why === "offline" ? "The games server isn't answering, and sign-in goes through it (it runs on the clan PC). Try again once the PC is on." :
+      why === "old" ? "You're signed in, but the games server is still running its older version, which doesn't know this page yet. It updates itself within a few minutes once nobody's playing; then press Try again." :
       "Only the ACE host can open this page. Sign in with Discord to carry on.";
   }
 
@@ -393,8 +395,6 @@
       $("gate").hidden = true;
       $("app").hidden = false;
       $("signout").hidden = $("refresh").hidden = false;
-      publicOnly = false;
-      $("publicnote").hidden = true;
       loadPublic(true);
       poll();
     } catch (e) {
@@ -402,24 +402,10 @@
     }
   }
 
-  function showPublic() {                              // no sign-in: only what anyone can look up anyway
-    publicOnly = true;
-    $("gate").hidden = true;
-    $("app").hidden = false;
-    $("refresh").hidden = false;
-    const n = $("publicnote");
-    n.hidden = false;
-    clear(n).append("Public view: GitHub, releases and site checks only. Who's on, the PC's programs and the to-do list need ",
-      link("https://games.aceclan.lol/signin/?admin=site", "Sign in with Discord"), " (and the clan PC on).");
-    $("gate-btn").target = "";
-    loadPublic(true);
-    draw();
-  }
-
   // ---- the suite answer, every 5 s while showing ----
   async function poll() {
     clearTimeout(pollTimer);
-    if (publicOnly || !token) return;
+    if (!token) return;
     if (!document.hidden) {
       try {
         suite = await call("suite");
@@ -433,7 +419,7 @@
     }
     pollTimer = setTimeout(poll, POLL);
   }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && token && !publicOnly) poll(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && token) poll(); });
 
   // ---- public checks (straight from the browser) ----
   async function getJSON(url, opts) {
@@ -495,7 +481,6 @@
   // Problems for the alert strip: [{level: "bad"|"warn", text}]
   function problems() {
     const out = [];
-    if (publicOnly) return out;
     if (suiteFailing) out.push({ level: "bad", text: "The games server isn't answering: the clan PC may be off. Everything that runs on it (games rooms, RIOT API, Jerry) is probably down too." });
     if (!suite) return out;
     if (suite.pc?.error) out.push({ level: "warn", text: suite.pc.error });
@@ -520,7 +505,7 @@
 
   // ---- drawing ----
   function draw() {
-    $("upd").textContent = publicOnly ? "public view" : suiteFailing ? "PC not answering" : suiteAt ? `updated ${ago(suiteAt / 1000)}` : "loading…";
+    $("upd").textContent = suiteFailing ? "PC not answering" : suiteAt ? `updated ${ago(suiteAt / 1000)}` : "loading…";
     const probs = problems();
     const a = clear($("alerts"));
     for (const p of probs.slice(0, 12)) {
@@ -533,7 +518,7 @@
     n.hidden = !probs.length;
     n.textContent = probs.length;
     n.className = "n" + (probs.some(p => p.level === "bad") ? " bad" : "");
-    $("n-people").textContent = publicOnly ? "–" : suite?.presence?.total ?? "–";
+    $("n-people").textContent = suite?.presence?.total ?? "–";
     drawOverview();
     drawPeople();
     drawPC();
@@ -582,7 +567,7 @@
   function drawOverview() {
     const tiles = clear($("tiles"));
     const g = suite?.games, p = suite?.presence;
-    if (!publicOnly) {
+    {
       tile(tiles, p ? p.total : "–", "people on the sites now");
       tile(tiles, g ? g.totals.online : "–", "in games rooms");
       tile(tiles, g ? g.totals.rooms : "–", "rooms open");
@@ -594,7 +579,7 @@
     tile(tiles, REPOS.reduce((a, r) => a + (pub.gh[r.repo]?.prs.length || 0), 0), "open pull requests");
 
     const cards = clear($("cards"));
-    const on = s => publicOnly ? null : `${peopleOn(s)} on now`;
+    const on = s => `${peopleOn(s)} on now`;
     const gsrv = g?.server;
 
     // the three GitHub Pages sites
@@ -616,13 +601,13 @@
       links: [["Open", "https://games.aceclan.lol"], ["Games admin", "https://games.aceclan.lol/admin/"], ["Hangout", "https://games.aceclan.lol/hangout/"], ["Repo", "https://github.com/" + REPOS[1].repo]] });
 
     // the PC's servers
-    card(cards, { title: "Games server", url: "https://play.aceclan.lol", state: publicOnly ? "" : suiteFailing ? "down" : gsrv ? (g.pending ? "warn" : "up") : "",
+    card(cards, { title: "Games server", url: "https://play.aceclan.lol", state: suiteFailing ? "down" : gsrv ? (g.pending ? "warn" : "up") : "",
       facts: [["Up for", gsrv ? dur(gsrv.uptime) : ""], ["Memory", gsrv?.memoryMB ? gsrv.memoryMB + " MB" : ""], ["Connections", gsrv ? gsrv.sockets : ""],
         ["Code", gsrv?.commit ? gsrv.commit.split(" ")[0] + " " + gsrv.commit.split(" ").slice(2).join(" ") : ""],
         ["Restart", g?.pending ? `${g.pending.verb} ${g.pending.in != null ? "in " + dur(g.pending.in) : "when empty"}` : ""]],
       links: [["Games admin", "https://games.aceclan.lol/admin/"], ["Health", "https://play.aceclan.lol/health"]] });
     const riot = svc("riot");
-    card(cards, { title: "RIOT API + Clan API", url: "https://riot.aceclan.lol", state: worst(publicOnly ? (pub.riot ? (pub.riot.ok ? "up" : "down") : "") : stateOf(riot), siteState(check("Riot stats")), siteState(check("Clan API"))),
+    card(cards, { title: "RIOT API + Clan API", url: "https://riot.aceclan.lol", state: worst(stateOf(riot), pub.riot && !pub.riot.ok ? "down" : "", siteState(check("Riot stats")), siteState(check("Clan API"))),
       facts: [["Program", riot ? (riot.running ? "running" + (riot.since ? ` since ${riot.since}` : "") : "stopped") : ""], ["/v1", pub.riot ? (pub.riot.ok ? `answers in ${pub.riot.ms} ms` : "not answering") : ""],
         ["Riot key", suite?.helpers?.maintenance?.riotKey ? `HTTP ${suite.helpers.maintenance.riotKey}` : ""],
         ["Stats copy", suite?.helpers?.statsCopy ? `${suite.helpers.statsCopy.files} files, ${ago(suite.helpers.statsCopy.last_ok)}` : ""]],
@@ -662,8 +647,8 @@
   function drawPeople() {
     const p = suite?.presence;
     const tiles = clear($("ptiles"));
-    if (publicOnly || !p) {
-      clear($("people")).append(rowMsg(publicOnly ? "Sign in to see who's on." : suiteFailing ? "The games server isn't answering, so nobody can be seen." : "Loading…", 6));
+    if (!p) {
+      clear($("people")).append(rowMsg(suiteFailing ? "The games server isn't answering, so nobody can be seen." : "Loading…", 6));
       clear($("rooms"));
       clear($("graph"));
       return;
@@ -789,9 +774,9 @@
     const nPC = $("n-pc");
     const down = (data?.services || []).filter(s => !s.running && s.keep_running).length;
     nPC.hidden = !down; nPC.textContent = down; nPC.className = "n bad";
-    $("pcsub").textContent = publicOnly ? "" : suite?.pc?.age != null ? `ACE Status checked ${dur(suite.pc.age)} ago${suite.pc.busy ? ", checking again…" : ""}` : suite?.pc?.error || "";
-    if (publicOnly || !data) {
-      progs.append(el("div", "muted", publicOnly ? "Sign in to see the PC." : suite?.pc?.error || (suiteFailing ? "The PC isn't answering." : "Asking ACE Status… (takes a few seconds the first time)")));
+    $("pcsub").textContent = suite?.pc?.age != null ? `ACE Status checked ${dur(suite.pc.age)} ago${suite.pc.busy ? ", checking again…" : ""}` : suite?.pc?.error || "";
+    if (!data) {
+      progs.append(el("div", "muted", suite?.pc?.error || (suiteFailing ? "The PC isn't answering." : "Asking ACE Status… (takes a few seconds the first time)")));
     }
     for (const s of data?.services || []) {
       const box = el("div", "prog");
@@ -823,7 +808,7 @@
       tr.children[1].append(el("span", "pill " + (c.state === "up" ? "up" : c.state === "warn" ? "warn" : c.state === "off" ? "" : "down"), c.state));
       sc.append(tr);
     }
-    if (!data?.sites?.length) sc.append(rowMsg(publicOnly ? "Sign in to see the PC's checks." : "None yet.", 4));
+    if (!data?.sites?.length) sc.append(rowMsg("None yet.", 4));
 
     const h = suite?.helpers || {};
     box($("b-deploy"), "Auto deploy", data ? [data.deploy_text || "No state yet.", ...Object.entries(data.deploy_waiting || {}).map(([k, v]) => `${k} waiting: ${v}`)] : []);
@@ -859,11 +844,11 @@
       tr.children[2].append(el("span", "t", r.subject || ""), el("div", "p", r.commit ? `${r.commit} · ${ago(r.when)}` : r.error || ""));
       rb.append(tr);
     }
-    if (!suite?.repos?.length) rb.append(rowMsg(publicOnly ? "Sign in to see the PC's repos." : "Checking…", 5));
+    if (!suite?.repos?.length) rb.append(rowMsg("Checking…", 5));
   }
   function box(host, title, lines) {
     clear(host).append(el("h3", null, title));
-    if (!lines.length) host.append(el("div", "muted", publicOnly ? "Sign in to see this." : "No state yet."));
+    if (!lines.length) host.append(el("div", "muted", "No state yet."));
     const ul = el("ul");
     for (const l of lines) if (l) ul.append(el("li", null, l));
     if (ul.childNodes.length) host.append(ul);
@@ -913,7 +898,6 @@
     const items = suite?.todo;
     const n = $("n-todo");
     n.hidden = !items?.length; n.textContent = items?.length || "";
-    if (publicOnly) return host.append(el("div", "muted", "Sign in to see the to-do list."));
     if (!items) return host.append(el("div", "muted", suite ? "TODO.txt wasn't found on the PC." : "Loading…"));
     if (!items.length) host.append(el("div", "muted", "Nothing open."));
     for (const it of items) {
@@ -952,9 +936,9 @@
   });
   const lastTab = ss.get("ace-site-admin-tab");
   if (lastTab) document.querySelector(`#tabs button[data-tab="${lastTab}"]`)?.click();
-  $("refresh").onclick = () => { if (!publicOnly) call("suite", { refresh: 1 }).then(d => { suite = d; suiteAt = Date.now(); draw(); }).catch(() => {}); loadPublic(true); };
+  $("refresh").onclick = () => { call("suite", { refresh: 1 }).then(d => { suite = d; suiteAt = Date.now(); draw(); }).catch(() => {}); loadPublic(true); };
+  $("gate-retry").onclick = () => { $("gate-text").textContent = "Trying again…"; start(); };
   $("signout").onclick = () => { ss.set("ace-site-admin-denied", ""); gate(); };
-  $("gate-public").onclick = showPublic;
   $("notice-send").onclick = async () => {
     const text = $("notice").value.trim();
     if (!text) return;
@@ -964,7 +948,7 @@
       toast("Sent to everyone on the games site.");
     } catch (e) { if (e.message !== "signed out") toast(e.message, true); }
   };
-  setInterval(() => { if (!$("app").hidden) $("upd").textContent = publicOnly ? "public view" : suiteFailing ? "PC not answering" : suiteAt ? `updated ${ago(suiteAt / 1000)}` : "loading…"; }, 1000);
+  setInterval(() => { if (!$("app").hidden) $("upd").textContent = suiteFailing ? "PC not answering" : suiteAt ? `updated ${ago(suiteAt / 1000)}` : "loading…"; }, 1000);
 
   start();
 })();

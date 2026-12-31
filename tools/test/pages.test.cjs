@@ -14,7 +14,7 @@
 //      Games menu leaves it out.
 //   5. House rules from OVERVIEW.md on the live home page: "Recruiting" + the Apply form are there, Valorant content
 //      is there, and nothing links to games.aceclan.lol or hypixel.aceclan.lol.
-//   6. The host's admin page (/admin/): signed out it only offers sign-in or the public view; signed in (a made-up
+//   6. The host's admin page (/admin/): signed out it shows only the sign-in card and fetches nothing; signed in (a made-up
 //      token, the games server answered by a stand-in with made-up people, rooms, programs and to-dos) every tab
 //      draws, the token leaves the address bar, program buttons ask "Sure?" first, and nothing errors.
 // Nothing is ever posted: the relay (forms -> Discord) is a stand-in that only counts visits.
@@ -255,21 +255,32 @@ async function visit(browser, url, { mode = "offline", width = 1280, height = 80
       check(!errors.length, `admin ${w}px: no page errors${errors.length ? ": " + [...new Set(errors)].join(" | ") : ""}`);
       await ctx.close();
     }
-    {   // signed out: the gate, then the public view
+    {   // signed out: only the sign-in card, and nothing is fetched from anywhere else
       const ctx = await browser.newContext();
       await adminWorld(ctx, { signedIn: false });
+      const outside = [];
+      ctx.on("request", r => { if (!/^http:\/\/127\.0\.0\.1/.test(r.url())) outside.push(r.url()); });
       const page = await ctx.newPage();
       const errors = [];
       page.on("pageerror", e => errors.push(e.message.split("\n")[0]));
       await page.goto(BASE() + "/admin/");
       await page.waitForTimeout(800);
       check(await page.evaluate(() => !document.getElementById("gate").hidden && document.getElementById("app").hidden), "admin signed out: only the sign-in card shows");
-      await page.click("#gate-public");
-      await page.waitForTimeout(1000);
-      const text = await page.evaluate(() => document.body.textContent);   // every tab, not just the one showing
-      check(/Public view/.test(text) && /A test PR/.test(text), "admin public view opens (with GitHub)");
-      check(!/\/stats\/#mario/.test(text), "admin public view shows nobody's visits");
+      check(!(await page.evaluate(() => document.body.textContent)).includes("A test PR") && !outside.length,
+        "admin signed out: nothing else is shown or fetched" + (outside.length ? " (" + outside.join(", ") + ")" : ""));
       check(!errors.length, `admin signed out: no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
+      await ctx.close();
+    }
+    {   // a games server still on its old code turns aceclan.lol away (403): say so, keep the sign-in for Try again
+      const ctx = await browser.newContext();
+      await adminWorld(ctx);
+      await ctx.route(/^https:\/\/play\.aceclan\.lol\//, route => route.fulfill({ status: 403, contentType: "application/json", body: '{"error":"Not from here."}' }));
+      const page = await ctx.newPage();
+      await page.goto(BASE() + "/admin/#t=test-token");
+      await page.waitForTimeout(800);
+      const st = await page.evaluate(() => ({ text: document.getElementById("gate-text").textContent, retry: !document.getElementById("gate-retry").hidden,
+        kept: sessionStorage.getItem("ace-site-admin") }));
+      check(/older version/.test(st.text) && st.retry && st.kept === "test-token", "admin: an old games server says so and offers Try again");
       await ctx.close();
     }
     const adminHtml = fs.readFileSync(path.join(ROOT, "admin/index.html"), "utf8");
