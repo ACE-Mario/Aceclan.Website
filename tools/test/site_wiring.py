@@ -20,7 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # Pages that only send you elsewhere, or that are deliberately standalone (unlisted downloads, keep noindex).
 REDIRECT_ONLY = {"downloads", "clashroyale"}
 # garfield = the hidden comic gallery: link only, no links in or out, so no shared header and no og: preview.
-NO_HEADER = {"download", "garfield"}
+# admin = the host's own page: unlisted, no public header.
+NO_HEADER = {"download", "garfield", "admin"}
 
 
 def read(rel):

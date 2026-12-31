@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACE admin</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0b10">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../shared/ace.css?v=20261213a">
+<!--
+  aceclan.lol/admin: the ACE host's one page for everything they run.
+
+  Who may open it: only the ACE host. "Sign in with Discord" goes to games.aceclan.lol/signin/?admin=site; the games
+  server (on the clan PC) checks with Discord who you are and gives an admin token only to the ids in
+  ADMIN_DISCORD_IDS (games repo server/discord.env), the same as games.aceclan.lol/admin. The token comes back here
+  in the #fragment (never sent to any server), is moved into this tab's sessionStorage, and the address is wiped.
+  It works for 8 hours. Without it, the page only offers the public view (what anyone could look up anyway).
+
+  Where each part comes from:
+    - POST play.aceclan.lol/api/admin/suite (games repo server/suite.py), every 5 seconds while the tab is showing:
+        presence  everyone on every site right now (each page loads /shared/presence.js, which pings the games server)
+        games     the games server's own status (rooms, players, games), as games.aceclan.lol/admin shows it
+        pc        ACE Status's view of every program and website check (`ace_status.pyw --json`)
+        helpers   auto deploy, preflight (bot test of every game), maintenance (backups, disks, keys), the daily
+                  stats copy, the Hypixel data watch
+        repos     every repo folder on the PC (branch, last commit, uncommitted files, waiting to be pulled)
+        todo      the open items of G:\AceClan\TODO.txt
+      POST /api/admin/pc starts/restarts/stops a program through ACE Status; POST /api/admin/action is the games
+      admin's own actions (used here for "message everyone on the games site").
+    - Public, straight from the browser (works with the PC off too): api.github.com (last commit, test runs and open
+      pull requests of the three repos, every 10 minutes), hypixel.aceclan.lol/mod/latest.json (mod version),
+      /download/overlay.json (overlay version), /games.json (game switches), the relay's /visits, riot.aceclan.lol/v1.
+
+  Everything from a server is put on the page with textContent, never as HTML.
+-->
+<style>
+  [hidden] { display: none !important; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); line-height: 1.5; min-height: 100vh; font-size: 14px; }
+  h1, h2, h3 { font-family: var(--display); letter-spacing: 1px; }
+  a { color: var(--accent-3); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---- top bar ---- */
+  .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 10px 18px;
+    background: rgba(11, 11, 16, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .bar .logo { font-family: var(--display); font-weight: 700; font-size: 1.35rem; letter-spacing: 3px; color: var(--text); }
+  .bar .logo b { color: var(--accent); }
+  .bar .upd { color: var(--muted); font-size: .82rem; }
+  .bar .sp { flex: 1; }
+  .bar .who { color: var(--text-2); font-size: .85rem; }
+  .btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--edge-line); border-radius: var(--r-sm);
+    padding: 6px 12px; font-size: .85rem; white-space: nowrap; }
+  .btn:hover { background: var(--surface-3); }
+  .btn.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.main:hover { background: var(--accent-deep); }
+  .btn.bad { color: #ffb3b9; border-color: rgba(255, 79, 94, .4); }
+  .btn.armed { background: var(--red-soft); border-color: var(--red-soft); color: #fff; }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .btn.sm { padding: 3px 9px; font-size: .78rem; }
+
+  /* ---- tabs ---- */
+  nav.tabs { display: flex; gap: 4px; padding: 10px 18px 0; overflow-x: auto; border-bottom: 1px solid var(--line); }
+  nav.tabs button { background: none; border: none; color: var(--muted); padding: 8px 14px; border-bottom: 2px solid transparent;
+    font-family: var(--display); font-weight: 700; font-size: 1rem; letter-spacing: 1px; white-space: nowrap; }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+  nav.tabs .n { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: var(--r-pill);
+    background: var(--surface-3); color: var(--text-2); font-size: .75rem; font-family: var(--body); }
+  nav.tabs .n.bad { background: var(--red-soft); color: #fff; }
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 18px 80px; }
+  section.tab { display: none; }
+  section.tab.on { display: block; }
+  h2 { font-size: 1.3rem; margin: 22px 0 10px; color: var(--text); }
+  h2:first-child { margin-top: 0; }
+  h2 small { font-family: var(--body); font-weight: 500; font-size: .8rem; color: var(--muted); letter-spacing: 0; margin-left: 8px; }
+  .muted { color: var(--muted); }
+  .note { color: var(--muted); font-size: .85rem; margin: 6px 0 12px; }
+
+  /* ---- alerts ---- */
+  .alerts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .alert { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; border-radius: var(--r-sm);
+    background: rgba(229, 72, 77, .12); border: 1px solid rgba(229, 72, 77, .35); font-size: .88rem; }
+  .alert.warn { background: rgba(224, 179, 84, .1); border-color: rgba(224, 179, 84, .35); }
+  .alert b { font-weight: 700; }
+
+  /* ---- stat tiles ---- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; box-shadow: var(--edge); }
+  .tile .v { font-family: var(--display); font-weight: 700; font-size: 1.8rem; line-height: 1.1; }
+  .tile .k { color: var(--muted); font-size: .8rem; }
+
+  /* ---- property cards ---- */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px;
+    box-shadow: var(--edge); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .card.bad { border-color: rgba(229, 72, 77, .45); }
+  .card.warn { border-color: rgba(224, 179, 84, .4); }
+  .card .top { display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 1.1rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .url { color: var(--muted); font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: .85rem; }
+  .card .facts dt { color: var(--muted); white-space: nowrap; }
+  .card .facts dd { color: var(--text-2); min-width: 0; overflow-wrap: anywhere; }
+  .card .links { display: flex; gap: 10px; flex-wrap: wrap; font-size: .82rem; margin-top: auto; padding-top: 4px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted-3); flex: none; }
+  .dot.up { background: var(--good); }
+  .dot.warn { background: var(--gold); }
+  .dot.down { background: var(--red); }
+  .dot.off { background: var(--muted-2); }
+  .pill { display: inline-block; padding: 0 8px; border-radius: var(--r-pill); background: var(--surface-3); color: var(--text-2);
+    font-size: .75rem; white-space: nowrap; }
+  .pill.up { background: rgba(69, 197, 138, .16); color: var(--good-2); }
+  .pill.down { background: rgba(255, 79, 94, .16); color: #ff9aa3; }
+  .pill.warn { background: rgba(224, 179, 84, .16); color: var(--gold); }
+  .pill.acc { background: var(--accent-soft); color: var(--accent-3); }
+
+  /* ---- tables ---- */
+  .tablewrap { overflow-x: auto; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r); }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text-2); }
+  tr:last-child td { border-bottom: none; }
+  tr.group td { background: var(--surface-2); color: var(--text); font-weight: 700; font-family: var(--display); letter-spacing: 1px; }
+  tr.away td { opacity: .55; }
+  td .t { color: var(--text); }
+  td .p { color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+
+  /* ---- people / rooms ---- */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip { background: var(--surface-2); border: 1px solid var(--edge-line); color: var(--text-2); border-radius: var(--r-pill);
+    padding: 4px 12px; font-size: .82rem; }
+  .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+  .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .room { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
+  .room .h { display: flex; gap: 4px 8px; align-items: baseline; flex-wrap: wrap; }
+  .room .h b { font-family: var(--display); font-size: 1.05rem; letter-spacing: 1px; }
+  .room .h .muted { font-size: .78rem; }
+  .room .ppl { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .room .ppl span { background: var(--surface-3); border-radius: var(--r-pill); padding: 1px 8px; font-size: .78rem; }
+  .room .ppl span.off { opacity: .5; }
+  .room .ppl span.watch { background: rgba(78, 168, 255, .16); }
+  .room .ppl span.bot { background: transparent; border: 1px dashed var(--line-strong); }
+  svg.graph { width: 100%; height: 180px; display: block; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--text-2); margin: 6px 0 14px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+  /* ---- programs ---- */
+  .progs { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
+  .prog { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .prog .top { display: flex; align-items: center; gap: 8px; }
+  .prog .top b { flex: 1; font-family: var(--display); font-size: 1.05rem; letter-spacing: 1px; }
+  .prog .what { color: var(--muted); font-size: .8rem; }
+  .prog .meta { color: var(--text-2); font-size: .8rem; }
+  .prog .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .meter { height: 6px; background: var(--surface-3); border-radius: 4px; overflow: hidden; margin-top: 3px; }
+  .meter i { display: block; height: 100%; background: var(--good); }
+  .meter i.warn { background: var(--gold); }
+  .meter i.bad { background: var(--red); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
+  .box { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; font-size: .86rem; }
+  .box h3 { font-size: 1.05rem; margin-bottom: 6px; }
+  .box ul { margin-left: 18px; }
+  .box li { margin: 2px 0; color: var(--text-2); }
+
+  /* ---- to do ---- */
+  .todo { display: flex; flex-direction: column; gap: 8px; }
+  .todo .it { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; }
+  .todo .it b { display: block; color: var(--text); }
+  .todo .it span { display: block; color: var(--muted); font-size: .84rem; }
+
+  /* ---- gate ---- */
+  .gate { max-width: 460px; margin: 12vh auto 0; text-align: center; background: var(--surface-1); border: 1px solid var(--line);
+    border-radius: var(--r-lg); padding: 30px 26px; box-shadow: var(--shadow-2); }
+  .gate h1 { font-size: 2rem; letter-spacing: 4px; margin-bottom: 8px; }
+  .gate p { color: var(--text-2); margin-bottom: 18px; }
+  .gate .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .publicnote { padding: 8px 12px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line);
+    color: var(--text-2); margin-bottom: 14px; font-size: .86rem; }
+  .send { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
+  .send input { flex: 1; min-width: 200px; background: var(--surface-2); border: 1px solid var(--edge-line); border-radius: var(--r-sm);
+    color: var(--text); font: inherit; padding: 6px 10px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--surface-3); color: var(--text);
+    border: 1px solid var(--line-strong); padding: 10px 16px; border-radius: var(--r); box-shadow: var(--shadow-2); z-index: 50; max-width: 90vw; }
+  .toast.bad { background: #4a1e24; border-color: var(--red-soft); }
+  @media (max-width: 640px) {
+    .bar { padding: 8px 12px; gap: 8px; }
+    main { padding: 12px 10px 60px; }
+    .two { grid-template-columns: 1fr; }
+    .cards, .progs, .rooms { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="logo"><b>ACE</b> ADMIN</span>
+  <span class="upd" id="upd"></span>
+  <span class="sp"></span>
+  <span class="who" id="who"></span>
+  <button class="btn" id="refresh" hidden>Refresh</button>
+  <button class="btn" id="signout" hidden>Sign out</button>
+</header>
+
+<div class="gate" id="gate" hidden>
+  <h1>ACE ADMIN</h1>
+  <p id="gate-text">Only the ACE host can open this page. Sign in with Discord to carry on.</p>
+  <div class="row">
+    <a class="btn main" id="gate-btn" href="https://games.aceclan.lol/signin/?admin=site">Sign in with Discord</a>
+    <button class="btn" id="gate-public">Public view only</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="on">Overview<span class="n" id="n-overview" hidden></span></button>
+    <button data-tab="people">People on now<span class="n" id="n-people"></span></button>
+    <button data-tab="pc">PC &amp; programs<span class="n" id="n-pc" hidden></span></button>
+    <button data-tab="code">Code &amp; releases<span class="n" id="n-code" hidden></span></button>
+    <button data-tab="todo">To do<span class="n" id="n-todo" hidden></span></button>
+    <button data-tab="links">Links</button>
+  </nav>
+  <main>
+    <div class="publicnote" id="publicnote" hidden></div>
+    <div class="alerts" id="alerts"></div>
+
+    <section class="tab on" id="tab-overview">
+      <div class="tiles" id="tiles"></div>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <section class="tab" id="tab-people">
+      <div class="tiles" id="ptiles"></div>
+      <h2>Last 24 hours <small>busiest moment in each 5 minutes, per site (starts again when the games server restarts)</small></h2>
+      <svg class="graph" id="graph" viewBox="0 0 1000 180" preserveAspectRatio="none" role="img" aria-label="People on the sites over the last 24 hours"></svg>
+      <div class="legend" id="legend"></div>
+      <h2>Everyone on a site right now <small id="psub"></small></h2>
+      <div class="chips" id="pfilter"></div>
+      <div class="tablewrap"><table><thead><tr><th>Page</th><th>Who</th><th>On the site</th><th>On this page</th><th>Pages</th><th>From</th></tr></thead>
+        <tbody id="people"></tbody></table></div>
+      <p class="note">Each open tab is one row (a browser with three tabs open is three rows, same "visitor" label). Faded = the tab is in the background. Names only show for people who picked one on the games site. Country comes from Cloudflare; no IP addresses are kept.</p>
+      <h2>Games rooms <small id="rsub"></small></h2>
+      <div class="send"><input id="notice" maxlength="300" placeholder="Message everyone on the games site (a banner on every games page)"><button class="btn" id="notice-send">Send</button></div>
+      <div class="rooms" id="rooms"></div>
+    </section>
+
+    <section class="tab" id="tab-pc">
+      <h2>Programs on the clan PC <small id="pcsub"></small></h2>
+      <div class="progs" id="progs"></div>
+      <h2>Website checks <small>from the PC (ACE Status)</small></h2>
+      <div class="tablewrap"><table><thead><tr><th>What</th><th>State</th><th>Answer</th><th>Time</th></tr></thead><tbody id="sitechecks"></tbody></table></div>
+      <div class="two" style="margin-top:14px">
+        <div class="box" id="b-deploy"></div>
+        <div class="box" id="b-preflight"></div>
+        <div class="box" id="b-maint"></div>
+        <div class="box" id="b-data"></div>
+      </div>
+      <h2>Repo folders on the PC</h2>
+      <div class="tablewrap"><table><thead><tr><th>Folder</th><th>Branch</th><th>Last commit</th><th>Uncommitted</th><th>GitHub</th></tr></thead><tbody id="repos"></tbody></table></div>
+    </section>
+
+    <section class="tab" id="tab-code">
+      <h2>GitHub <small id="ghsub"></small></h2>
+      <div class="cards" id="gh"></div>
+      <h2>Releases</h2>
+      <div class="cards" id="rel"></div>
+      <h2>aceclan.lol game switches <small>games.json (flip them in Jerry's Site pages tab)</small></h2>
+      <div class="chips" id="switches"></div>
+    </section>
+
+    <section class="tab" id="tab-todo">
+      <h2>Still to do <small>open items in G:\AceClan\TODO.txt</small></h2>
+      <div class="todo" id="todo"></div>
+    </section>
+
+    <section class="tab" id="tab-links">
+      <div class="cards" id="links"></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  // ---- settings ----
+  const PLAY = "https://play.aceclan.lol";              // games server (clan PC): sign-in, presence, the suite answer
+  const RIOT = "https://riot.aceclan.lol";              // RIOT API + Clan API (clan PC)
+  const RELAY = "https://ace-relay.declangrigg7.workers.dev";   // Cloudflare Worker: visits, forms, hourly stats copy
+  const REPOS = [                                       // GitHub repos (public), with the site each one is
+    { repo: "ACE-Mario/Aceclan.Website", site: "aceclan.lol" },
+    { repo: "ACE-Mario/games.aceclan.lol", site: "games.aceclan.lol" },
+    { repo: "ACE-Mario/hypixel.aceclan.lol", site: "hypixel.aceclan.lol" },
+  ];
+  const SITES = {                                       // presence site keys -> label + colour (graph, chips)
+    "aceclan.lol": { name: "aceclan.lol", color: "#8b7bff", url: "https://aceclan.lol" },
+    "hypixel": { name: "hypixel.aceclan.lol", color: "#45c58a", url: "https://hypixel.aceclan.lol" },
+    "games": { name: "games.aceclan.lol", color: "#e0b354", url: "https://games.aceclan.lol" },
+    "satisfactory": { name: "map.aceclan.lol", color: "#ff8a3d", url: "https://map.aceclan.lol" },
+    "incremental": { name: "incremental.aceclan.lol", color: "#4ea8ff", url: "https://incremental.aceclan.lol" },
+    "local": { name: "on the PC (localhost)", color: "#8f8da0", url: "" },
+  };
+  const POLL = 5000;                                    // ms between suite answers while the tab is showing
+  const GH_EVERY = 10 * 60 * 1000;                      // GitHub's no-sign-in limit is 60 calls an hour; 9 per load
+  const PUB_EVERY = 2 * 60 * 1000;                      // the other public checks
+
+  // ---- small helpers ----
+  const $ = id => document.getElementById(id);
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function link(href, text, cls) {                      // only http(s) links ever get an href
+    const a = el("a", cls, text);
+    if (/^https?:\/\//.test(href || "")) { a.href = href; a.target = "_blank"; a.rel = "noopener"; }
+    return a;
+  }
+  const dur = s => s == null ? "" : s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h`;
+  const ago = t => { if (!t) return "never"; const ms = typeof t === "string" ? Date.parse(t) : t * 1000; if (!ms) return ""; return dur(Math.max(0, Math.round((Date.now() - ms) / 1000))) + " ago"; };
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const gb = b => b == null ? "" : b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : (b / 1e6).toFixed(0) + " MB";
+  const ss = {
+    get: k => { try { return sessionStorage.getItem(k) || ""; } catch { return ""; } },
+    set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* storage blocked */ } },
+  };
+  function toast(text, bad) {
+    const t = $("toast");
+    t.textContent = text;
+    t.className = "toast" + (bad ? " bad" : "");
+    t.hidden = false;
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => { t.hidden = true; }, bad ? 7000 : 3500);
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
+
+  // ---- state ----
+  let token = "";
+  let publicOnly = false;
+  let suite = null, suiteAt = 0, suiteFailing = false, me = null;
+  const pub = { gh: {}, ghAt: 0, ghError: "", mod: null, overlay: null, switches: null, visits: null, riot: null, pages: {} };
+  let siteFilter = "";                                  // People tab: one site, or "" for all
+  let pollTimer = 0;
+  const armed = new Map();                              // "Sure?" buttons: key -> until (ms)
+
+  // ---- sign-in: token from the #fragment (sign-in page) or this tab's storage ----
+  (function takeToken() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.has("t") || h.has("denied")) {
+      ss.set("ace-site-admin", h.get("t") || "");
+      ss.set("ace-site-admin-denied", h.get("denied") || "");
+      history.replaceState(null, "", location.pathname);  // the token never stays in the address bar or history
+    }
+    token = ss.get("ace-site-admin");
+  })();
+
+  async function call(path, body) {
+    const r = await fetch(PLAY + "/api/admin/" + path, {
+      method: "POST", cache: "no-store", headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ ...(body || {}), token }),
+    });
+    const d = await r.json().catch(() => ({ error: `The games server answered ${r.status}.` }));
+    if (r.status === 401) { gate(d.why); throw new Error("signed out"); }
+    if (!r.ok) throw new Error(d.error || `The games server answered ${r.status}.`);
+    return d;
+  }
+
+  function gate(why) {
+    clearTimeout(pollTimer);
+    token = "";
+    ss.set("ace-site-admin", "");
+    $("app").hidden = true;
+    $("signout").hidden = $("refresh").hidden = true;
+    $("who").textContent = "";
+    $("gate").hidden = false;
+    const denied = ss.get("ace-site-admin-denied");
+    $("gate-text").textContent =
+      why === "not_setup" ? "Admin sign-in isn't set up on the games server: add ADMIN_DISCORD_IDS to server/discord.env on the PC." :
+      denied ? `You're signed in to Discord as ${denied}, and that account isn't the ACE host's. This page is only for the host.` :
+      why === "offline" ? "The games server isn't answering, and sign-in goes through it (it runs on the clan PC). The public view still works." :
+      "Only the ACE host can open this page. Sign in with Discord to carry on.";
+  }
+
+  async function start() {
+    if (!token) return gate();
+    try {
+      const d = await call("me");
+      me = d.user;
+      $("who").textContent = `Signed in as ${me.name}`;
+      $("gate").hidden = true;
+      $("app").hidden = false;
+      $("signout").hidden = $("refresh").hidden = false;
+      publicOnly = false;
+      $("publicnote").hidden = true;
+      loadPublic(true);
+      poll();
+    } catch (e) {
+      if (e.message !== "signed out") gate("offline");
+    }
+  }
+
+  function showPublic() {                              // no sign-in: only what anyone can look up anyway
+    publicOnly = true;
+    $("gate").hidden = true;
+    $("app").hidden = false;
+    $("refresh").hidden = false;
+    const n = $("publicnote");
+    n.hidden = false;
+    clear(n).append("Public view: GitHub, releases and site checks only. Who's on, the PC's programs and the to-do list need ",
+      link("https://games.aceclan.lol/signin/?admin=site", "Sign in with Discord"), " (and the clan PC on).");
+    $("gate-btn").target = "";
+    loadPublic(true);
+    draw();
+  }
+
+  // ---- the suite answer, every 5 s while showing ----
+  async function poll() {
+    clearTimeout(pollTimer);
+    if (publicOnly || !token) return;
+    if (!document.hidden) {
+      try {
+        suite = await call("suite");
+        suiteAt = Date.now();
+        suiteFailing = false;
+      } catch (e) {
+        if (e.message === "signed out") return;
+        suiteFailing = true;
+      }
+      draw();
+    }
+    pollTimer = setTimeout(poll, POLL);
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && token && !publicOnly) poll(); });
+
+  // ---- public checks (straight from the browser) ----
+  async function getJSON(url, opts) {
+    const r = await fetch(url, { cache: "no-store", ...(opts || {}) });
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json();
+  }
+  async function loadPublic(withGitHub) {
+    const jobs = [
+      getJSON("https://hypixel.aceclan.lol/mod/latest.json").then(d => { pub.mod = d; }).catch(() => { pub.mod = { error: true }; }),
+      getJSON("/download/overlay.json").then(d => { pub.overlay = d; }).catch(() => { pub.overlay = { error: true }; }),
+      getJSON("/games.json").then(d => { pub.switches = d.games || []; }).catch(() => {}),
+      getJSON(RELAY + "/visits").then(d => { pub.visits = d.count ?? d.data?.count ?? null; pub.relayOk = true; }).catch(() => { pub.relayOk = false; }),
+      timed(RIOT + "/v1").then(ms => { pub.riot = { ok: true, ms }; }).catch(() => { pub.riot = { ok: false }; }),
+      ...["https://aceclan.lol/", "https://hypixel.aceclan.lol/", "https://games.aceclan.lol/"].map(u =>
+        timed(u, { mode: "no-cors" }).then(ms => { pub.pages[u] = { ok: true, ms }; }).catch(() => { pub.pages[u] = { ok: false }; })),
+    ];
+    if (withGitHub || Date.now() - pub.ghAt > GH_EVERY) jobs.push(loadGitHub());
+    await Promise.all(jobs);
+    draw();
+  }
+  async function timed(url, opts) {                    // ms it took to answer (any answer), or throws
+    const t = performance.now();
+    const r = await fetch(url, { cache: "no-store", ...(opts || {}) });
+    if (r.type !== "opaque" && !r.ok) throw new Error(String(r.status));
+    return Math.round(performance.now() - t);
+  }
+  async function loadGitHub() {
+    pub.ghAt = Date.now();
+    const api = "https://api.github.com/repos/";
+    try {
+      await Promise.all(REPOS.map(async ({ repo }) => {
+        const [commit, runs, prs] = await Promise.all([
+          getJSON(api + repo + "/commits/main"),
+          getJSON(api + repo + "/actions/runs?branch=main&per_page=3").catch(() => null),
+          getJSON(api + repo + "/pulls?state=open&per_page=50").catch(() => null),
+        ]);
+        pub.gh[repo] = { commit, runs: runs && runs.workflow_runs || [], prs: prs || [] };
+      }));
+      pub.ghError = "";
+    } catch (e) {
+      pub.ghError = e.message === "403" ? "GitHub's hourly limit for this network is used up; it tries again in 10 minutes." : "Couldn't reach GitHub.";
+    }
+  }
+  setInterval(() => { if (!document.hidden && !$("app").hidden) loadPublic(false); }, PUB_EVERY);
+
+  // ---- reading the suite answer ----
+  const svc = key => suite?.pc?.data?.services?.find(s => s.key === key) || null;
+  const check = name => suite?.pc?.data?.sites?.find(s => s.name === name) || null;
+  const pcOn = () => !!suite && !suiteFailing;
+  const peopleOn = site => suite?.presence?.counts?.[site] || 0;
+
+  function stateOf(row) {                              // a program row -> up / down / off / unknown
+    if (!row) return "";
+    if (row.running) return "up";
+    return row.keep_running ? "down" : "off";
+  }
+
+  // Problems for the alert strip: [{level: "bad"|"warn", text}]
+  function problems() {
+    const out = [];
+    if (publicOnly) return out;
+    if (suiteFailing) out.push({ level: "bad", text: "The games server isn't answering: the clan PC may be off. Everything that runs on it (games rooms, RIOT API, Jerry) is probably down too." });
+    if (!suite) return out;
+    if (suite.pc?.error) out.push({ level: "warn", text: suite.pc.error });
+    for (const s of suite.pc?.data?.services || []) {
+      if (!s.running && s.keep_running && s.wanted !== "stop") out.push({ level: "bad", text: `${s.name} isn't running (Keep running is on, so ACE Status should bring it back).` });
+    }
+    for (const c of suite.pc?.data?.sites || []) {
+      if (c.state === "down") out.push({ level: "bad", text: `${c.name}: ${c.text}` });
+      else if (c.state === "warn") out.push({ level: "warn", text: `${c.name}: ${c.text}` });
+    }
+    const h = suite.helpers || {};
+    if (h.preflight && !h.preflight.ok) out.push({ level: "warn", text: `Preflight bot test: ${plural(h.preflight.failed.length, "game")} failed (${h.preflight.failed.map(f => f.name).join(", ")}).` });
+    for (const p of h.maintenance?.problems || []) out.push({ level: "warn", text: `Maintenance: ${p.message || p.what}` });
+    for (const [d, v] of Object.entries(h.maintenance?.disks || {})) if (v.total && v.free / v.total < 0.08) out.push({ level: "warn", text: `Disk ${d} is nearly full (${gb(v.free)} free).` });
+    if (h.statsCopy?.error) out.push({ level: "warn", text: `Daily stats copy: ${h.statsCopy.error}` });
+    for (const p of h.dataWatch?.problems || []) out.push({ level: "warn", text: `Hypixel data watch: ${typeof p === "string" ? p : JSON.stringify(p)}` });
+    if (suite.games?.pending) out.push({ level: "warn", text: `Games server ${suite.games.pending.verb} planned by ${suite.games.pending.by}${suite.games.pending.in != null ? ` in ${dur(suite.games.pending.in)}` : " when empty"}.` });
+    if (suite.games?.paused) out.push({ level: "warn", text: "New games are paused on the games site." });
+    for (const r of suite.repos || []) if (r.behind > 0) out.push({ level: "warn", text: `${r.name} on the PC is ${plural(r.behind, "commit")} behind GitHub (auto deploy hasn't pulled it).` });
+    return out;
+  }
+
+  // ---- drawing ----
+  function draw() {
+    $("upd").textContent = publicOnly ? "public view" : suiteFailing ? "PC not answering" : suiteAt ? `updated ${ago(suiteAt / 1000)}` : "loading…";
+    const probs = problems();
+    const a = clear($("alerts"));
+    for (const p of probs.slice(0, 12)) {
+      const d = el("div", "alert" + (p.level === "warn" ? " warn" : ""));
+      d.append(el("b", null, p.level === "bad" ? "Down" : "Check"), el("span", null, p.text));
+      a.append(d);
+    }
+    if (probs.length > 12) a.append(el("div", "alert warn", `…and ${probs.length - 12} more.`));
+    const n = $("n-overview");
+    n.hidden = !probs.length;
+    n.textContent = probs.length;
+    n.className = "n" + (probs.some(p => p.level === "bad") ? " bad" : "");
+    $("n-people").textContent = publicOnly ? "–" : suite?.presence?.total ?? "–";
+    drawOverview();
+    drawPeople();
+    drawPC();
+    drawCode();
+    drawTodo();
+    drawLinks();
+  }
+
+  function tile(host, v, k) { const t = el("div", "tile"); t.append(el("div", "v", v), el("div", "k", k)); host.append(t); }
+
+  // One property card. facts = [[label, text or Node], ...], links = [[text, url], ...]
+  function card(host, { title, url, state, facts, links, note }) {
+    const c = el("div", "card" + (state === "down" ? " bad" : state === "warn" ? " warn" : ""));
+    const top = el("div", "top");
+    top.append(el("span", "dot " + (state || "")), el("h3", null, title));
+    c.append(top);
+    if (url) c.append(el("div", "url", url.replace(/^https?:\/\//, "")));
+    const dl = el("dl", "facts");
+    for (const [k, v] of facts || []) {
+      if (v == null || v === "") continue;
+      const dd = el("dd");
+      if (v instanceof Node) dd.append(v); else dd.textContent = String(v);
+      dl.append(el("dt", null, k), dd);
+    }
+    c.append(dl);
+    if (note) c.append(el("div", "muted", note));
+    if (links?.length) {
+      const l = el("div", "links");
+      for (const [t, u] of links) l.append(link(u, t));
+      c.append(l);
+    }
+    host.append(c);
+  }
+  const siteState = s => s ? (s.state === "up" ? "up" : s.state === "warn" ? "warn" : s.state === "off" ? "off" : "down") : "";
+  const pageCheck = u => { const p = pub.pages[u]; return p ? (p.ok ? "up" : "down") : ""; };
+  const pageMs = u => pub.pages[u]?.ok ? `answers in ${pub.pages[u].ms} ms` : pub.pages[u] ? "not answering" : "";
+  const ghLine = repo => {
+    const g = pub.gh[repo];
+    if (!g) return "";
+    const run = g.runs[0];
+    return (run ? `tests ${run.status === "completed" ? run.conclusion : run.status}` : "no test runs") + ` · ${plural(g.prs.length, "open PR")}`;
+  };
+  const ghState = repo => { const run = pub.gh[repo]?.runs[0]; return run && run.status === "completed" && run.conclusion === "failure" ? "warn" : ""; };
+  const worst = (...s) => s.includes("down") ? "down" : s.includes("warn") ? "warn" : s.includes("up") ? "up" : s.find(Boolean) || "";
+
+  function drawOverview() {
+    const tiles = clear($("tiles"));
+    const g = suite?.games, p = suite?.presence;
+    if (!publicOnly) {
+      tile(tiles, p ? p.total : "–", "people on the sites now");
+      tile(tiles, g ? g.totals.online : "–", "in games rooms");
+      tile(tiles, g ? g.totals.rooms : "–", "rooms open");
+      tile(tiles, p ? Object.values(p.today || {}).reduce((a, b) => a + b, 0) : "–", "browsers today");
+      const svcs = suite?.pc?.data?.services || [];
+      tile(tiles, svcs.length ? `${svcs.filter(s => s.running).length}/${svcs.length}` : "–", "PC programs running");
+    }
+    tile(tiles, pub.visits != null ? pub.visits.toLocaleString("en-AU") : "–", "aceclan.lol visits ever");
+    tile(tiles, REPOS.reduce((a, r) => a + (pub.gh[r.repo]?.prs.length || 0), 0), "open pull requests");
+
+    const cards = clear($("cards"));
+    const on = s => publicOnly ? null : `${peopleOn(s)} on now`;
+    const gsrv = g?.server;
+
+    // the three GitHub Pages sites
+    const offSw = (pub.switches || []).filter(x => x.on === false).map(x => x.name);
+    card(cards, { title: "aceclan.lol", url: "https://aceclan.lol", state: worst(siteState(check("Clan site")) || pageCheck("https://aceclan.lol/"), ghState(REPOS[0].repo)),
+      facts: [["People", on("aceclan.lol")], ["Visits", pub.visits != null ? pub.visits.toLocaleString("en-AU") + " ever" : ""],
+        ["Site", pageMs("https://aceclan.lol/")], ["Games off", offSw.length ? offSw.join(", ") : pub.switches ? "none" : ""], ["GitHub", ghLine(REPOS[0].repo)]],
+      links: [["Open", "https://aceclan.lol"], ["Stats", "https://aceclan.lol/stats/"], ["Downloads", "https://aceclan.lol/download/"], ["Repo", "https://github.com/" + REPOS[0].repo]] });
+    const dw = suite?.helpers?.dataWatch;
+    card(cards, { title: "hypixel.aceclan.lol", url: "https://hypixel.aceclan.lol", state: worst(siteState(check("Hypixel tools")) || pageCheck("https://hypixel.aceclan.lol/"), ghState(REPOS[2].repo)),
+      facts: [["People", on("hypixel")], ["Site", pageMs("https://hypixel.aceclan.lol/")], ["Mod", pub.mod?.version ? "v" + pub.mod.version : ""],
+        ["Data watch", dw ? `${dw.result || dw.state} (${ago(dw.updated)})` : ""], ["GitHub", ghLine(REPOS[2].repo)]],
+      links: [["Open", "https://hypixel.aceclan.lol"], ["Mod page", "https://hypixel.aceclan.lol/mod/"], ["Codex", "https://hypixel.aceclan.lol/codex/"], ["Repo", "https://github.com/" + REPOS[2].repo]] });
+    const pf = suite?.helpers?.preflight;
+    card(cards, { title: "games.aceclan.lol", url: "https://games.aceclan.lol", state: worst(siteState(check("Games site")) || pageCheck("https://games.aceclan.lol/"), ghState(REPOS[1].repo), pf && !pf.ok ? "warn" : ""),
+      facts: [["People", on("games")], ["In rooms", g ? `${g.totals.online} in ${plural(g.totals.rooms, "room")}, ${g.totals.playing} mid-game` : ""],
+        ["Games off", g ? (g.games.filter(x => x.off).map(x => x.name).join(", ") || "none") : ""],
+        ["Preflight", pf ? (pf.ok ? `all ${pf.games} games passed` : `${pf.failed.length} of ${pf.games} failed`) + ` (${ago(pf.at)})` : ""], ["GitHub", ghLine(REPOS[1].repo)]],
+      links: [["Open", "https://games.aceclan.lol"], ["Games admin", "https://games.aceclan.lol/admin/"], ["Hangout", "https://games.aceclan.lol/hangout/"], ["Repo", "https://github.com/" + REPOS[1].repo]] });
+
+    // the PC's servers
+    card(cards, { title: "Games server", url: "https://play.aceclan.lol", state: publicOnly ? "" : suiteFailing ? "down" : gsrv ? (g.pending ? "warn" : "up") : "",
+      facts: [["Up for", gsrv ? dur(gsrv.uptime) : ""], ["Memory", gsrv?.memoryMB ? gsrv.memoryMB + " MB" : ""], ["Connections", gsrv ? gsrv.sockets : ""],
+        ["Code", gsrv?.commit ? gsrv.commit.split(" ")[0] + " " + gsrv.commit.split(" ").slice(2).join(" ") : ""],
+        ["Restart", g?.pending ? `${g.pending.verb} ${g.pending.in != null ? "in " + dur(g.pending.in) : "when empty"}` : ""]],
+      links: [["Games admin", "https://games.aceclan.lol/admin/"], ["Health", "https://play.aceclan.lol/health"]] });
+    const riot = svc("riot");
+    card(cards, { title: "RIOT API + Clan API", url: "https://riot.aceclan.lol", state: worst(publicOnly ? (pub.riot ? (pub.riot.ok ? "up" : "down") : "") : stateOf(riot), siteState(check("Riot stats")), siteState(check("Clan API"))),
+      facts: [["Program", riot ? (riot.running ? "running" + (riot.since ? ` since ${riot.since}` : "") : "stopped") : ""], ["/v1", pub.riot ? (pub.riot.ok ? `answers in ${pub.riot.ms} ms` : "not answering") : ""],
+        ["Riot key", suite?.helpers?.maintenance?.riotKey ? `HTTP ${suite.helpers.maintenance.riotKey}` : ""],
+        ["Stats copy", suite?.helpers?.statsCopy ? `${suite.helpers.statsCopy.files} files, ${ago(suite.helpers.statsCopy.last_ok)}` : ""]],
+      links: [["/v1", RIOT + "/v1"], ["Stats page", "https://aceclan.lol/stats/"]] });
+    const jerry = svc("jerry"), tracker = svc("hypixel");
+    card(cards, { title: "Jerry", url: "https://jerry.aceclan.lol", state: worst(stateOf(jerry), siteState(check("Jerry dashboard"))),
+      facts: [["Bot", jerry ? (jerry.running ? "running" + (jerry.since ? ` since ${jerry.since}` : "") : "stopped") : ""], ["Memory", jerry?.mem ? `${jerry.mem} MB` : ""], ["Dashboard", check("Jerry dashboard")?.text]],
+      links: [["Dashboard", "https://jerry.aceclan.lol"]] });
+    card(cards, { title: "Hypixel tracker", url: "https://jerry.aceclan.lol/mc/", state: worst(stateOf(tracker), siteState(check("Hypixel tracker"))),
+      facts: [["Program", tracker ? (tracker.running ? "running" + (tracker.since ? ` since ${tracker.since}` : "") : "stopped") : ""], ["Live map", check("Hypixel tracker")?.text],
+        ["Hypixel key", suite?.helpers?.maintenance?.hypixelKey ? `HTTP ${suite.helpers.maintenance.hypixelKey}` : ""]],
+      links: [["Clan map", "https://hypixel.aceclan.lol/map/"], ["Drop trackers", "https://hypixel.aceclan.lol/drops/"]] });
+    card(cards, { title: "Satisfactory map", url: "https://map.aceclan.lol", state: "",
+      facts: [["People", on("satisfactory")]], note: "Runs on the Apex server (ACE Stats mod).",
+      links: [["Map", "https://map.aceclan.lol"], ["Admin", "https://map.aceclan.lol/admin/"], ["Planner", "https://map.aceclan.lol/recipe/"], ["Blueprints", "https://map.aceclan.lol/blueprints/"]] });
+    card(cards, { title: "Critical Mass", url: "https://incremental.aceclan.lol", state: "",
+      facts: [["People", on("incremental")]], links: [["Play", "https://incremental.aceclan.lol"], ["Backup copy", "https://games.aceclan.lol/incremental/"]] });
+    card(cards, { title: "ACE Relay", url: RELAY, state: pub.relayOk == null ? "" : pub.relayOk ? "up" : "down",
+      facts: [["Visits", pub.visits != null ? pub.visits.toLocaleString("en-AU") : ""], ["Does", "Apply + tier list forms to Discord, visit count, hourly stats copy"]],
+      note: "Cloudflare Worker: changes to relay/worker.js need pasting into Cloudflare.", links: [["Cloudflare", "https://dash.cloudflare.com/"]] });
+    const ov = svc("overlay");
+    card(cards, { title: "ACE Overlay", url: "https://aceclan.lol/download/", state: pub.overlay?.error ? "warn" : stateOf(ov) === "up" ? "up" : "",
+      facts: [["Release", pub.overlay?.version ? `${pub.overlay.version} (${pub.overlay.date || ""})` : ""], ["On the PC", ov ? (ov.running ? "running" : "not running") : ""], ["Phone remote", check("Phone remote")?.text]],
+      links: [["Download page", "https://aceclan.lol/download/"]] });
+    card(cards, { title: "ACE Clan Hypixel mod", url: "https://hypixel.aceclan.lol/mod/", state: pub.mod?.error ? "warn" : pub.mod ? "up" : "",
+      facts: [["Release", pub.mod?.version ? "v" + pub.mod.version : ""], ["Builds", pub.mod?.builds ? Object.keys(pub.mod.builds).map(v => "MC " + v).join(", ") : ""]],
+      links: [["Mod page", "https://hypixel.aceclan.lol/mod/"]] });
+    const dep = svc("deploy");
+    card(cards, { title: "Auto deploy", url: "", state: stateOf(dep),
+      facts: [["Status", suite?.pc?.data?.deploy_text || ""], ["Waiting", Object.entries(suite?.pc?.data?.deploy_waiting || {}).map(([k, v]) => `${k}: ${v}`).join("; ")]] });
+    const m = suite?.helpers?.maintenance;
+    card(cards, { title: "Backups & disks", url: "", state: m ? (m.problems.length ? "warn" : "up") : "",
+      facts: [["Last backup", m?.lastBackup ? `${String(m.lastBackup.file || "").split("\\").pop()} ${m.lastBackup.at ? ago(m.lastBackup.at) : ""}` : ""],
+        ...Object.entries(m?.disks || {}).map(([d, v]) => [d, `${gb(v.free)} free of ${gb(v.total)}`]), ["Checked", m ? ago(m.at) : ""]] });
+  }
+
+  function drawPeople() {
+    const p = suite?.presence;
+    const tiles = clear($("ptiles"));
+    if (publicOnly || !p) {
+      clear($("people")).append(rowMsg(publicOnly ? "Sign in to see who's on." : suiteFailing ? "The games server isn't answering, so nobody can be seen." : "Loading…", 6));
+      clear($("rooms"));
+      clear($("graph"));
+      return;
+    }
+    tile(tiles, p.total, p.total === 1 ? "tab open" : "tabs open");
+    tile(tiles, p.browsers, "different browsers");
+    for (const [s, n] of Object.entries(p.today || {})) tile(tiles, n, `${SITES[s]?.name || s} today (busiest ${p.peak?.[s] || 0})`);
+
+    // filter chips
+    const chips = clear($("pfilter"));
+    const all = el("button", "chip" + (siteFilter ? "" : " on"), `All (${p.total})`);
+    all.onclick = () => { siteFilter = ""; drawPeople(); };
+    chips.append(all);
+    for (const [s, n] of Object.entries(p.counts || {})) {
+      const c = el("button", "chip" + (siteFilter === s ? " on" : ""), `${SITES[s]?.name || s} (${n})`);
+      c.onclick = () => { siteFilter = s; drawPeople(); };
+      chips.append(c);
+    }
+    $("psub").textContent = `a tab drops off ${p.ttl}s after its last ping`;
+
+    // table, grouped by site
+    const body = clear($("people"));
+    const rows = p.people.filter(r => !siteFilter || r.site === siteFilter);
+    if (!rows.length) body.append(rowMsg("Nobody on right now.", 6));
+    let lastSite = null;
+    for (const r of rows) {
+      if (r.site !== lastSite) {
+        lastSite = r.site;
+        const g = el("tr", "group"), td = el("td", null, `${SITES[r.site]?.name || r.site} · ${p.counts[r.site] || 0}`);
+        td.colSpan = 6;
+        g.append(td);
+        body.append(g);
+      }
+      const tr = el("tr", r.away ? "away" : "");
+      const page = el("td");
+      const base = SITES[r.site]?.url;
+      page.append(base ? link(base + r.path, r.title || r.path, "t") : el("span", "t", r.title || r.path), el("div", "p", r.path));
+      const who = el("td");
+      who.append(el("span", "t", r.name || r.who), el("div", "p", [r.name ? r.who : "", r.phone ? "phone" : "computer", r.country, r.away ? "in the background" : ""].filter(Boolean).join(" · ")));
+      tr.append(page, who, el("td", null, dur(r.on)), el("td", null, dur(r.onPage)), el("td", null, String(r.pages)), el("td", null, r.ref || ""));
+      body.append(tr);
+    }
+
+    drawGraph(p.graph || []);
+
+    // games rooms
+    const g = suite.games;
+    $("rsub").textContent = g ? `${g.totals.online} people in ${plural(g.totals.rooms, "room")}, ${g.totals.watching} watching` : "";
+    const rooms = clear($("rooms"));
+    for (const r of g?.rooms || []) {
+      const box = el("div", "room");
+      const h = el("div", "h");
+      h.append(el("b", null, r.title), el("span", "muted", `${r.room}${r.phase ? " · " + r.phase : ""}${r.inGame ? " · playing" : ""}${r.discord ? " · Discord call" : ""} · idle ${dur(r.idle)}`));
+      const ppl = el("div", "ppl");
+      for (const x of r.people) {
+        const cls = x.bot ? "bot" : !x.online ? "off" : x.watching ? "watch" : "";
+        ppl.append(el("span", cls, x.name + (x.host ? " ★" : "") + (x.watching ? " (watching)" : "") + (!x.online && !x.bot ? ` (away ${dur(x.away)})` : "")));
+      }
+      if (!r.people.length) ppl.append(el("span", "off", "empty"));
+      box.append(h, ppl);
+      rooms.append(box);
+    }
+    if (!g?.rooms?.length) rooms.append(el("div", "muted", "No rooms open."));
+  }
+  function rowMsg(text, cols) { const tr = el("tr"), td = el("td", "muted", text); td.colSpan = cols; tr.append(td); return tr; }
+
+  function drawGraph(points) {
+    const svg = clear($("graph"));
+    const ns = "http://www.w3.org/2000/svg";
+    const W = 1000, H = 180, pad = 18;
+    const now = Date.now() / 1000, from = now - 86400;
+    const sites = Object.keys(SITES).filter(s => points.some(([, c]) => c[s]));
+    const max = Math.max(1, ...points.map(([, c]) => Math.max(0, ...Object.values(c))));
+    const x = t => ((t - from) / 86400) * W, y = n => H - pad - (n / max) * (H - pad * 2);
+    for (let i = 0; i <= 4; i++) {                     // grid lines + count labels
+      const v = Math.round(max * i / 4), yy = y(v);
+      const ln = document.createElementNS(ns, "line");
+      ln.setAttribute("x1", 0); ln.setAttribute("x2", W); ln.setAttribute("y1", yy); ln.setAttribute("y2", yy);
+      ln.setAttribute("stroke", "rgba(255,255,255,.06)");
+      svg.append(ln);
+      const tx = document.createElementNS(ns, "text");
+      tx.setAttribute("x", 4); tx.setAttribute("y", yy - 3); tx.setAttribute("fill", "#6c6a7c"); tx.setAttribute("font-size", "11");
+      tx.textContent = v;
+      svg.append(tx);
+    }
+    for (const s of sites) {
+      const pts = points.map(([t, c]) => `${x(t).toFixed(1)},${y(c[s] || 0).toFixed(1)}`).join(" ");
+      const pl = document.createElementNS(ns, "polyline");
+      pl.setAttribute("points", pts); pl.setAttribute("fill", "none"); pl.setAttribute("stroke", SITES[s].color);
+      pl.setAttribute("stroke-width", "2"); pl.setAttribute("vector-effect", "non-scaling-stroke"); pl.setAttribute("stroke-linejoin", "round");
+      svg.append(pl);
+    }
+    const lg = clear($("legend"));
+    if (!points.length) lg.append(el("span", "muted", "No samples yet: the first one comes a minute after the games server starts."));
+    for (const s of sites) { const sp = el("span"); const i = el("i"); i.style.background = SITES[s].color; sp.append(i, SITES[s].name); lg.append(sp); }
+    if (points.length) lg.append(el("span", "muted", `left edge = 24 hours ago, right = now, top = ${max}`));
+  }
+
+  // "Sure?" two-tap buttons that survive the 5 s redraw
+  function sureButton(key, label, cls, run) {
+    const b = el("button", "btn sm " + (cls || ""));
+    const isArmed = (armed.get(key) || 0) > Date.now();
+    b.textContent = isArmed ? "Sure?" : label;
+    if (isArmed) b.classList.add("armed");
+    b.onclick = async () => {
+      if ((armed.get(key) || 0) > Date.now()) {
+        armed.delete(key);
+        b.disabled = true;
+        try { await run(); } catch (e) { if (e.message !== "signed out") toast(e.message, true); }
+        draw();
+      } else {
+        armed.set(key, Date.now() + 4000);
+        draw();
+        setTimeout(draw, 4100);
+      }
+    };
+    return b;
+  }
+
+  function drawPC() {
+    const progs = clear($("progs"));
+    const data = suite?.pc?.data;
+    const nPC = $("n-pc");
+    const down = (data?.services || []).filter(s => !s.running && s.keep_running).length;
+    nPC.hidden = !down; nPC.textContent = down; nPC.className = "n bad";
+    $("pcsub").textContent = publicOnly ? "" : suite?.pc?.age != null ? `ACE Status checked ${dur(suite.pc.age)} ago${suite.pc.busy ? ", checking again…" : ""}` : suite?.pc?.error || "";
+    if (publicOnly || !data) {
+      progs.append(el("div", "muted", publicOnly ? "Sign in to see the PC." : suite?.pc?.error || (suiteFailing ? "The PC isn't answering." : "Asking ACE Status… (takes a few seconds the first time)")));
+    }
+    for (const s of data?.services || []) {
+      const box = el("div", "prog");
+      const top = el("div", "top");
+      top.append(el("span", "dot " + stateOf(s)), el("b", null, s.name), el("span", "pill " + (s.running ? "up" : s.keep_running ? "down" : ""), s.running ? "running" : "stopped"));
+      box.append(top, el("div", "what", s.what || s.note || ""));
+      const meta = [s.pid ? `PID ${s.pid}` : "", s.mem ? `${s.mem} MB` : "", s.since ? `since ${s.since}` : "", s.by ? `started by ${s.by}` : "", s.keep_running ? "keep running on" : ""].filter(Boolean).join(" · ");
+      if (meta) box.append(el("div", "meta", meta));
+      if (data.deploy_waiting?.[s.key]) box.append(el("div", "meta", "Auto deploy: " + data.deploy_waiting[s.key]));
+      const acts = el("div", "acts");
+      if (s.key === "games") acts.append(link("https://games.aceclan.lol/admin/", "Restart / stop on the games admin page", "btn sm"));
+      else if ((suite.control || []).includes(s.key)) {
+        const act = verb => () => call("pc", { key: s.key, verb }).then(() => toast(`${s.name}: ${verb} sent to ACE Status. It shows here in a few seconds.`));
+        if (!s.running) acts.append(sureButton(s.key + ":start", "Start", "", act("start")));
+        else {
+          acts.append(sureButton(s.key + ":restart", "Restart", "", act("restart")));
+          acts.append(sureButton(s.key + ":stop", "Stop", "bad", act("stop")));
+        }
+      }
+      if (acts.childNodes.length) box.append(acts);
+      progs.append(box);
+    }
+
+    const sc = clear($("sitechecks"));
+    for (const c of data?.sites || []) {
+      const tr = el("tr"), w = el("td");
+      w.append(link(c.url, c.name));
+      tr.append(w, el("td", null, ""), el("td", null, c.text), el("td", null, c.ms != null ? `${c.ms} ms` : ""));
+      tr.children[1].append(el("span", "pill " + (c.state === "up" ? "up" : c.state === "warn" ? "warn" : c.state === "off" ? "" : "down"), c.state));
+      sc.append(tr);
+    }
+    if (!data?.sites?.length) sc.append(rowMsg(publicOnly ? "Sign in to see the PC's checks." : "None yet.", 4));
+
+    const h = suite?.helpers || {};
+    box($("b-deploy"), "Auto deploy", data ? [data.deploy_text || "No state yet.", ...Object.entries(data.deploy_waiting || {}).map(([k, v]) => `${k} waiting: ${v}`)] : []);
+    const pf = h.preflight;
+    box($("b-preflight"), "Preflight bot test", pf ? [`${pf.ok ? "All passed" : "Some failed"}: ${pf.games} games, ${ago(pf.at)}, code ${pf.commit}`,
+      ...pf.failed.map(f => `${f.name}: ${(f.problems || []).join("; ")}`)] : []);
+    const m = h.maintenance;
+    const mb = box($("b-maint"), "Maintenance", m ? [`Checked ${ago(m.at)}`, ...(m.problems || []).map(p => p.message || p.what),
+      m.lastBackup ? `Last backup: ${String(m.lastBackup.file || "").split("\\").pop()}` : "No backup found"] : []);
+    for (const [d, v] of Object.entries(m?.disks || {})) {
+      const used = v.total ? 1 - v.free / v.total : 0;
+      const row = el("div");
+      row.append(el("div", null, `${d} ${gb(v.free)} free of ${gb(v.total)}`));
+      const meter = el("div", "meter"), i = el("i", used > .92 ? "bad" : used > .8 ? "warn" : "");
+      i.style.width = (used * 100).toFixed(0) + "%";
+      meter.append(i);
+      row.append(meter);
+      mb.append(row);
+    }
+    if (m?.sizes) mb.append(el("div", "muted", "Biggest: " + Object.entries(m.sizes).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${gb(v)}`).join(", ")));
+    const dw = h.dataWatch, st = h.statsCopy;
+    box($("b-data"), "Data jobs", [
+      dw ? `Hypixel data watch: ${dw.result || dw.state} (${ago(dw.updated)})${dw.changed?.length ? `, changed ${dw.changed.join(", ")}` : ""}${dw.review ? `, ${dw.review} files to review` : ""}` : "",
+      ...(dw?.problems || []).map(p => "Data watch: " + (typeof p === "string" ? p : JSON.stringify(p))),
+      st ? `Daily stats copy: ${st.files} files (${gb(st.bytes)}), last good ${ago(st.last_ok)}${st.skipped?.length ? `, skipped ${st.skipped.join(", ")}` : ""}${st.error ? ", error: " + st.error : ""}` : "",
+    ].filter(Boolean));
+
+    const rb = clear($("repos"));
+    for (const r of suite?.repos || []) {
+      const tr = el("tr");
+      tr.append(el("td", "t", r.name), el("td", null, r.branch || ""), el("td"), el("td", null, r.dirty ? plural(r.dirty, "file") : "clean"),
+        el("td", null, !r.remote ? "local only" : r.behind ? `${r.behind} to pull` : r.ahead ? `${r.ahead} not pushed` : "up to date"));
+      tr.children[2].append(el("span", "t", r.subject || ""), el("div", "p", r.commit ? `${r.commit} · ${ago(r.when)}` : r.error || ""));
+      rb.append(tr);
+    }
+    if (!suite?.repos?.length) rb.append(rowMsg(publicOnly ? "Sign in to see the PC's repos." : "Checking…", 5));
+  }
+  function box(host, title, lines) {
+    clear(host).append(el("h3", null, title));
+    if (!lines.length) host.append(el("div", "muted", publicOnly ? "Sign in to see this." : "No state yet."));
+    const ul = el("ul");
+    for (const l of lines) if (l) ul.append(el("li", null, l));
+    if (ul.childNodes.length) host.append(ul);
+    return host;
+  }
+
+  function drawCode() {
+    const gh = clear($("gh"));
+    $("ghsub").textContent = pub.ghError || (pub.ghAt ? `checked ${ago(pub.ghAt / 1000)}` : "");
+    let failing = 0, prs = 0;
+    for (const { repo, site } of REPOS) {
+      const g = pub.gh[repo];
+      const run = g?.runs[0];
+      if (run?.conclusion === "failure") failing++;
+      prs += g?.prs.length || 0;
+      const facts = [];
+      if (g?.commit) {
+        const c = el("span");
+        c.append(link(g.commit.html_url, g.commit.sha.slice(0, 7)), " " + (g.commit.commit.message.split("\n")[0]).slice(0, 90));
+        facts.push(["Last commit", c], ["When", ago(g.commit.commit.committer.date)]);
+      }
+      if (run) { const r = el("span"); r.append(link(run.html_url, `${run.name}: ${run.status === "completed" ? run.conclusion : run.status}`), ` (${ago(run.created_at)})`); facts.push(["Tests", r]); }
+      const list = el("div");
+      for (const p of (g?.prs || []).slice(0, 8)) { const d = el("div"); d.append(link(p.html_url, `#${p.number}`), " " + p.title.slice(0, 70) + (p.draft ? " (draft)" : "")); list.append(d); }
+      if ((g?.prs.length || 0) > 8) list.append(link(`https://github.com/${repo}/pulls`, `…${g.prs.length - 8} more`));
+      facts.push(["Open PRs", g ? (g.prs.length ? list : "none") : ""]);
+      card(gh, { title: site, url: "https://github.com/" + repo, state: run ? (run.conclusion === "failure" ? "warn" : run.status === "completed" ? "up" : "") : "", facts,
+        links: [["Repo", "https://github.com/" + repo], ["Pull requests", `https://github.com/${repo}/pulls`], ["Test runs", `https://github.com/${repo}/actions`]] });
+    }
+    const n = $("n-code");
+    n.hidden = !(failing || prs); n.textContent = failing ? `${failing} failing` : prs; n.className = "n" + (failing ? " bad" : "");
+
+    const rel = clear($("rel"));
+    card(rel, { title: "ACE Clan Hypixel mod", url: "https://hypixel.aceclan.lol/mod/", state: pub.mod?.version ? "up" : pub.mod ? "warn" : "",
+      facts: [["Version", pub.mod?.version], ["File", pub.mod?.file], ["Minecraft", pub.mod?.builds ? Object.keys(pub.mod.builds).join(", ") : ""]],
+      links: [["Mod page", "https://hypixel.aceclan.lol/mod/"]] });
+    card(rel, { title: "ACE Overlay", url: "https://aceclan.lol/download/", state: pub.overlay?.version ? "up" : pub.overlay ? "warn" : "",
+      facts: [["Version", pub.overlay?.version], ["Date", pub.overlay?.date], ["Size", pub.overlay?.size ? gb(pub.overlay.size) : ""]],
+      links: [["Download page", "https://aceclan.lol/download/"]] });
+
+    const sw = clear($("switches"));
+    for (const x of pub.switches || []) sw.append(el("span", "chip" + (x.on !== false ? " on" : ""), `${x.name}: ${x.on !== false ? "on" : "off"}`));
+  }
+
+  function drawTodo() {
+    const host = clear($("todo"));
+    const items = suite?.todo;
+    const n = $("n-todo");
+    n.hidden = !items?.length; n.textContent = items?.length || "";
+    if (publicOnly) return host.append(el("div", "muted", "Sign in to see the to-do list."));
+    if (!items) return host.append(el("div", "muted", suite ? "TODO.txt wasn't found on the PC." : "Loading…"));
+    if (!items.length) host.append(el("div", "muted", "Nothing open."));
+    for (const it of items) {
+      const d = el("div", "it");
+      d.append(el("b", null, it.text));
+      if (it.needs) d.append(el("span", null, "Needs: " + it.needs));
+      if (it.who) d.append(el("span", null, "Who: " + it.who));
+      host.append(d);
+    }
+  }
+
+  function drawLinks() {
+    const host = clear($("links"));
+    if (host.dataset.done) return;                     // these never change
+    host.dataset.done = "1";
+    const groups = [
+      ["Sites", [["aceclan.lol", "https://aceclan.lol"], ["Stats", "https://aceclan.lol/stats/"], ["Valorant", "https://aceclan.lol/valorant/"], ["Deadlock", "https://aceclan.lol/deadlock/"],
+        ["Chess", "https://aceclan.lol/chess/"], ["Clash of Clans", "https://aceclan.lol/clash-of-clans/"], ["Clash Royale", "https://aceclan.lol/clash-royale/"], ["The web", "https://aceclan.lol/web/"],
+        ["hypixel.aceclan.lol", "https://hypixel.aceclan.lol"], ["games.aceclan.lol", "https://games.aceclan.lol"], ["Satisfactory map", "https://map.aceclan.lol"], ["Critical Mass", "https://incremental.aceclan.lol"]]],
+      ["Control panels", [["Games admin", "https://games.aceclan.lol/admin/"], ["Jerry dashboard", "https://jerry.aceclan.lol"], ["Satisfactory admin", "https://map.aceclan.lol/admin/"],
+        ["Voice booth", "https://games.aceclan.lol/voicebooth/"]]],
+      ["APIs", [["Clan API /v1", RIOT + "/v1"], ["Games server health", PLAY + "/health"], ["Relay visits", RELAY + "/visits"], ["Mod latest.json", "https://hypixel.aceclan.lol/mod/latest.json"]]],
+      ["Outside services", [["GitHub (ACE-Mario)", "https://github.com/ACE-Mario"], ["Cloudflare", "https://dash.cloudflare.com/"], ["Discord developer portal", "https://discord.com/developers/applications"],
+        ["Riot developer portal", "https://developer.riotgames.com/"], ["Hypixel developer dashboard", "https://developer.hypixel.net/"], ["ElevenLabs", "https://elevenlabs.io/app"]]],
+    ];
+    for (const [title, links] of groups) card(host, { title, url: "", state: "", facts: [], links });
+  }
+
+  // ---- buttons ----
+  $("tabs").addEventListener("click", e => {
+    const b = e.target.closest("button[data-tab]");
+    if (!b) return;
+    for (const x of $("tabs").children) x.classList.toggle("on", x === b);
+    for (const s of document.querySelectorAll("section.tab")) s.classList.toggle("on", s.id === "tab-" + b.dataset.tab);
+    try { sessionStorage.setItem("ace-site-admin-tab", b.dataset.tab); } catch { /* fine */ }
+  });
+  const lastTab = ss.get("ace-site-admin-tab");
+  if (lastTab) document.querySelector(`#tabs button[data-tab="${lastTab}"]`)?.click();
+  $("refresh").onclick = () => { if (!publicOnly) call("suite", { refresh: 1 }).then(d => { suite = d; suiteAt = Date.now(); draw(); }).catch(() => {}); loadPublic(true); };
+  $("signout").onclick = () => { ss.set("ace-site-admin-denied", ""); gate(); };
+  $("gate-public").onclick = showPublic;
+  $("notice-send").onclick = async () => {
+    const text = $("notice").value.trim();
+    if (!text) return;
+    try {
+      await call("action", { op: "notice", text, kind: "info" });
+      $("notice").value = "";
+      toast("Sent to everyone on the games site.");
+    } catch (e) { if (e.message !== "signed out") toast(e.message, true); }
+  };
+  setInterval(() => { if (!$("app").hidden) $("upd").textContent = publicOnly ? "public view" : suiteFailing ? "PC not answering" : suiteAt ? `updated ${ago(suiteAt / 1000)}` : "loading…"; }, 1000);
+
+  start();
+})();
+</script>
+</body>
+</html>

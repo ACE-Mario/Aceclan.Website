@@ -224,4 +224,10 @@
     })
     .catch(() => {})
     .finally(() => resolveReady(games));
+
+  // "Who's on the site right now" for the host's admin page (aceclan.lol/admin): see shared/presence.js.
+  const ping = document.createElement("script");
+  ping.src = "/shared/presence.js";
+  ping.defer = true;
+  document.head.appendChild(ping);
 })();
