@@ -19,7 +19,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # Pages that only send you elsewhere, or that are deliberately standalone (unlisted downloads, keep noindex).
 REDIRECT_ONLY = {"downloads", "clashroyale"}
-NO_HEADER = {"download"}
+NO_HEADER = {"download", "admin"}   # unlisted pages: no public header (admin = the host's own page)
 
 
 def read(rel):
