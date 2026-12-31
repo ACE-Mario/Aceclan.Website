@@ -24,7 +24,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 // Every page of the site (OVERVIEW.md "Pages"). Redirect-only pages (downloads/, clashroyale/) are in REDIRECTS.
 const PAGES = ["/", "/stats/", "/combos/", "/played-with/", "/web/", "/clash-of-clans/", "/deadlock/", "/valorant/",
-  "/clash-royale/", "/chess/", "/download/"];
+  "/clash-royale/", "/chess/", "/download/", "/garfield/"];
 const REDIRECTS = [["/downloads/", "/download/"], ["/clashroyale/", "/clash-royale/"]];
 const NOT_FOUND = [["/Stats", "/stats/"], ["/player/dan", "/#player/dan"], ["/clashofclans", "/clash-of-clans/"],
   ["/stats/dan", "/stats/#dan"], ["/no-such-page", null]];
@@ -156,6 +156,13 @@ async function visit(browser, url, { mode = "offline", width = 1280, height = 80
     check(!/(https?:)?\/\/(games|hypixel)\.aceclan\.lol/.test(home), "home doesn't link to games.aceclan.lol or hypixel.aceclan.lol");
     const dl = fs.readFileSync(path.join(ROOT, "download/index.html"), "utf8");
     check(/<meta name="robots" content="noindex/.test(dl), "the download page stays unlisted (noindex)");
+    // The comic gallery is reachable only by its link: noindex, no links out, and nothing links to it.
+    const gf = fs.readFileSync(path.join(ROOT, "garfield/index.html"), "utf8");
+    check(/<meta name="robots" content="noindex/.test(gf), "the comic gallery stays unlisted (noindex)");
+    check(!/<a[\s>]/i.test(gf) && !/nav\.js|ace-nav/.test(gf), "the comic gallery has no links out (no <a>, no shared header)");
+    const linksIn = ["index.html", "nav.js", "games.json", "404.html"].concat(PAGES.filter(p => p !== "/garfield/" && p !== "/")
+      .map(p => p.slice(1) + "index.html")).filter(f => /garfield/i.test(fs.readFileSync(path.join(ROOT, f), "utf8")));
+    check(!linksIn.length, "nothing on the site mentions /garfield" + (linksIn.length ? " (" + linksIn.join(", ") + ")" : ""));
   } finally {
     await browser.close();
     server.close();
